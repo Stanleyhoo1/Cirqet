@@ -1,1 +1,197 @@
 # Cirqet
+
+AI-powered electronics component sourcing. Describe your project — get a ready-to-order parts list.
+
+## Stack
+
+| Layer | Tech |
+|-------|------|
+| Frontend | Node.js + TypeScript (Vite) |
+| Backend | Python + FastAPI |
+| Database | PostgreSQL |
+
+## Project Structure
+
+```
+Cirqet/
+├── frontend/          # Vite + TypeScript landing page
+│   ├── src/
+│   │   ├── main.ts    # Form logic & API calls
+│   │   └── style.css  # All styles
+│   ├── index.html     # Single-page landing
+│   ├── vite.config.ts
+│   ├── Dockerfile
+│   └── .env.example
+├── backend/           # FastAPI app
+│   ├── app/
+│   │   ├── main.py    # Routes & CORS
+│   │   ├── models.py  # SQLAlchemy ORM models
+│   │   ├── schemas.py # Pydantic request/response schemas
+│   │   └── database.py
+│   ├── alembic/       # DB migrations
+│   │   └── versions/
+│   │       └── 0001_create_waitlist.py
+│   ├── alembic.ini
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   └── .env.example
+├── docker-compose.yml
+└── .gitignore
+```
+
+---
+
+## Quick Start — Docker Compose (recommended)
+
+The fastest way to run everything. Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+**1. Copy the env files**
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+**2. Edit `backend/.env`** — set the database connection to match the Compose config:
+
+```env
+DATABASE_URL=postgresql://stanleyhoo1:your_password@db:5432/cirqet
+FRONTEND_ORIGIN=http://localhost:3000
+```
+
+> Note: the hostname is `db` (the Compose service name), not `localhost`.
+
+**3. Start all services**
+
+```bash
+docker compose up --build
+```
+
+This starts Postgres, runs Alembic migrations, then starts the backend and frontend.
+
+| Service | URL |
+|---------|-----|
+| Landing page | http://localhost:3000 |
+| API | http://localhost:8000 |
+| API docs (Swagger) | http://localhost:8000/docs |
+
+**To stop:**
+```bash
+docker compose down
+```
+
+**To wipe the database volume and start fresh:**
+```bash
+docker compose down -v
+```
+
+---
+
+## Quick Start — Local (no Docker)
+
+### Prerequisites
+
+- Node.js 20+
+- Python 3.11+
+- PostgreSQL 14+ running locally
+
+### 1. Configure environment
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Edit `backend/.env`:
+```env
+DATABASE_URL=postgresql://<user>:<password>@localhost:5432/cirqet
+FRONTEND_ORIGIN=http://localhost:3000
+```
+
+`frontend/.env` can stay as-is for local dev (it defaults to `http://localhost:8000`).
+
+### 2. Create the database
+
+```bash
+createdb cirqet
+```
+
+Or via psql:
+```sql
+CREATE DATABASE cirqet;
+```
+
+### 3. Set up and run the backend
+
+```bash
+cd backend
+
+# Create and activate a virtual environment
+python -m venv .venv
+source .venv/bin/activate       # Windows: .venv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run database migrations
+alembic upgrade head
+
+# Start the API server (with hot reload)
+uvicorn app.main:app --reload
+```
+
+Backend available at `http://localhost:8000`  
+Swagger UI at `http://localhost:8000/docs`
+
+### 4. Run the frontend
+
+In a separate terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend available at `http://localhost:3000`
+
+---
+
+## API Reference
+
+### `GET /health`
+Health check.
+
+**Response:**
+```json
+{ "status": "ok" }
+```
+
+### `POST /waitlist`
+Add an email to the waitlist.
+
+**Request body:**
+```json
+{ "email": "user@example.com" }
+```
+
+**Responses:**
+
+| Status | Meaning |
+|--------|---------|
+| `201` | Email added successfully |
+| `409` | Email already on waitlist |
+| `422` | Invalid email format |
+
+---
+
+## Development Notes
+
+- The Vite dev server proxies `/api/*` to `http://localhost:8000` (see `vite.config.ts`)
+- Emails are normalised to lowercase before storing
+- Alembic migrations live in `backend/alembic/versions/`
+- To generate a new migration after changing models:
+  ```bash
+  alembic revision --autogenerate -m "describe change"
+  ```
+- `.env` files are git-ignored — never commit secrets
