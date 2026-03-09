@@ -97,6 +97,65 @@
       </div>
     </section>
 
+    <!-- Product Search Demo -->
+    <section class="section search-section" id="search">
+      <div class="container">
+        <div class="section-label">Live API Search</div>
+        <h2 class="section-title">Search DigiKey Products by Keyword</h2>
+        <p class="section-sub">
+          Type a keyword like "buck converter" or "esp32" and Cirqet will query DigiKey Product Search API in real time.
+        </p>
+
+        <form class="product-search-form" aria-label="DigiKey product search">
+          <div class="search-controls">
+            <input
+              type="text"
+              name="keywords"
+              placeholder="Try: buck converter, esp32, op amp"
+              required
+              minlength="2"
+              class="keyword-input"
+            />
+            <select name="limit" class="limit-select" aria-label="Result count">
+              <option value="5">5 results</option>
+              <option value="10" selected>10 results</option>
+              <option value="20">20 results</option>
+            </select>
+            <button type="submit" class="btn btn-primary">
+              <span class="btn-text">Search Products</span>
+              <span class="btn-loading" hidden>
+                <svg class="spinner" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="31.4" stroke-dashoffset="10"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+          <div class="search-message" aria-live="polite"></div>
+        </form>
+
+        <div class="search-results" data-role="search-results" hidden>
+          <div class="search-results-header">
+            <span data-role="search-count">0 results</span>
+          </div>
+          <div class="search-table-wrap">
+            <table class="search-table">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>MFR Part #</th>
+                  <th>DigiKey Part #</th>
+                  <th>Unit Price</th>
+                  <th>Stock</th>
+                  <th>Link</th>
+                </tr>
+              </thead>
+              <tbody data-role="search-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Problem -->
     <section class="section problem-section">
       <div class="container">

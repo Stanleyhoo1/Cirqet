@@ -5,7 +5,7 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: process.env.API_TARGET ?? 'http://localhost:8000',
+        target: process.env.API_TARGET ?? 'http://backend:8000',
         changeOrigin: true,
         rewrite: (path: string) => path.replace(/^\/api/, ''),
       },
