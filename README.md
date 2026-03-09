@@ -112,13 +112,20 @@ FRONTEND_ORIGIN=http://localhost:3000
 
 ### 2. Create the database
 
-```bash
-createdb cirqet
+First open psql:
+```
+sudo -u postgres psql
 ```
 
-Or via psql:
+Then in psql enter these commands if you haven't set up a user: 
 ```sql
-CREATE DATABASE cirqet;
+CREATE ROLE USERNAME WITH LOGIN PASSWORD 'yourpassword';
+ALTER ROLE USERNAME CREATEDB;
+```
+
+Then run this to create the database:
+```sql
+CREATE DATABASE cirqet OWNER USERNAME;
 ```
 
 ### 3. Set up and run the backend
