@@ -589,7 +589,7 @@ body {
 
 .steps-grid {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 0;
   justify-content: center;
   max-width: 900px;
@@ -616,6 +616,7 @@ body {
   height: 2px;
   background: linear-gradient(90deg, var(--border), var(--accent), var(--border));
   flex-shrink: 0;
+  align-self: flex-start;
   margin-top: 74px;
 }
 
