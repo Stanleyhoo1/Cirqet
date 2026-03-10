@@ -7,7 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.find_parts_script.sources.digikey import (
+from app.find_parts_script.sources.adafruit.adafruit import AdafruitApiError, AdafruitClient
+from app.find_parts_script.sources.digikey.digikey import (
     DigiKeyApiError,
     DigiKeyAuthError,
     DigiKeyClient,
@@ -15,6 +16,7 @@ from app.find_parts_script.sources.digikey import (
 )
 from app.models import WaitlistEntry
 from app.schemas import (
+    AdafruitSearchResponse,
     ProductSearchRequest,
     ProductSearchResponse,
     WaitlistCreate,
@@ -25,6 +27,7 @@ load_dotenv()
 
 app = FastAPI(title="Cirqet API", version="0.1.0")
 digikey_client = DigiKeyClient()
+adafruit_client = AdafruitClient()
 
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
 
@@ -72,4 +75,16 @@ def search_products(payload: ProductSearchRequest):
     except DigiKeyApiError as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
 
-    return ProductSearchResponse(results=results, count=len(results))
+    limited_results = results[: payload.limit]
+    return ProductSearchResponse(results=limited_results, count=len(limited_results))
+
+
+@app.post("/search/adafruit", response_model=AdafruitSearchResponse, tags=["search"])
+def search_adafruit_products(payload: ProductSearchRequest):
+    try:
+        results = adafruit_client.search_products(payload.keywords.strip(), payload.limit)
+    except AdafruitApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    limited_results = results[: payload.limit]
+    return AdafruitSearchResponse(results=limited_results, count=len(limited_results))

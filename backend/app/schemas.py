@@ -26,3 +26,19 @@ class ProductSearchItem(BaseModel):
 class ProductSearchResponse(BaseModel):
     results: list[ProductSearchItem]
     count: int
+
+
+class AdafruitSearchItem(BaseModel):
+    product_id: int | None
+    product_name: str
+    manufacturer_part_number: str | None
+    price: float | None
+    in_stock_quantity: int | None
+    product_url: str | None
+    product_image: str | None
+    discontinue_status: str | None
+
+
+class AdafruitSearchResponse(BaseModel):
+    results: list[AdafruitSearchItem]
+    count: int
