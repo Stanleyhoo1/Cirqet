@@ -38,6 +38,40 @@ interface AdafruitSearchResponse {
   count: number
 }
 
+interface RSComponentsSearchItem {
+  product_name: string
+  manufacturer_part_number: string
+  manufacturer_name: string
+  seller_name: string
+  rs_part_number: string | null
+  in_stock_quantity: number | null
+  unit_price: number | null
+  price_currency: string | null
+  product_url: string | null
+}
+
+interface RSComponentsSearchResponse {
+  results: RSComponentsSearchItem[]
+  count: number
+}
+
+interface Element14SearchItem {
+  product_name: string
+  manufacturer_part_number: string
+  manufacturer_name: string
+  farnell_part_number: string | null
+  in_stock_quantity: number | null
+  unit_price: number | null
+  price_currency: string | null
+  product_url: string | null
+  product_status: string | null
+}
+
+interface Element14SearchResponse {
+  results: Element14SearchItem[]
+  count: number
+}
+
 function setupWaitlistForm(form: HTMLFormElement): void {
   const input = form.querySelector<HTMLInputElement>('.email-input')!
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
@@ -343,6 +377,259 @@ function setupAdafruitSearchForm(form: HTMLFormElement): void {
   })
 }
 
+function setupRSComponentsSearchForm(form: HTMLFormElement): void {
+  const section = form.closest<HTMLElement>('[data-search-provider="rs-components"]')
+  if (!section) return
+
+  const keywordInput = form.querySelector<HTMLInputElement>('.keyword-input')!
+  const limitSelect = form.querySelector<HTMLSelectElement>('.limit-select')!
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  const btnText = button.querySelector<HTMLElement>('.btn-text')!
+  const btnLoading = button.querySelector<HTMLElement>('.btn-loading')!
+  const message = form.querySelector<HTMLElement>('.search-message')!
+  const resultsWrap = section.querySelector<HTMLElement>('[data-role="search-results"]')!
+  const count = section.querySelector<HTMLElement>('[data-role="search-count"]')!
+  const tbody = section.querySelector<HTMLElement>('[data-role="search-body"]')!
+
+  function setLoading(loading: boolean): void {
+    keywordInput.disabled = loading
+    limitSelect.disabled = loading
+    button.disabled = loading
+    btnText.hidden = loading
+    btnLoading.hidden = !loading
+  }
+
+  function showMessage(text: string, type: 'success' | 'error' | 'info'): void {
+    message.textContent = text
+    message.className = `search-message ${type}`
+  }
+
+  function renderResults(items: RSComponentsSearchItem[]): void {
+    tbody.innerHTML = ''
+    for (const item of items) {
+      const row = document.createElement('tr')
+
+      const nameCell = document.createElement('td')
+      nameCell.textContent = item.product_name || 'N/A'
+
+      const manufacturerCell = document.createElement('td')
+      manufacturerCell.textContent = item.manufacturer_name || 'N/A'
+
+      const mpnCell = document.createElement('td')
+      mpnCell.className = 'mono'
+      mpnCell.textContent = item.manufacturer_part_number || 'N/A'
+
+      const rsSkuCell = document.createElement('td')
+      rsSkuCell.className = 'mono'
+      rsSkuCell.textContent = item.rs_part_number || 'N/A'
+
+      const priceCell = document.createElement('td')
+      if (item.unit_price == null) {
+        priceCell.textContent = 'N/A'
+      } else {
+        const currency = item.price_currency ? `${item.price_currency} ` : ''
+        priceCell.textContent = `${currency}${item.unit_price.toFixed(4)}`
+      }
+
+      const stockCell = document.createElement('td')
+      stockCell.textContent = formatStock(item.in_stock_quantity)
+
+      const sellerCell = document.createElement('td')
+      sellerCell.textContent = item.seller_name || 'N/A'
+
+      const linkCell = document.createElement('td')
+      if (item.product_url) {
+        const link = document.createElement('a')
+        link.href = item.product_url
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'View'
+        linkCell.appendChild(link)
+      } else {
+        linkCell.textContent = 'N/A'
+      }
+
+      row.append(
+        nameCell,
+        manufacturerCell,
+        mpnCell,
+        rsSkuCell,
+        priceCell,
+        stockCell,
+        sellerCell,
+        linkCell,
+      )
+      tbody.appendChild(row)
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const keywords = keywordInput.value.trim()
+    const limit = Number(limitSelect.value)
+    if (keywords.length < 2) {
+      showMessage('Please enter at least 2 characters.', 'error')
+      return
+    }
+
+    setLoading(true)
+    showMessage('Searching RS Components via Nexar...', 'info')
+
+    try {
+      const res = await fetch(`${API_URL}/search/rs-components`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keywords, limit }),
+      })
+
+      if (!res.ok) {
+        const err = await res.json()
+        showMessage(parseErrorDetail(err), 'error')
+        resultsWrap.hidden = true
+        return
+      }
+
+      const data: RSComponentsSearchResponse = await res.json()
+      renderResults(data.results)
+      count.textContent = `${data.count} result${data.count === 1 ? '' : 's'}`
+      resultsWrap.hidden = false
+
+      if (data.count === 0) {
+        showMessage('No RS Components offers found for that keyword.', 'info')
+      } else {
+        showMessage('Search complete.', 'success')
+      }
+    } catch {
+      showMessage('Could not connect to the search API. Please try again.', 'error')
+      resultsWrap.hidden = true
+    } finally {
+      setLoading(false)
+    }
+  })
+}
+
+function setupElement14SearchForm(form: HTMLFormElement): void {
+  const section = form.closest<HTMLElement>('[data-search-provider="element14"]')
+  if (!section) return
+
+  const keywordInput = form.querySelector<HTMLInputElement>('.keyword-input')!
+  const limitSelect = form.querySelector<HTMLSelectElement>('.limit-select')!
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  const btnText = button.querySelector<HTMLElement>('.btn-text')!
+  const btnLoading = button.querySelector<HTMLElement>('.btn-loading')!
+  const message = form.querySelector<HTMLElement>('.search-message')!
+  const resultsWrap = section.querySelector<HTMLElement>('[data-role="search-results"]')!
+  const count = section.querySelector<HTMLElement>('[data-role="search-count"]')!
+  const tbody = section.querySelector<HTMLElement>('[data-role="search-body"]')!
+
+  function setLoading(loading: boolean): void {
+    keywordInput.disabled = loading
+    limitSelect.disabled = loading
+    button.disabled = loading
+    btnText.hidden = loading
+    btnLoading.hidden = !loading
+  }
+
+  function showMessage(text: string, type: 'success' | 'error' | 'info'): void {
+    message.textContent = text
+    message.className = `search-message ${type}`
+  }
+
+  function renderResults(items: Element14SearchItem[]): void {
+    tbody.innerHTML = ''
+    for (const item of items) {
+      const row = document.createElement('tr')
+
+      const nameCell = document.createElement('td')
+      nameCell.textContent = item.product_name || 'N/A'
+
+      const manufacturerCell = document.createElement('td')
+      manufacturerCell.textContent = item.manufacturer_name || 'N/A'
+
+      const mpnCell = document.createElement('td')
+      mpnCell.className = 'mono'
+      mpnCell.textContent = item.manufacturer_part_number || 'N/A'
+
+      const skuCell = document.createElement('td')
+      skuCell.className = 'mono'
+      skuCell.textContent = item.farnell_part_number || 'N/A'
+
+      const priceCell = document.createElement('td')
+      if (item.unit_price == null) {
+        priceCell.textContent = 'N/A'
+      } else {
+        const currency = item.price_currency ? `${item.price_currency} ` : ''
+        priceCell.textContent = `${currency}${item.unit_price.toFixed(4)}`
+      }
+
+      const stockCell = document.createElement('td')
+      stockCell.textContent = formatStock(item.in_stock_quantity)
+
+      const statusCell = document.createElement('td')
+      statusCell.textContent = item.product_status || 'Active'
+
+      const linkCell = document.createElement('td')
+      if (item.product_url) {
+        const link = document.createElement('a')
+        link.href = item.product_url
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'View'
+        linkCell.appendChild(link)
+      } else {
+        linkCell.textContent = 'N/A'
+      }
+
+      row.append(nameCell, manufacturerCell, mpnCell, skuCell, priceCell, stockCell, statusCell, linkCell)
+      tbody.appendChild(row)
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const keywords = keywordInput.value.trim()
+    const limit = Number(limitSelect.value)
+    if (keywords.length < 2) {
+      showMessage('Please enter at least 2 characters.', 'error')
+      return
+    }
+
+    setLoading(true)
+    showMessage('Searching Farnell/element14...', 'info')
+
+    try {
+      const res = await fetch(`${API_URL}/search/element14`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keywords, limit }),
+      })
+
+      if (!res.ok) {
+        const err = await res.json()
+        showMessage(parseErrorDetail(err), 'error')
+        resultsWrap.hidden = true
+        return
+      }
+
+      const data: Element14SearchResponse = await res.json()
+      renderResults(data.results)
+      count.textContent = `${data.count} result${data.count === 1 ? '' : 's'}`
+      resultsWrap.hidden = false
+
+      if (data.count === 0) {
+        showMessage('No Farnell/element14 products found for that keyword.', 'info')
+      } else {
+        showMessage('Search complete.', 'success')
+      }
+    } catch {
+      showMessage('Could not connect to the search API. Please try again.', 'error')
+      resultsWrap.hidden = true
+    } finally {
+      setLoading(false)
+    }
+  })
+}
+
 // Initialise all waitlist forms on the page
 document.querySelectorAll<HTMLFormElement>('.waitlist-form').forEach(setupWaitlistForm)
 document
@@ -351,6 +638,12 @@ document
 document
   .querySelectorAll<HTMLFormElement>('[data-search-provider="adafruit"] .product-search-form')
   .forEach(setupAdafruitSearchForm)
+document
+  .querySelectorAll<HTMLFormElement>('[data-search-provider="rs-components"] .product-search-form')
+  .forEach(setupRSComponentsSearchForm)
+document
+  .querySelectorAll<HTMLFormElement>('[data-search-provider="element14"] .product-search-form')
+  .forEach(setupElement14SearchForm)
 
 // Smooth scroll for anchor links
 document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {

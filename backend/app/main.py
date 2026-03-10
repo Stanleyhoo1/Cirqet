@@ -14,11 +14,24 @@ from app.find_parts_script.sources.digikey.digikey import (
     DigiKeyClient,
     DigiKeyConfigError,
 )
+from app.find_parts_script.sources.element14.element14 import (
+    Element14ApiError,
+    Element14Client,
+    Element14ConfigError,
+)
+from app.find_parts_script.sources.rs_components.rs_components import (
+    RSComponentsApiError,
+    RSComponentsAuthError,
+    RSComponentsClient,
+    RSComponentsConfigError,
+)
 from app.models import WaitlistEntry
 from app.schemas import (
     AdafruitSearchResponse,
+    Element14SearchResponse,
     ProductSearchRequest,
     ProductSearchResponse,
+    RSComponentsSearchResponse,
     WaitlistCreate,
     WaitlistResponse,
 )
@@ -28,6 +41,8 @@ load_dotenv()
 app = FastAPI(title="Cirqet API", version="0.1.0")
 digikey_client = DigiKeyClient()
 adafruit_client = AdafruitClient()
+rs_components_client = RSComponentsClient()
+element14_client = Element14Client()
 
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
 
@@ -88,3 +103,31 @@ def search_adafruit_products(payload: ProductSearchRequest):
 
     limited_results = results[: payload.limit]
     return AdafruitSearchResponse(results=limited_results, count=len(limited_results))
+
+
+@app.post("/search/rs-components", response_model=RSComponentsSearchResponse, tags=["search"])
+def search_rs_components_products(payload: ProductSearchRequest):
+    try:
+        results = rs_components_client.search_products(payload.keywords.strip(), payload.limit)
+    except RSComponentsConfigError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except RSComponentsAuthError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+    except RSComponentsApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    limited_results = results[: payload.limit]
+    return RSComponentsSearchResponse(results=limited_results, count=len(limited_results))
+
+
+@app.post("/search/element14", response_model=Element14SearchResponse, tags=["search"])
+def search_element14_products(payload: ProductSearchRequest):
+    try:
+        results = element14_client.search_products(payload.keywords.strip(), payload.limit)
+    except Element14ConfigError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except Element14ApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    limited_results = results[: payload.limit]
+    return Element14SearchResponse(results=limited_results, count=len(limited_results))

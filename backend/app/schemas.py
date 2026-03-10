@@ -42,3 +42,37 @@ class AdafruitSearchItem(BaseModel):
 class AdafruitSearchResponse(BaseModel):
     results: list[AdafruitSearchItem]
     count: int
+
+
+class RSComponentsSearchItem(BaseModel):
+    product_name: str
+    manufacturer_part_number: str
+    manufacturer_name: str
+    seller_name: str
+    rs_part_number: str | None
+    in_stock_quantity: int | None
+    unit_price: float | None
+    price_currency: str | None
+    product_url: str | None
+
+
+class RSComponentsSearchResponse(BaseModel):
+    results: list[RSComponentsSearchItem]
+    count: int
+
+
+class Element14SearchItem(BaseModel):
+    product_name: str
+    manufacturer_part_number: str
+    manufacturer_name: str
+    farnell_part_number: str | None
+    in_stock_quantity: int | None
+    unit_price: float | None
+    price_currency: str | None
+    product_url: str | None
+    product_status: str | None
+
+
+class Element14SearchResponse(BaseModel):
+    results: list[Element14SearchItem]
+    count: int
