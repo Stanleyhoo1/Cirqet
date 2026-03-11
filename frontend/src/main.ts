@@ -56,6 +56,7 @@ function setupWaitlistForm(form: HTMLFormElement): void {
         const err: WaitlistErrorDetail = await res.json()
         if (res.status === 409) {
           showMessage("You're already on the waitlist. We'll reach out soon!", 'success')
+          setLoading(false)
         } else if (res.status === 422) {
           showMessage('Please enter a valid email address.', 'error')
         } else {
