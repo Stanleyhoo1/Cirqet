@@ -14,6 +14,11 @@ from app.find_parts_script.sources.digikey.digikey import (
     DigiKeyClient,
     DigiKeyConfigError,
 )
+from app.find_parts_script.sources.mouser.mouser import (
+    MouserApiError,
+    MouserClient,
+    MouserConfigError,
+)
 from app.find_parts_script.sources.element14.element14 import (
     Element14ApiError,
     Element14Client,
@@ -31,6 +36,7 @@ from app.schemas import (
     Element14SearchResponse,
     ProductSearchRequest,
     ProductSearchResponse,
+    MouserSearchResponse,
     RSComponentsSearchResponse,
     WaitlistCreate,
     WaitlistResponse,
@@ -43,6 +49,7 @@ digikey_client = DigiKeyClient()
 adafruit_client = AdafruitClient()
 rs_components_client = RSComponentsClient()
 element14_client = Element14Client()
+mouser_client = MouserClient()
 
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
 
@@ -131,3 +138,15 @@ def search_element14_products(payload: ProductSearchRequest):
 
     limited_results = results[: payload.limit]
     return Element14SearchResponse(results=limited_results, count=len(limited_results))
+
+@app.post("/search/mouser", response_model=MouserSearchResponse, tags=["search"])
+def search_mouser_products(payload: ProductSearchRequest):
+    try:
+        results = mouser_client.search_products(payload.keywords.strip(), payload.limit)
+    except MouserConfigError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except MouserApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    limited_results = results[: payload.limit]
+    return MouserSearchResponse(results=limited_results, count=len(limited_results))

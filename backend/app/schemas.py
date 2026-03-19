@@ -76,3 +76,21 @@ class Element14SearchItem(BaseModel):
 class Element14SearchResponse(BaseModel):
     results: list[Element14SearchItem]
     count: int
+
+
+class MouserSearchItem(BaseModel):
+    manufacturer_part_number: str
+    mouser_part_number: str
+    manufacturer: str
+    description: str
+    in_stock_quantity: int | None
+    unit_price: float | None
+    price_currency: str | None
+    image_url: str | None
+    datasheet_url: str | None
+    product_url: str | None
+
+
+class MouserSearchResponse(BaseModel):
+    results: list[MouserSearchItem]
+    count: int
