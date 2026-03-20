@@ -115,6 +115,7 @@ class Element14Client:
     def _normalize_product(product: dict) -> dict:
         price, currency = Element14Client._extract_best_price(product)
         stock = Element14Client._parse_stock(product)
+        datasheet_url = Element14Client._extract_datasheet_url(product)
         return {
             "product_name": str(product.get("displayName") or product.get("translatedDescription") or ""),
             "manufacturer_part_number": str(
@@ -136,10 +137,11 @@ class Element14Client:
             "in_stock_quantity": stock,
             "unit_price": price,
             "price_currency": currency,
+            "datasheet_url": datasheet_url,
             "product_url": product.get("productURL")
             or product.get("url")
             or product.get("datasheetUrl")
-            or Element14Client._extract_datasheet_url(product)
+            or datasheet_url
             or Element14Client._extract_image_url(product),
             "product_status": str(product.get("productStatus") or product.get("status") or "") or None,
         }

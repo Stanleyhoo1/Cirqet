@@ -20,6 +20,7 @@ class ProductSearchItem(BaseModel):
     description: str
     unit_price: float | None
     in_stock_quantity: int | None
+    datasheet_url: str | None
     product_url: str | None
 
 
@@ -34,6 +35,7 @@ class AdafruitSearchItem(BaseModel):
     manufacturer_part_number: str | None
     price: float | None
     in_stock_quantity: int | None
+    datasheet_url: str | None
     product_url: str | None
     product_image: str | None
     discontinue_status: str | None
@@ -69,6 +71,7 @@ class Element14SearchItem(BaseModel):
     in_stock_quantity: int | None
     unit_price: float | None
     price_currency: str | None
+    datasheet_url: str | None
     product_url: str | None
     product_status: str | None
 
@@ -93,4 +96,74 @@ class MouserSearchItem(BaseModel):
 
 class MouserSearchResponse(BaseModel):
     results: list[MouserSearchItem]
+    count: int
+
+
+class AggregatedSearchItem(BaseModel):
+    provider: str
+    title: str
+    manufacturer: str | None
+    manufacturer_part_number: str | None
+    supplier_part_number: str | None
+    unit_price: float | None
+    price_currency: str | None
+    in_stock_quantity: int | None
+    datasheet_url: str | None
+    datasheet_summary: str | None = None
+    datasheet_key_specs: dict[str, str] = Field(default_factory=dict)
+    datasheet_absolute_maximum_ratings: dict[str, str] = Field(default_factory=dict)
+    datasheet_electrical_characteristics: dict[str, str] = Field(default_factory=dict)
+    datasheet_parse_error: str | None = None
+    product_url: str | None
+
+
+class AggregatedSearchResponse(BaseModel):
+    results: list[AggregatedSearchItem]
+    count: int
+    errors: list[str] = Field(default_factory=list)
+
+
+class DatasheetParseUrlRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+
+
+class DatasheetParseResponse(BaseModel):
+    part_number: str | None
+    manufacturer: str | None
+    summary: str
+    key_specs: dict[str, str]
+    absolute_maximum_ratings: dict[str, str]
+    electrical_characteristics: dict[str, str]
+    text_length: int
+    cache_hit: bool
+    source: str
+
+
+class PartEmbeddingUpsertRequest(BaseModel):
+    part_key: str = Field(min_length=1, max_length=255)
+    source: str = Field(min_length=1, max_length=64)
+    content: str = Field(min_length=1, max_length=4000)
+    embedding: list[float] = Field(min_length=1536, max_length=1536)
+
+
+class PartEmbeddingUpsertResponse(BaseModel):
+    part_key: str
+    source: str
+    message: str
+
+
+class PartEmbeddingSearchRequest(BaseModel):
+    embedding: list[float] = Field(min_length=1536, max_length=1536)
+    limit: int = Field(default=5, ge=1, le=50)
+
+
+class PartEmbeddingSearchResult(BaseModel):
+    part_key: str
+    source: str
+    content: str
+    distance: float
+
+
+class PartEmbeddingSearchResponse(BaseModel):
+    results: list[PartEmbeddingSearchResult]
     count: int

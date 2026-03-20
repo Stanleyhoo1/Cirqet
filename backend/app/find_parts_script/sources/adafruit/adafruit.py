@@ -66,9 +66,34 @@ class AdafruitClient:
             "price": AdafruitClient._to_float(product.get("product_price")),
             "in_stock_quantity": AdafruitClient._to_int(product.get("product_stock")),
             "product_url": product.get("product_url"),
+            "datasheet_url": AdafruitClient._extract_datasheet_url(product),
             "product_image": product.get("product_image"),
             "discontinue_status": str(product.get("discontinue_status") or "") or None,
         }
+
+    @staticmethod
+    def _extract_datasheet_url(product: dict) -> str | None:
+        direct_keys = (
+            "datasheet_url",
+            "datasheet",
+            "datasheetUrl",
+            "pdf_url",
+        )
+        for key in direct_keys:
+            value = product.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+
+        downloads = product.get("product_downloads")
+        if isinstance(downloads, list):
+            for item in downloads:
+                if isinstance(item, dict):
+                    for key in ("url", "link", "download_url"):
+                        value = item.get(key)
+                        if isinstance(value, str) and ".pdf" in value.lower():
+                            return value.strip()
+
+        return None
 
     @staticmethod
     def _is_discontinued(product: dict) -> bool:

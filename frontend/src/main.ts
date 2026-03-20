@@ -72,6 +72,30 @@ interface Element14SearchResponse {
   count: number
 }
 
+interface AggregatedSearchItem {
+  provider: string
+  title: string
+  manufacturer: string | null
+  manufacturer_part_number: string | null
+  supplier_part_number: string | null
+  unit_price: number | null
+  price_currency: string | null
+  in_stock_quantity: number | null
+  datasheet_url: string | null
+  datasheet_summary: string | null
+  datasheet_key_specs: Record<string, string>
+  datasheet_absolute_maximum_ratings: Record<string, string>
+  datasheet_electrical_characteristics: Record<string, string>
+  datasheet_parse_error: string | null
+  product_url: string | null
+}
+
+interface AggregatedSearchResponse {
+  results: AggregatedSearchItem[]
+  count: number
+  errors: string[]
+}
+
 function setupWaitlistForm(form: HTMLFormElement): void {
   const input = form.querySelector<HTMLInputElement>('.email-input')!
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
@@ -200,6 +224,27 @@ function setupDigiKeySearchForm(form: HTMLFormElement): void {
 
       const stockCell = document.createElement('td')
       stockCell.textContent = formatStock(item.in_stock_quantity)
+
+      const datasheetCell = document.createElement('td')
+      if (item.datasheet_url) {
+        const link = document.createElement('a')
+        link.href = item.datasheet_url
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'PDF'
+        datasheetCell.appendChild(link)
+      } else {
+        datasheetCell.textContent = 'N/A'
+      }
+
+      const summaryCell = document.createElement('td')
+      if (item.datasheet_parse_error) {
+        summaryCell.textContent = `Parse failed: ${item.datasheet_parse_error}`
+      } else if (item.datasheet_summary) {
+        summaryCell.textContent = item.datasheet_summary
+      } else {
+        summaryCell.textContent = 'N/A'
+      }
 
       const linkCell = document.createElement('td')
       if (item.product_url) {
@@ -791,8 +836,177 @@ function setupMouserSearchForm(form: HTMLFormElement): void {
   })
 }
 
+function setupAggregateSearchForm(form: HTMLFormElement): void {
+  const section = form.closest<HTMLElement>('[data-search-provider="aggregate"]')
+  if (!section) return
+
+  const keywordInput = form.querySelector<HTMLInputElement>('.keyword-input')!
+  const limitSelect = form.querySelector<HTMLSelectElement>('.limit-select')!
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  const btnText = button.querySelector<HTMLElement>('.btn-text')!
+  const btnLoading = button.querySelector<HTMLElement>('.btn-loading')!
+  const message = form.querySelector<HTMLElement>('.search-message')!
+  const resultsWrap = section.querySelector<HTMLElement>('[data-role="search-results"]')!
+  const count = section.querySelector<HTMLElement>('[data-role="search-count"]')!
+  const tbody = section.querySelector<HTMLElement>('[data-role="search-body"]')!
+
+  function setLoading(loading: boolean): void {
+    keywordInput.disabled = loading
+    limitSelect.disabled = loading
+    button.disabled = loading
+    btnText.hidden = loading
+    btnLoading.hidden = !loading
+  }
+
+  function showMessage(text: string, type: 'success' | 'error' | 'info'): void {
+    message.textContent = text
+    message.className = `search-message ${type}`
+  }
+
+  function formatAggregatePrice(item: AggregatedSearchItem): string {
+    if (item.unit_price == null) return 'N/A'
+    const price = Number(item.unit_price)
+    if (!Number.isFinite(price)) return 'N/A'
+    if (item.price_currency) return `${item.price_currency} ${price.toFixed(4)}`
+    return `$${price.toFixed(4)}`
+  }
+
+  function renderResults(items: AggregatedSearchItem[]): void {
+    tbody.innerHTML = ''
+    for (const item of items) {
+      try {
+        const row = document.createElement('tr')
+
+        const providerCell = document.createElement('td')
+        providerCell.className = 'mono'
+        providerCell.textContent = item.provider || 'N/A'
+
+        const titleCell = document.createElement('td')
+        titleCell.textContent = item.title || 'N/A'
+
+        const manufacturerCell = document.createElement('td')
+        manufacturerCell.textContent = item.manufacturer || 'N/A'
+
+        const mpnCell = document.createElement('td')
+        mpnCell.className = 'mono'
+        mpnCell.textContent = item.manufacturer_part_number || 'N/A'
+
+        const supplierPartCell = document.createElement('td')
+        supplierPartCell.className = 'mono'
+        supplierPartCell.textContent = item.supplier_part_number || 'N/A'
+
+        const priceCell = document.createElement('td')
+        priceCell.textContent = formatAggregatePrice(item)
+
+        const stockCell = document.createElement('td')
+        stockCell.textContent = formatStock(item.in_stock_quantity)
+
+        const datasheetCell = document.createElement('td')
+        if (item.datasheet_url) {
+          const link = document.createElement('a')
+          link.href = item.datasheet_url
+          link.target = '_blank'
+          link.rel = 'noopener noreferrer'
+          link.textContent = 'PDF'
+          datasheetCell.appendChild(link)
+        } else {
+          datasheetCell.textContent = 'N/A'
+        }
+
+        const summaryCell = document.createElement('td')
+        if (item.datasheet_parse_error) {
+          summaryCell.textContent = `Parse failed: ${item.datasheet_parse_error}`
+        } else if (item.datasheet_summary) {
+          summaryCell.textContent = item.datasheet_summary
+        } else {
+          summaryCell.textContent = 'N/A'
+        }
+
+        const linkCell = document.createElement('td')
+        if (item.product_url) {
+          const link = document.createElement('a')
+          link.href = item.product_url
+          link.target = '_blank'
+          link.rel = 'noopener noreferrer'
+          link.textContent = 'View'
+          linkCell.appendChild(link)
+        } else {
+          linkCell.textContent = 'N/A'
+        }
+
+        row.append(
+          providerCell,
+          titleCell,
+          manufacturerCell,
+          mpnCell,
+          supplierPartCell,
+          priceCell,
+          stockCell,
+          datasheetCell,
+          summaryCell,
+          linkCell,
+        )
+        tbody.appendChild(row)
+      } catch (error) {
+        console.error('Failed to render aggregate row:', item, error)
+      }
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const keywords = keywordInput.value.trim()
+    const limit = Number(limitSelect.value)
+    if (keywords.length < 2) {
+      showMessage('Please enter at least 2 characters.', 'error')
+      return
+    }
+
+    setLoading(true)
+    showMessage('Searching DigiKey, Adafruit, element14, and Mouser...', 'info')
+
+    try {
+      const res = await fetch(`${API_URL}/search/all`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keywords, limit }),
+      })
+
+      if (!res.ok) {
+        const err = await res.json()
+        showMessage(parseErrorDetail(err), 'error')
+        resultsWrap.hidden = true
+        return
+      }
+
+      const data: AggregatedSearchResponse = await res.json()
+      renderResults(data.results)
+      count.textContent = `${data.count} result${data.count === 1 ? '' : 's'}`
+      resultsWrap.hidden = false
+
+      if (data.count === 0) {
+        showMessage('No products found for that keyword.', 'info')
+      } else if (Array.isArray(data.errors) && data.errors.length > 0) {
+        showMessage(`Search complete with partial provider failures: ${data.errors.join(' | ')}`, 'info')
+      } else {
+        showMessage('Search complete.', 'success')
+      }
+    } catch (error) {
+      console.error('Aggregate search failed:', error)
+      const detail = error instanceof Error ? error.message : 'Unknown error'
+      showMessage(`Aggregate search failed: ${detail}`, 'error')
+      resultsWrap.hidden = true
+    } finally {
+      setLoading(false)
+    }
+  })
+}
+
 // Initialise all waitlist forms on the page
 document.querySelectorAll<HTMLFormElement>('.waitlist-form').forEach(setupWaitlistForm)
+document
+  .querySelectorAll<HTMLFormElement>('[data-search-provider="aggregate"] .product-search-form')
+  .forEach(setupAggregateSearchForm)
 document
   .querySelectorAll<HTMLFormElement>('[data-search-provider="digikey"] .product-search-form')
   .forEach(setupDigiKeySearchForm)
