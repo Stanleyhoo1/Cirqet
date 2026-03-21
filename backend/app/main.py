@@ -9,7 +9,7 @@ from typing import Any, Callable
 
 from dotenv import load_dotenv
 import requests
-from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, status
+from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, status, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from sqlalchemy import MetaData, inspect, select
@@ -93,6 +93,7 @@ DATASHEET_ENRICH_MAX_ITEMS = 8
 DATASHEET_HTTP_TIMEOUT_SECONDS = 8
 
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
+ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
 
 app.add_middleware(
     CORSMiddleware,
@@ -1022,3 +1023,12 @@ def find_parts(payload: FindPartsRequest):
         ))
 
     return FindPartsResponse(build=build, errors=errors)
+@app.get("/admin/waitlist", tags=["admin"])
+def admin_list_waitlist(
+    x_admin_key: str = Header(...),
+    db: Session = Depends(get_db),
+):
+    if not ADMIN_API_KEY or x_admin_key != ADMIN_API_KEY:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    entries = db.query(WaitlistEntry).order_by(WaitlistEntry.created_at.desc()).all()
+    return [{"email": e.email, "signed_up": e.created_at.isoformat()} for e in entries]
