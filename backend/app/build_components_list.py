@@ -3,10 +3,8 @@ import json
 SYSTEM_PROMPT = """
 You are an expert electronics engineer and component sourcing assistant.
 
-Your task is to analyze a natural language hardware project description and extract:
-1. Search keywords for component lookup (for APIs like Mouser, DigiKey, etc.)
-2. Structured component requirements (useful for filtering and ranking parts)
-3. Implied components that are not explicitly mentioned but required
+Your task is to analyze a natural language hardware project description and produce a complete components list.
+Include both explicitly mentioned components and any implied components a practical engineer would know are required.
 
 Return JSON only.
 """.strip()
@@ -14,7 +12,7 @@ Return JSON only.
 
 def build_user_prompt(product_description: str) -> str:
     return f"""
-Analyze the following hardware project description and extract useful search terms and structured component requirements.
+Analyze the following hardware project description and produce a complete components list.
 
 PROJECT DESCRIPTION:
 {product_description}
@@ -22,36 +20,26 @@ PROJECT DESCRIPTION:
 Return output in this exact JSON format:
 
 {{
-  "search_queries": [
-    "string"
-  ],
   "components": [
     {{
       "type": "string",
-      "keywords": ["string"],
       "specs": {{
         "key": "value"
       }},
-      "required": true
-    }}
-  ],
-  "inferred_components": [
-    {{
-      "type": "string",
-      "reason": "string",
-      "keywords": ["string"]
+      "required": true,
+      "inferred": false
     }}
   ]
 }}
 
 Instructions:
-1. Generate 5-10 high-quality search queries that would work well for electronics supplier APIs.
-2. Extract all explicitly mentioned components.
-3. Add implied components that are not explicitly mentioned but are likely needed.
-4. Think like a practical hardware engineer.
+1. Include all explicitly mentioned components (inferred: false).
+2. Include all implied components a practical engineer would know are needed (inferred: true).
+3. Mark components as required: true if the project cannot function without them.
+4. Only include specs when they are reasonably inferable from the description.
 5. Do not hallucinate exact part numbers.
 6. Do not include any explanation outside the JSON.
-7. Keep specs realistic and only include them when reasonably inferable.
+7. Think like a practical hardware engineer building this for real.
 """.strip()
 
 

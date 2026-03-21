@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class WaitlistCreate(BaseModel):
@@ -16,11 +16,14 @@ class ProductSearchRequest(BaseModel):
 
 class ProductSearchItem(BaseModel):
     manufacturer_part_number: str
+    manufacturer: str
     digikey_part_number: str
     description: str
     unit_price: float | None
     in_stock_quantity: int | None
     product_url: str | None
+    datasheet_url: str | None
+    image_url: str | None
 
 
 class ProductSearchResponse(BaseModel):
@@ -68,8 +71,9 @@ class Element14SearchItem(BaseModel):
     farnell_part_number: str | None
     in_stock_quantity: int | None
     unit_price: float | None
-    price_currency: str | None
     product_url: str | None
+    datasheet_url: str | None
+    image_url: str | None
     product_status: str | None
 
 
@@ -94,3 +98,29 @@ class MouserSearchItem(BaseModel):
 class MouserSearchResponse(BaseModel):
     results: list[MouserSearchItem]
     count: int
+
+
+class BuildComponentsRequest(BaseModel):
+    description: str = Field(min_length=20, max_length=2000)
+    project_type: str | None = None
+    platform: str | None = None
+    voltage: str | None = None
+    budget: str | None = None
+    form_factor: str | None = None
+    special_requirements: list[str] = []
+
+    @field_validator("description")
+    @classmethod
+    def strip_description(cls, v: str) -> str:
+        return v.strip()
+
+
+class ComponentItem(BaseModel):
+    type: str
+    specs: dict = {}
+    required: bool = True
+    inferred: bool = False
+
+
+class BuildComponentsResponse(BaseModel):
+    components: list[ComponentItem]

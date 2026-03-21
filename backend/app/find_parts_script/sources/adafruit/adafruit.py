@@ -1,8 +1,10 @@
 import os
 import re
+from dotenv import load_dotenv
 
 import requests
 
+load_dotenv()
 
 class AdafruitApiError(Exception):
     pass
@@ -127,3 +129,8 @@ class AdafruitClient:
             except ValueError:
                 return None
         return None
+
+test = AdafruitClient()
+if __name__ == "__main__":
+    results = test.search_products("10k resistor", limit=10)
+    print(results)

@@ -1,8 +1,10 @@
 import os
 import time
+from dotenv import load_dotenv
 
 import requests
 
+load_dotenv()
 
 class DigiKeyConfigError(Exception):
     pass
@@ -37,6 +39,15 @@ class DigiKeyClient:
             "Keywords": keywords,
             "Limit": limit,
             "Offset": 0,
+            "FilterOptionsRequest": {
+                "MarketPlaceFilter": "NoFilter",
+                "TariffFilter": "None",
+                "MinimumQuantityAvailable": 0,
+            },
+            "SortOptions": {
+                "Field": "None",
+                "SortOrder": "Ascending",
+            },
         }
         headers = {
             "Authorization": f"Bearer {token}",
@@ -108,36 +119,62 @@ class DigiKeyClient:
 
     @staticmethod
     def _normalize_product(product: dict) -> dict:
-        # DigiKey API payloads can vary by endpoint version, so map multiple known keys.
+        desc = product.get("Description") or {}
+        if isinstance(desc, dict):
+            description = desc.get("ProductDescription") or desc.get("DetailedDescription") or ""
+        else:
+            description = str(desc)
+
+        manufacturer = product.get("Manufacturer") or {}
+        manufacturer_name = manufacturer.get("Name") or "" if isinstance(manufacturer, dict) else ""
+
+        # DigiKey part number lives inside ProductVariations
+        variations = product.get("ProductVariations") or []
+        digikey_part_number = ""
+        if variations and isinstance(variations[0], dict):
+            digikey_part_number = str(variations[0].get("DigiKeyProductNumber") or "")
+
         return {
             "manufacturer_part_number": str(
-                product.get("ManufacturerPartNumber")
-                or product.get("ManufacturerProductNumber")
+                product.get("ManufacturerProductNumber")
+                or product.get("ManufacturerPartNumber")
                 or ""
             ),
-            "digikey_part_number": str(product.get("DigiKeyPartNumber") or ""),
-            "description": str(product.get("ProductDescription") or product.get("Description") or ""),
+            "manufacturer": manufacturer_name,
+            "digikey_part_number": digikey_part_number,
+            "description": description,
             "unit_price": DigiKeyClient._parse_price(product),
             "in_stock_quantity": DigiKeyClient._parse_stock(product),
             "product_url": product.get("ProductUrl") or product.get("ProductURL"),
+            "datasheet_url": product.get("DatasheetUrl") or None,
+            "image_url": product.get("PhotoUrl") or None,
         }
 
     @staticmethod
     def _parse_price(product: dict) -> float | None:
+        # Top-level UnitPrice is authoritative; fall back to first StandardPricing break
         value = product.get("UnitPrice")
         if isinstance(value, (int, float)):
             return float(value)
-        if isinstance(value, dict):
-            nested_value = value.get("Value") or value.get("value")
-            if isinstance(nested_value, (int, float)):
-                return float(nested_value)
+        variations = product.get("ProductVariations") or []
+        if variations and isinstance(variations[0], dict):
+            pricing = variations[0].get("StandardPricing") or []
+            if pricing and isinstance(pricing[0], dict):
+                v = pricing[0].get("UnitPrice")
+                if isinstance(v, (int, float)):
+                    return float(v)
         return None
 
     @staticmethod
     def _parse_stock(product: dict) -> int | None:
-        value = product.get("QuantityAvailable") or product.get("QuantityOnHand")
+        value = product.get("QuantityAvailable")
         if isinstance(value, int):
             return value
         if isinstance(value, float):
             return int(value)
         return None
+
+test = DigiKeyClient()
+if __name__ == "__main__":
+    results = test.search_products("10k resistor", limit=10)
+    print(results)

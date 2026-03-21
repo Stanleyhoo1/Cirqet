@@ -30,9 +30,12 @@ from app.find_parts_script.sources.rs_components.rs_components import (
     RSComponentsClient,
     RSComponentsConfigError,
 )
+from app.claude_client import call_claude
 from app.models import WaitlistEntry
 from app.schemas import (
     AdafruitSearchResponse,
+    BuildComponentsRequest,
+    BuildComponentsResponse,
     Element14SearchResponse,
     ProductSearchRequest,
     ProductSearchResponse,
@@ -139,6 +142,16 @@ def search_element14_products(payload: ProductSearchRequest):
     limited_results = results[: payload.limit]
     return Element14SearchResponse(results=limited_results, count=len(limited_results))
 
+
+@app.post("/search/element14/raw", tags=["search"])
+def search_element14_raw(payload: ProductSearchRequest):
+    try:
+        return element14_client.fetch_raw(payload.keywords.strip(), payload.limit)
+    except Element14ConfigError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except Element14ApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
 @app.post("/search/mouser", response_model=MouserSearchResponse, tags=["search"])
 def search_mouser_products(payload: ProductSearchRequest):
     try:
@@ -150,3 +163,17 @@ def search_mouser_products(payload: ProductSearchRequest):
 
     limited_results = results[: payload.limit]
     return MouserSearchResponse(results=limited_results, count=len(limited_results))
+
+
+@app.post("/build-components", response_model=BuildComponentsResponse, tags=["build"])
+def build_components(payload: BuildComponentsRequest):
+    constraints = {
+        k: v
+        for k, v in payload.model_dump().items()
+        if k != "description" and v
+    }
+    try:
+        result = call_claude(payload.description, constraints)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+    return BuildComponentsResponse(**result)

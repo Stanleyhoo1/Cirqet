@@ -1,7 +1,10 @@
 import os
 import re
+from dotenv import load_dotenv
 
 import requests
+
+load_dotenv()
 
 
 class Element14ConfigError(Exception):
@@ -18,6 +21,31 @@ class Element14Client:
         self.base_url = os.getenv("ELEMENT14_PRODUCTS_URL", "https://api.element14.com/catalog/products")
         self.store_id = os.getenv("ELEMENT14_STORE_ID", "uk.farnell.com")
 
+    def _build_params(self, term: str, limit: int, response_group: str = "large") -> dict:
+        return {
+            "callInfo.responseDataFormat": "JSON",
+            "callInfo.apiKey": self.api_key,
+            "term": term,
+            "storeInfo.id": self.store_id,
+            "resultsSettings.offset": 0,
+            "resultsSettings.numberOfResults": limit,
+            "resultsSettings.refinements.filters": "inStock",
+            "resultsSettings.responseGroup": response_group,
+        }
+
+    def fetch_raw(self, keywords: str, limit: int = 10) -> dict:
+        if not self.api_key:
+            raise Element14ConfigError("ELEMENT14_API_KEY must be configured.")
+        term, _ = self._build_term(keywords.strip())
+        params = self._build_params(term, limit, response_group="large")
+        try:
+            response = requests.get(self.base_url, params=params, timeout=25)
+        except requests.RequestException as exc:
+            raise Element14ApiError("Could not reach element14 product API.") from exc
+        if response.status_code >= 400:
+            raise Element14ApiError(f"element14 product search failed: HTTP {response.status_code}")
+        return response.json()
+
     def search_products(self, keywords: str, limit: int = 10) -> list[dict]:
         if not self.api_key:
             raise Element14ConfigError("ELEMENT14_API_KEY must be configured.")
@@ -31,19 +59,8 @@ class Element14Client:
         candidate_limit = max(limit * 8, 50)
         candidate_limit = min(candidate_limit, 200)
 
-        params = {
-            "callInfo.responseDataFormat": "JSON",
-            "callInfo.apiKey": self.api_key,
-            "term": term,
-            "storeInfo.id": self.store_id,
-            "resultsSettings.offset": 0,
-            "resultsSettings.numberOfResults": candidate_limit,
-            "resultsSettings.refinements.filters": "inStock",
-            "resultsSettings.responseGroup": "medium",
-        }
-
         try:
-            response = requests.get(self.base_url, params=params, timeout=25)
+            response = requests.get(self.base_url, params=self._build_params(term, candidate_limit), timeout=25)
         except requests.RequestException as exc:
             raise Element14ApiError("Could not reach element14 product API.") from exc
 
@@ -59,8 +76,6 @@ class Element14Client:
             if self._is_discontinued(row):
                 continue
             score = self._score_product_match(rank_query, row)
-            if score <= 0:
-                continue
             ranked.append((score, row))
 
         ranked.sort(
@@ -111,71 +126,40 @@ class Element14Client:
 
         return (f"any:{raw_query}", raw_query)
 
-    @staticmethod
-    def _normalize_product(product: dict) -> dict:
-        price, currency = Element14Client._extract_best_price(product)
+    def _normalize_product(self, product: dict) -> dict:
+        price = Element14Client._extract_price(product)
         stock = Element14Client._parse_stock(product)
+        sku = str(product.get("sku") or "")
         return {
-            "product_name": str(product.get("displayName") or product.get("translatedDescription") or ""),
+            "product_name": str(product.get("displayName") or ""),
             "manufacturer_part_number": str(
                 product.get("translatedManufacturerPartNumber")
                 or product.get("manufacturerPartNumber")
-                or product.get("manuPartNum")
                 or ""
             ),
-            "manufacturer_name": str(
-                product.get("brandName") or product.get("vendorName") or product.get("manufacturerName") or ""
-            ),
-            "farnell_part_number": str(
-                product.get("sku")
-                or product.get("premierFarnellPartNumber")
-                or product.get("invPartNumber")
-                or ""
-            )
-            or None,
+            "manufacturer_name": str(product.get("brandName") or product.get("vendorName") or ""),
+            "farnell_part_number": sku or None,
             "in_stock_quantity": stock,
             "unit_price": price,
-            "price_currency": currency,
-            "product_url": product.get("productURL")
-            or product.get("url")
-            or product.get("datasheetUrl")
-            or Element14Client._extract_datasheet_url(product)
-            or Element14Client._extract_image_url(product),
-            "product_status": str(product.get("productStatus") or product.get("status") or "") or None,
+            "product_url": f"https://{self.store_id}/p/{sku}" if sku else None,
+            "datasheet_url": Element14Client._extract_datasheet_url(product),
+            "image_url": Element14Client._build_image_url(self.store_id, product),
+            "product_status": str(product.get("productStatus") or "") or None,
         }
 
     @staticmethod
-    def _extract_best_price(product: dict) -> tuple[float | None, str | None]:
+    def _extract_price(product: dict) -> float | None:
         prices = product.get("prices")
-        if not isinstance(prices, list):
-            return (None, None)
-
-        best: tuple[float, str | None] | None = None
-        for item in prices:
-            if not isinstance(item, dict):
-                continue
-            value = item.get("cost")
-            if value is None:
-                value = item.get("price")
-            if value is None:
-                value = item.get("convertedPrice")
-            currency = item.get("currency")
-            if currency is None:
-                currency = item.get("convertedCurrency")
-            if isinstance(value, str):
-                try:
-                    value = float(value)
-                except ValueError:
-                    value = None
-            if isinstance(value, (int, float)):
-                numeric_value = float(value)
-                currency_value = str(currency) if currency else None
-                if best is None or numeric_value < best[0]:
-                    best = (numeric_value, currency_value)
-
-        if best is None:
-            return (None, None)
-        return (best[0], best[1])
+        if not isinstance(prices, list) or not prices:
+            return None
+        # Use the first price break (lowest quantity = 1)
+        first = prices[0]
+        if not isinstance(first, dict):
+            return None
+        value = first.get("cost") or first.get("price")
+        if isinstance(value, (int, float)):
+            return float(value)
+        return None
 
     @staticmethod
     def _parse_stock(product: dict) -> int | None:
@@ -215,15 +199,18 @@ class Element14Client:
         return None
 
     @staticmethod
-    def _extract_image_url(product: dict) -> str | None:
+    def _build_image_url(store_id: str, product: dict) -> str | None:
         image = product.get("image")
         if not isinstance(image, dict):
             return None
-        if isinstance(image.get("mainImageURL"), str):
-            return image["mainImageURL"]
-        if isinstance(image.get("thumbNailImageURL"), str):
-            return image["thumbNailImageURL"]
-        return None
+        base_name = image.get("baseName")
+        vrnt_path = image.get("vrntPath", "")
+        if not base_name:
+            return None
+        locale = "en_US" if vrnt_path == "nio/" else "en_GB"
+        # baseName may start with "/" — strip it
+        clean_name = base_name.lstrip("/")
+        return f"https://{store_id}/productimages/standard/{locale}/{clean_name}"
 
     @staticmethod
     def _is_discontinued(row: dict) -> bool:
@@ -262,4 +249,11 @@ class Element14Client:
 
         if row.get("unit_price") is not None:
             score += 2
+        if row.get("image_url"):
+            score += 1
         return score
+
+test = Element14Client()
+if __name__ == "__main__":
+    results = test.search_products("10k resistor", limit=10)
+    print(results)

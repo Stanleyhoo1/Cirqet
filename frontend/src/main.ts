@@ -10,11 +10,14 @@ interface WaitlistErrorDetail {
 
 interface ProductSearchItem {
   manufacturer_part_number: string
+  manufacturer: string
   digikey_part_number: string
   description: string
   unit_price: number | null
   in_stock_quantity: number | null
   product_url: string | null
+  datasheet_url: string | null
+  image_url: string | null
 }
 
 interface ProductSearchResponse {
@@ -62,8 +65,9 @@ interface Element14SearchItem {
   farnell_part_number: string | null
   in_stock_quantity: number | null
   unit_price: number | null
-  price_currency: string | null
   product_url: string | null
+  datasheet_url: string | null
+  image_url: string | null
   product_status: string | null
 }
 
@@ -184,8 +188,22 @@ function setupDigiKeySearchForm(form: HTMLFormElement): void {
     for (const item of items) {
       const row = document.createElement('tr')
 
+      const imageCell = document.createElement('td')
+      if (item.image_url) {
+        const img = document.createElement('img')
+        img.src = item.image_url
+        img.alt = item.manufacturer_part_number
+        img.style.cssText = 'width:48px;height:48px;object-fit:contain;display:block;'
+        imageCell.appendChild(img)
+      } else {
+        imageCell.textContent = '—'
+      }
+
       const descriptionCell = document.createElement('td')
       descriptionCell.textContent = item.description || 'N/A'
+
+      const manufacturerCell = document.createElement('td')
+      manufacturerCell.textContent = item.manufacturer || '—'
 
       const mfrCell = document.createElement('td')
       mfrCell.className = 'mono'
@@ -193,13 +211,25 @@ function setupDigiKeySearchForm(form: HTMLFormElement): void {
 
       const digiKeyCell = document.createElement('td')
       digiKeyCell.className = 'mono'
-      digiKeyCell.textContent = item.digikey_part_number || 'N/A'
+      digiKeyCell.textContent = item.digikey_part_number || '—'
 
       const priceCell = document.createElement('td')
       priceCell.textContent = formatPrice(item.unit_price)
 
       const stockCell = document.createElement('td')
       stockCell.textContent = formatStock(item.in_stock_quantity)
+
+      const datasheetCell = document.createElement('td')
+      if (item.datasheet_url) {
+        const link = document.createElement('a')
+        link.href = item.datasheet_url
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'PDF'
+        datasheetCell.appendChild(link)
+      } else {
+        datasheetCell.textContent = '—'
+      }
 
       const linkCell = document.createElement('td')
       if (item.product_url) {
@@ -210,10 +240,10 @@ function setupDigiKeySearchForm(form: HTMLFormElement): void {
         link.textContent = 'View'
         linkCell.appendChild(link)
       } else {
-        linkCell.textContent = 'N/A'
+        linkCell.textContent = '—'
       }
 
-      row.append(descriptionCell, mfrCell, digiKeyCell, priceCell, stockCell, linkCell)
+      row.append(imageCell, descriptionCell, manufacturerCell, mfrCell, digiKeyCell, priceCell, stockCell, datasheetCell, linkCell)
       tbody.appendChild(row)
     }
   }
@@ -295,25 +325,38 @@ function setupAdafruitSearchForm(form: HTMLFormElement): void {
     for (const item of items) {
       const row = document.createElement('tr')
 
+      const imageCell = document.createElement('td')
+      if (item.product_image) {
+        const img = document.createElement('img')
+        img.src = item.product_image
+        img.alt = item.product_name
+        img.style.cssText = 'width:48px;height:48px;object-fit:contain;display:block;'
+        imageCell.appendChild(img)
+      } else {
+        imageCell.textContent = '—'
+      }
+
       const nameCell = document.createElement('td')
       nameCell.textContent = item.product_name || 'N/A'
 
       const idCell = document.createElement('td')
       idCell.className = 'mono'
-      idCell.textContent = item.product_id == null ? 'N/A' : String(item.product_id)
+      idCell.textContent = item.product_id == null ? '—' : String(item.product_id)
 
       const mpnCell = document.createElement('td')
       mpnCell.className = 'mono'
-      mpnCell.textContent = item.manufacturer_part_number || 'N/A'
+      mpnCell.textContent = item.manufacturer_part_number || '—'
 
       const priceCell = document.createElement('td')
       priceCell.textContent = formatPrice(item.price)
 
       const stockCell = document.createElement('td')
-      stockCell.textContent = formatStock(item.in_stock_quantity)
+      const stockQty = item.in_stock_quantity
+      stockCell.textContent = (stockQty == null || String(stockQty) === 'None') ? 'N/A' : Number(stockQty).toLocaleString()
 
       const statusCell = document.createElement('td')
-      statusCell.textContent = item.discontinue_status || 'Active'
+      const status = item.discontinue_status
+      statusCell.textContent = (!status || status === 'None') ? 'Active' : status
 
       const linkCell = document.createElement('td')
       if (item.product_url) {
@@ -324,10 +367,10 @@ function setupAdafruitSearchForm(form: HTMLFormElement): void {
         link.textContent = 'View'
         linkCell.appendChild(link)
       } else {
-        linkCell.textContent = 'N/A'
+        linkCell.textContent = '—'
       }
 
-      row.append(nameCell, idCell, mpnCell, priceCell, stockCell, statusCell, linkCell)
+      row.append(imageCell, nameCell, idCell, mpnCell, priceCell, stockCell, statusCell, linkCell)
       tbody.appendChild(row)
     }
   }
@@ -537,36 +580,51 @@ function setupElement14SearchForm(form: HTMLFormElement): void {
 
   function renderResults(items: Element14SearchItem[]): void {
     tbody.innerHTML = ''
-    for (const item of items) {
+    for (const item of items.filter(i => i.in_stock_quantity != null && i.in_stock_quantity > 0)) {
       const row = document.createElement('tr')
 
-      const nameCell = document.createElement('td')
-      nameCell.textContent = item.product_name || 'N/A'
+      const imageCell = document.createElement('td')
+      if (item.image_url) {
+        const img = document.createElement('img')
+        img.src = item.image_url
+        img.alt = item.manufacturer_part_number
+        img.style.cssText = 'width:48px;height:48px;object-fit:contain;display:block;'
+        imageCell.appendChild(img)
+      } else {
+        imageCell.textContent = '—'
+      }
 
-      const manufacturerCell = document.createElement('td')
-      manufacturerCell.textContent = item.manufacturer_name || 'N/A'
+      const descCell = document.createElement('td')
+      descCell.textContent = item.product_name || 'N/A'
+
+      const mfrCell = document.createElement('td')
+      mfrCell.textContent = item.manufacturer_name || '—'
 
       const mpnCell = document.createElement('td')
       mpnCell.className = 'mono'
-      mpnCell.textContent = item.manufacturer_part_number || 'N/A'
+      mpnCell.textContent = item.manufacturer_part_number || '—'
 
       const skuCell = document.createElement('td')
       skuCell.className = 'mono'
-      skuCell.textContent = item.farnell_part_number || 'N/A'
+      skuCell.textContent = item.farnell_part_number || '—'
 
       const priceCell = document.createElement('td')
-      if (item.unit_price == null) {
-        priceCell.textContent = 'N/A'
-      } else {
-        const currency = item.price_currency ? `${item.price_currency} ` : ''
-        priceCell.textContent = `${currency}${item.unit_price.toFixed(4)}`
-      }
+      priceCell.textContent = formatPrice(item.unit_price)
 
       const stockCell = document.createElement('td')
       stockCell.textContent = formatStock(item.in_stock_quantity)
 
-      const statusCell = document.createElement('td')
-      statusCell.textContent = item.product_status || 'Active'
+      const datasheetCell = document.createElement('td')
+      if (item.datasheet_url) {
+        const link = document.createElement('a')
+        link.href = item.datasheet_url
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'PDF'
+        datasheetCell.appendChild(link)
+      } else {
+        datasheetCell.textContent = '—'
+      }
 
       const linkCell = document.createElement('td')
       if (item.product_url) {
@@ -577,10 +635,10 @@ function setupElement14SearchForm(form: HTMLFormElement): void {
         link.textContent = 'View'
         linkCell.appendChild(link)
       } else {
-        linkCell.textContent = 'N/A'
+        linkCell.textContent = '—'
       }
 
-      row.append(nameCell, manufacturerCell, mpnCell, skuCell, priceCell, stockCell, statusCell, linkCell)
+      row.append(imageCell, descCell, mfrCell, mpnCell, skuCell, priceCell, stockCell, datasheetCell, linkCell)
       tbody.appendChild(row)
     }
   }
@@ -617,7 +675,7 @@ function setupElement14SearchForm(form: HTMLFormElement): void {
       resultsWrap.hidden = false
 
       if (data.count === 0) {
-        showMessage('No Farnell/element14 products found for that keyword.', 'info')
+        showMessage('No products found for that keyword.', 'info')
       } else {
         showMessage('Search complete.', 'success')
       }
