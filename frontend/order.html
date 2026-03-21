@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Order List — Cirqet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/order.css" />
+  </head>
+  <body>
+    <nav class="nav">
+      <div class="container nav-inner">
+        <a href="/" class="logo">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="28" height="28" rx="7" fill="url(#logoGrad)"/>
+            <path d="M8 14h12M14 8v12" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#6366f1"/>
+                <stop offset="1" stop-color="#8b5cf6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <span>Cirqet</span>
+        </a>
+        <div class="nav-actions">
+          <a href="javascript:history.back()" class="btn btn-ghost btn-sm">← Back to build</a>
+          <button id="print-btn" class="btn btn-ghost btn-sm">Print / Save PDF</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="order-main">
+      <div class="container">
+
+        <div class="order-header">
+          <h1 class="order-title">Your order list</h1>
+          <p class="order-subtitle" id="order-subtitle">Ready to purchase — click any supplier link to buy.</p>
+        </div>
+
+        <div id="order-empty" class="order-empty hidden">
+          <p>No parts selected. <a href="javascript:history.back()">Go back</a> and select parts to order.</p>
+        </div>
+
+        <div id="order-table-wrap" class="order-table-wrap hidden">
+          <table class="order-table" id="order-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Supplier</th>
+                <th>MPN</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Links</th>
+              </tr>
+            </thead>
+            <tbody id="order-tbody"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </main>
+
+    <script type="module" src="/src/order.ts"></script>
+  </body>
+</html>

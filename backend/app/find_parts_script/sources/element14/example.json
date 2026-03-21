@@ -1,0 +1,2124 @@
+{
+  "keywordSearchReturn": {
+    "numberOfResults": 2673,
+    "products": [
+      {
+        "sku": "2729080",
+        "displayName": "ANALOG DEVICES - MAX31865EVKIT# - Evaluation Board, MAX31865 RTD to Digital Converter, Provides Digital Temperature Reading",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH",
+        "id": "pf_UK1_2729080_0",
+        "image": {
+          "baseName": "/2729080-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (1.27MB) EN",
+            "url": "http://www.farnell.com/datasheets/2258591.pdf"
+          }
+        ],
+        "prices": [
+          {
+            "to": 999999999,
+            "from": 1,
+            "cost": 112.89
+          }
+        ],
+        "inv": 2,
+        "vendorId": "1000593",
+        "vendorName": "ANALOG DEVICES",
+        "brandName": "ANALOG DEVICES",
+        "translatedManufacturerPartNumber": "MAX31865EVKIT#",
+        "translatedMinimumOrderQuality": 1,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "84733020"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "No"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "Y"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "Application Sub Type",
+            "attributeValue": "Resistance Temperature Detector (RTD) to Digital Converter"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Board Type",
+            "attributeValue": "Evaluation Kit"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Kit Contents",
+            "attributeValue": "Evaluation Kit MAX31865ATP+, Mini-USB Cable, 2 0.2-inch Jumper Wires, 1kO Resistor"
+          },
+          {
+            "attributeLabel": "IC / Module Used",
+            "attributeValue": "MAX31865"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "No SVHC (04-Feb-2026)"
+          }
+        ],
+        "related": {
+          "containAlternatives": false,
+          "containcontainRoHSAlternatives": false,
+          "containAccessories": true,
+          "containcontainRoHSAccessories": true
+        },
+        "stock": {
+          "level": 2,
+          "leastLeadTime": 78,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 7,
+              "region": "UK",
+              "lead": 78,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 78,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 78,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 7,
+              "leastLeadTime": 78,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 78,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "PH",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 4,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": false,
+        "discountReason": 30,
+        "brandId": "1000593",
+        "commodityClassCode": "200014023"
+      },
+      {
+        "sku": "3020808",
+        "displayName": "VISHAY - NTCLE100E3102JB0A - Thermistor, NTC, 1 kohm, NTCLE Series, 3528 K, -40 °C to 125 °C, Through Hole, Radial Leaded",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH",
+        "id": "pf_UK1_3020808_0",
+        "image": {
+          "baseName": "/2492882-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (133.00B) EN",
+            "url": "https://4donline.ihs.com/images/VipMasterIC/IC/VISH/VISH-S-A0025625112/VISH-S-A0025625155-1.pdf?hkey=6D3A4C79FDBF58556ACFDE234799DDF0"
+          }
+        ],
+        "prices": [
+          {
+            "to": 9,
+            "from": 1,
+            "cost": 0.361
+          },
+          {
+            "to": 49,
+            "from": 10,
+            "cost": 0.328
+          },
+          {
+            "to": 99,
+            "from": 50,
+            "cost": 0.291
+          },
+          {
+            "to": 199,
+            "from": 100,
+            "cost": 0.277
+          },
+          {
+            "to": 499,
+            "from": 200,
+            "cost": 0.263
+          },
+          {
+            "to": 999999999,
+            "from": 500,
+            "cost": 0.249
+          }
+        ],
+        "inv": 2011,
+        "vendorId": "1000304",
+        "vendorName": "VISHAY",
+        "brandName": "VISHAY",
+        "translatedManufacturerPartNumber": "NTCLE100E3102JB0A",
+        "translatedMinimumOrderQuality": 1,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85334090"
+          },
+          {
+            "attributeLabel": "Probe Material",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "Probe Diameter",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "Thermistor Terminals",
+            "attributeValue": "Radial Leaded"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "NTCLE100E3 Series"
+          },
+          {
+            "attributeLabel": "B-Constant Tolerance",
+            "attributeValue": "± 0.5%"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "Y"
+          },
+          {
+            "attributeLabel": "Resistance (25°C)",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "Thermistor Type",
+            "attributeValue": "Bead, Radial Leaded"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "125"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Lead Length",
+            "attributeUnit": "mm",
+            "attributeValue": "15"
+          },
+          {
+            "attributeLabel": "Thermistor Mounting",
+            "attributeValue": "Through Hole"
+          },
+          {
+            "attributeLabel": "NTC Case Size",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance (25°C)",
+            "attributeValue": "± 5%"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-40"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "Qualification",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "NTC Mounting",
+            "attributeValue": "Through Hole"
+          },
+          {
+            "attributeLabel": "B-Constant",
+            "attributeUnit": "K",
+            "attributeValue": "3528"
+          },
+          {
+            "attributeLabel": "Thermal Time Constant (in Air)",
+            "attributeUnit": "s",
+            "attributeValue": "15"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "Yes-Date/Lot Code"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "To Be Advised"
+          }
+        ],
+        "related": {
+          "containAlternatives": false,
+          "containcontainRoHSAlternatives": false,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 2011,
+          "leastLeadTime": 98,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 2011,
+              "region": "UK",
+              "lead": 98,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 98,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 98,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 2011,
+              "leastLeadTime": 98,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 98,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "IL",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 4,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": false,
+        "discountReason": 30,
+        "brandId": "1000304",
+        "commodityClassCode": "085004002"
+      },
+      {
+        "sku": "2079001",
+        "displayName": "TT ELECTRONICS / WELWYN - ASC1206-1K0FT5 - SMD Chip Resistor, 1 kohm, ± 1%, 250 mW, 1206 [3216 Metric], Thick Film, Sulfur Resistant",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH (SUPPLIED ON CUT TAPE)",
+        "id": "pf_UK1_2079001_0",
+        "image": {
+          "baseName": "/2078841-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (315.75KB) EN",
+            "url": "http://www.farnell.com/datasheets/3796715.pdf"
+          }
+        ],
+        "prices": [
+          {
+            "to": 99,
+            "from": 10,
+            "cost": 0.0567
+          },
+          {
+            "to": 499,
+            "from": 100,
+            "cost": 0.0322
+          },
+          {
+            "to": 999,
+            "from": 500,
+            "cost": 0.0238
+          },
+          {
+            "to": 2499,
+            "from": 1000,
+            "cost": 0.0204
+          },
+          {
+            "to": 4999,
+            "from": 2500,
+            "cost": 0.0169
+          },
+          {
+            "to": 999999999,
+            "from": 5000,
+            "cost": 0.0134
+          }
+        ],
+        "inv": 34683,
+        "vendorId": "1002313",
+        "vendorName": "TT ELECTRONICS / WELWYN",
+        "brandName": "TT ELECTRONICS / WELWYN",
+        "translatedManufacturerPartNumber": "ASC1206-1K0FT5",
+        "translatedMinimumOrderQuality": 10,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85332100"
+          },
+          {
+            "attributeLabel": "Resistor Type",
+            "attributeValue": "Sulfur Resistant"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "ASC Series"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Resistance",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "Y"
+          },
+          {
+            "attributeLabel": "Power Rating",
+            "attributeUnit": "mW",
+            "attributeValue": "250"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "155"
+          },
+          {
+            "attributeLabel": "Product Length",
+            "attributeUnit": "mm",
+            "attributeValue": "3.2"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Voltage Rating",
+            "attributeUnit": "V",
+            "attributeValue": "200"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-55"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "Qualification",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "Yes-Date/Lot Code"
+          },
+          {
+            "attributeLabel": "Resistor Case / Package",
+            "attributeValue": "1206 [3216 Metric]"
+          },
+          {
+            "attributeLabel": "Resistor Technology",
+            "attributeValue": "Thick Film"
+          },
+          {
+            "attributeLabel": "Temperature Coefficient",
+            "attributeValue": "± 100ppm/°C"
+          },
+          {
+            "attributeLabel": "Product Width",
+            "attributeUnit": "mm",
+            "attributeValue": "1.6"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance",
+            "attributeValue": "± 1%"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "No SVHC (25-Jun-2025)"
+          }
+        ],
+        "related": {
+          "containAlternatives": true,
+          "containcontainRoHSAlternatives": true,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 34683,
+          "leastLeadTime": 134,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 34683,
+              "region": "UK",
+              "lead": 134,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 134,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 134,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 34683,
+              "leastLeadTime": 134,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 134,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "TW",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 4,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": false,
+        "discountReason": 30,
+        "brandId": "1002313",
+        "commodityClassCode": "067001001"
+      },
+      {
+        "sku": "3399765",
+        "displayName": "TE CONNECTIVITY - CITEC - 23ESB102MMF50NF - Rotary Potentiometer, Spindle Operated, 1 kohm, 1 Turns, Logarithmic, 200 mW, ± 20%, 23ESB Series",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH",
+        "id": "pf_UK1_3399765_0",
+        "image": {
+          "baseName": "/42391527.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (237.99KB) EN",
+            "url": "http://www.farnell.com/datasheets/1468316.pdf"
+          }
+        ],
+        "prices": [
+          {
+            "to": 4,
+            "from": 1,
+            "cost": 7.16
+          },
+          {
+            "to": 9,
+            "from": 5,
+            "cost": 5.69
+          },
+          {
+            "to": 24,
+            "from": 10,
+            "cost": 5.41
+          },
+          {
+            "to": 49,
+            "from": 25,
+            "cost": 5.12
+          },
+          {
+            "to": 199,
+            "from": 50,
+            "cost": 4.59
+          },
+          {
+            "to": 999999999,
+            "from": 200,
+            "cost": 3.75
+          }
+        ],
+        "inv": 84,
+        "vendorId": "1001768",
+        "vendorName": "TE CONNECTIVITY - CITEC",
+        "brandName": "TE CONNECTIVITY - CITEC",
+        "translatedManufacturerPartNumber": "23ESB102MMF50NF",
+        "translatedMinimumOrderQuality": 1,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85332100"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "23ESB Series"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Potentiometer Terminals",
+            "attributeValue": "Solder Lug"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "Y"
+          },
+          {
+            "attributeLabel": "Power Rating",
+            "attributeUnit": "mW",
+            "attributeValue": "200"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "70"
+          },
+          {
+            "attributeLabel": "Product Length",
+            "attributeUnit": "mm",
+            "attributeValue": "60.7"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Product Height",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "Shaft Length",
+            "attributeUnit": "mm",
+            "attributeValue": "50"
+          },
+          {
+            "attributeLabel": "No. of Turns",
+            "attributeUnit": "Turns",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "Track Taper",
+            "attributeValue": "Logarithmic"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-10"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "No. of Gangs",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "Potentiometer Type",
+            "attributeValue": "Standard"
+          },
+          {
+            "attributeLabel": "Track Resistance",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "Potentiometer Mounting",
+            "attributeValue": "Panel Mount"
+          },
+          {
+            "attributeLabel": "Shaft Diameter",
+            "attributeUnit": "mm",
+            "attributeValue": "6.35"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "No"
+          },
+          {
+            "attributeLabel": "Adjustment Type",
+            "attributeValue": "Screwdriver Slot"
+          },
+          {
+            "attributeLabel": "Resistor Case / Package",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "Resistor Technology",
+            "attributeValue": "Metal Foil"
+          },
+          {
+            "attributeLabel": "Temperature Coefficient",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "Product Width",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance",
+            "attributeValue": "± 20%"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "To Be Advised"
+          }
+        ],
+        "related": {
+          "containAlternatives": false,
+          "containcontainRoHSAlternatives": false,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 84,
+          "leastLeadTime": 112,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 84,
+              "region": "UK",
+              "lead": 112,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 112,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 112,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 84,
+              "leastLeadTime": 112,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 112,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "GB",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 4,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": false,
+        "discountReason": 30,
+        "brandId": "1001768",
+        "commodityClassCode": "067008000"
+      },
+      {
+        "sku": "3308229",
+        "displayName": "PANASONIC - ERJPB3B1001V - SMD Chip Resistor, 1 kohm, ± 0.1%, 200 mW, 0603 [1608 Metric], Thick Film, High Power, Anti-Surge",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH (SUPPLIED ON FULL REEL)",
+        "id": "pf_UK1_3308229_0",
+        "image": {
+          "baseName": "/2335829-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (406.83KB) EN",
+            "url": "http://www.farnell.com/datasheets/2883953.pdf"
+          }
+        ],
+        "prices": [
+          {
+            "to": 999999999,
+            "from": 10000,
+            "cost": 0.0263
+          }
+        ],
+        "inv": 10000,
+        "vendorId": "1074059",
+        "vendorName": "PANASONIC",
+        "brandName": "PANASONIC",
+        "translatedManufacturerPartNumber": "ERJPB3B1001V",
+        "translatedMinimumOrderQuality": 10000,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85332100"
+          },
+          {
+            "attributeLabel": "Resistor Type",
+            "attributeValue": "High Power, Anti-Surge"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "Y-EX"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "ERJ-PB3 Series"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Resistance",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "Y"
+          },
+          {
+            "attributeLabel": "Power Rating",
+            "attributeUnit": "mW",
+            "attributeValue": "200"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "155"
+          },
+          {
+            "attributeLabel": "Product Length",
+            "attributeUnit": "mm",
+            "attributeValue": "1.6"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Voltage Rating",
+            "attributeUnit": "V",
+            "attributeValue": "150"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-55"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "Qualification",
+            "attributeValue": "AEC-Q200"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "Yes-Date/Lot Code"
+          },
+          {
+            "attributeLabel": "Resistor Case / Package",
+            "attributeValue": "0603 [1608 Metric]"
+          },
+          {
+            "attributeLabel": "Resistor Technology",
+            "attributeValue": "Thick Film"
+          },
+          {
+            "attributeLabel": "Temperature Coefficient",
+            "attributeValue": "± 50ppm/°C"
+          },
+          {
+            "attributeLabel": "Product Width",
+            "attributeUnit": "mm",
+            "attributeValue": "0.85"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance",
+            "attributeValue": "± 0.1%"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "No SVHC (25-Jun-2025)"
+          }
+        ],
+        "related": {
+          "containAlternatives": false,
+          "containcontainRoHSAlternatives": false,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 10000,
+          "leastLeadTime": 182,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 10000,
+              "region": "UK",
+              "lead": 182,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 182,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 182,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 10000,
+              "leastLeadTime": 182,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 182,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "JP",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 1,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": false,
+        "discountReason": 30,
+        "brandId": "1074059",
+        "commodityClassCode": "067001001"
+      },
+      {
+        "sku": "3307938",
+        "displayName": "PANASONIC - ERJPA2J102X - SMD Chip Resistor, 1 kohm, ± 5%, 200 mW, 0402 [1005 Metric], Thick Film, High Power, Anti-Surge",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH (SUPPLIED ON FULL REEL)",
+        "id": "pf_UK1_3307938_0",
+        "image": {
+          "baseName": "/1577319-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (434.66KB) EN",
+            "url": "http://www.farnell.com/datasheets/2883942.pdf"
+          }
+        ],
+        "prices": [
+          {
+            "to": 999999999,
+            "from": 10000,
+            "cost": 0.0146
+          }
+        ],
+        "inv": 100,
+        "vendorId": "1074059",
+        "vendorName": "PANASONIC",
+        "brandName": "PANASONIC",
+        "translatedManufacturerPartNumber": "ERJPA2J102X",
+        "translatedMinimumOrderQuality": 10000,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85332100"
+          },
+          {
+            "attributeLabel": "Resistor Type",
+            "attributeValue": "High Power, Anti-Surge"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "Y-EX"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "ERJ-PA2 Series"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Resistance",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "Y"
+          },
+          {
+            "attributeLabel": "Power Rating",
+            "attributeUnit": "mW",
+            "attributeValue": "200"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "155"
+          },
+          {
+            "attributeLabel": "Product Length",
+            "attributeUnit": "mm",
+            "attributeValue": "1.02"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Voltage Rating",
+            "attributeUnit": "V",
+            "attributeValue": "50"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-55"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "Qualification",
+            "attributeValue": "AEC-Q200"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "Yes-Date/Lot Code"
+          },
+          {
+            "attributeLabel": "Resistor Case / Package",
+            "attributeValue": "0402 [1005 Metric]"
+          },
+          {
+            "attributeLabel": "Resistor Technology",
+            "attributeValue": "Thick Film"
+          },
+          {
+            "attributeLabel": "Temperature Coefficient",
+            "attributeValue": "± 200ppm/°C"
+          },
+          {
+            "attributeLabel": "Product Width",
+            "attributeUnit": "mm",
+            "attributeValue": "0.5"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance",
+            "attributeValue": "± 5%"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "No SVHC (25-Jun-2025)"
+          }
+        ],
+        "related": {
+          "containAlternatives": true,
+          "containcontainRoHSAlternatives": true,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 100,
+          "leastLeadTime": 140,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 100,
+              "region": "UK",
+              "lead": 140,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 140,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 140,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 100,
+              "leastLeadTime": 140,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 140,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "JP",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 1,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": false,
+        "discountReason": 30,
+        "brandId": "1074059",
+        "commodityClassCode": "067001001"
+      },
+      {
+        "sku": "2079001RL",
+        "displayName": "TT ELECTRONICS / WELWYN - ASC1206-1K0FT5 - SMD Chip Resistor, 1 kohm, ± 1%, 250 mW, 1206 [3216 Metric], Thick Film, Sulfur Resistant",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH (SUPPLIED ON CUT TAPE)",
+        "id": "pf_UK1_2079001RL_0",
+        "image": {
+          "baseName": "/2078841-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (315.75KB) EN",
+            "url": "http://www.farnell.com/datasheets/3796715.pdf"
+          }
+        ],
+        "prices": [
+          {
+            "to": 99,
+            "from": 10,
+            "cost": 0.0567
+          },
+          {
+            "to": 499,
+            "from": 100,
+            "cost": 0.0322
+          },
+          {
+            "to": 999,
+            "from": 500,
+            "cost": 0.0238
+          },
+          {
+            "to": 2499,
+            "from": 1000,
+            "cost": 0.0204
+          },
+          {
+            "to": 4999,
+            "from": 2500,
+            "cost": 0.0169
+          },
+          {
+            "to": 999999999,
+            "from": 5000,
+            "cost": 0.0134
+          }
+        ],
+        "inv": 34683,
+        "vendorId": "1002313",
+        "vendorName": "TT ELECTRONICS / WELWYN",
+        "brandName": "TT ELECTRONICS / WELWYN",
+        "translatedManufacturerPartNumber": "ASC1206-1K0FT5",
+        "translatedMinimumOrderQuality": 500,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85332100"
+          },
+          {
+            "attributeLabel": "Resistor Type",
+            "attributeValue": "Sulfur Resistant"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "ASC Series"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Resistance",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "N"
+          },
+          {
+            "attributeLabel": "Power Rating",
+            "attributeUnit": "mW",
+            "attributeValue": "250"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "155"
+          },
+          {
+            "attributeLabel": "Product Length",
+            "attributeUnit": "mm",
+            "attributeValue": "3.2"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Voltage Rating",
+            "attributeUnit": "V",
+            "attributeValue": "200"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-55"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "Qualification",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "No"
+          },
+          {
+            "attributeLabel": "Resistor Case / Package",
+            "attributeValue": "1206 [3216 Metric]"
+          },
+          {
+            "attributeLabel": "Resistor Technology",
+            "attributeValue": "Thick Film"
+          },
+          {
+            "attributeLabel": "Temperature Coefficient",
+            "attributeValue": "± 100ppm/°C"
+          },
+          {
+            "attributeLabel": "Product Width",
+            "attributeUnit": "mm",
+            "attributeValue": "1.6"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance",
+            "attributeValue": "± 1%"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "No SVHC (25-Jun-2025)"
+          }
+        ],
+        "related": {
+          "containAlternatives": true,
+          "containcontainRoHSAlternatives": true,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 34683,
+          "leastLeadTime": 134,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 34683,
+              "region": "UK",
+              "lead": 134,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 134,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 134,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 34683,
+              "leastLeadTime": 134,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 134,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "TW",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 4,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": true,
+        "discountReason": 30,
+        "brandId": "1002313",
+        "commodityClassCode": "067001001"
+      },
+      {
+        "sku": "3781764RL",
+        "displayName": "PANASONIC - ERJB2AF102V - SMD Chip Resistor, 1 kohm, ± 1%, 750 mW, 0612 [1632 Metric], Thick Film, High Power",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH (SUPPLIED ON CUT TAPE)",
+        "id": "pf_UK1_3781764RL_0",
+        "image": {
+          "baseName": "/3781655-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (755.61KB) EN",
+            "url": "https://4donline.ihs.com/images/VipMasterIC/IC/PANA/PANA-S-A0012789180/PANA-S-A0012789180-1.pdf?hkey=6D3A4C79FDBF58556ACFDE234799DDF0"
+          }
+        ],
+        "prices": [
+          {
+            "to": 99,
+            "from": 10,
+            "cost": 0.261
+          },
+          {
+            "to": 499,
+            "from": 100,
+            "cost": 0.154
+          },
+          {
+            "to": 999,
+            "from": 500,
+            "cost": 0.114
+          },
+          {
+            "to": 2499,
+            "from": 1000,
+            "cost": 0.0893
+          },
+          {
+            "to": 999999999,
+            "from": 2500,
+            "cost": 0.0782
+          }
+        ],
+        "inv": 39960,
+        "vendorId": "1074059",
+        "vendorName": "PANASONIC",
+        "brandName": "PANASONIC",
+        "translatedManufacturerPartNumber": "ERJB2AF102V",
+        "translatedMinimumOrderQuality": 100,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85332100"
+          },
+          {
+            "attributeLabel": "Resistor Type",
+            "attributeValue": "High Power"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "ERJ-B2 Series"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Resistance",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "N"
+          },
+          {
+            "attributeLabel": "Power Rating",
+            "attributeUnit": "mW",
+            "attributeValue": "750"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "155"
+          },
+          {
+            "attributeLabel": "Product Length",
+            "attributeUnit": "mm",
+            "attributeValue": "1.6"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Voltage Rating",
+            "attributeUnit": "V",
+            "attributeValue": "200"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-55"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "Qualification",
+            "attributeValue": "AEC-Q200"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "No"
+          },
+          {
+            "attributeLabel": "Resistor Case / Package",
+            "attributeValue": "0612 [1632 Metric]"
+          },
+          {
+            "attributeLabel": "Resistor Technology",
+            "attributeValue": "Thick Film"
+          },
+          {
+            "attributeLabel": "Temperature Coefficient",
+            "attributeValue": "± 100ppm/K"
+          },
+          {
+            "attributeLabel": "Product Width",
+            "attributeUnit": "mm",
+            "attributeValue": "3.2"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance",
+            "attributeValue": "± 1%"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "No SVHC (25-Jun-2025)"
+          }
+        ],
+        "related": {
+          "containAlternatives": false,
+          "containcontainRoHSAlternatives": false,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 39960,
+          "leastLeadTime": 209,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 39960,
+              "region": "UK",
+              "lead": 209,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 209,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 209,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 39960,
+              "leastLeadTime": 209,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 209,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "JP",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 4,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": true,
+        "discountReason": 30,
+        "brandId": "1074059",
+        "commodityClassCode": "067001001"
+      },
+      {
+        "sku": "3781764",
+        "displayName": "PANASONIC - ERJB2AF102V - SMD Chip Resistor, 1 kohm, ± 1%, 750 mW, 0612 [1632 Metric], Thick Film, High Power",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH (SUPPLIED ON CUT TAPE)",
+        "id": "pf_UK1_3781764_0",
+        "image": {
+          "baseName": "/3781655-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (755.61KB) EN",
+            "url": "https://4donline.ihs.com/images/VipMasterIC/IC/PANA/PANA-S-A0012789180/PANA-S-A0012789180-1.pdf?hkey=6D3A4C79FDBF58556ACFDE234799DDF0"
+          }
+        ],
+        "prices": [
+          {
+            "to": 99,
+            "from": 10,
+            "cost": 0.261
+          },
+          {
+            "to": 499,
+            "from": 100,
+            "cost": 0.154
+          },
+          {
+            "to": 999,
+            "from": 500,
+            "cost": 0.114
+          },
+          {
+            "to": 2499,
+            "from": 1000,
+            "cost": 0.0893
+          },
+          {
+            "to": 999999999,
+            "from": 2500,
+            "cost": 0.0782
+          }
+        ],
+        "inv": 39960,
+        "vendorId": "1074059",
+        "vendorName": "PANASONIC",
+        "brandName": "PANASONIC",
+        "translatedManufacturerPartNumber": "ERJB2AF102V",
+        "translatedMinimumOrderQuality": 10,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85332100"
+          },
+          {
+            "attributeLabel": "Resistor Type",
+            "attributeValue": "High Power"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "ERJ-B2 Series"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Resistance",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "Y"
+          },
+          {
+            "attributeLabel": "Power Rating",
+            "attributeUnit": "mW",
+            "attributeValue": "750"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "155"
+          },
+          {
+            "attributeLabel": "Product Length",
+            "attributeUnit": "mm",
+            "attributeValue": "1.6"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Voltage Rating",
+            "attributeUnit": "V",
+            "attributeValue": "200"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-55"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "Qualification",
+            "attributeValue": "AEC-Q200"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "Yes-Date/Lot Code"
+          },
+          {
+            "attributeLabel": "Resistor Case / Package",
+            "attributeValue": "0612 [1632 Metric]"
+          },
+          {
+            "attributeLabel": "Resistor Technology",
+            "attributeValue": "Thick Film"
+          },
+          {
+            "attributeLabel": "Temperature Coefficient",
+            "attributeValue": "± 100ppm/K"
+          },
+          {
+            "attributeLabel": "Product Width",
+            "attributeUnit": "mm",
+            "attributeValue": "3.2"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance",
+            "attributeValue": "± 1%"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "No SVHC (25-Jun-2025)"
+          }
+        ],
+        "related": {
+          "containAlternatives": false,
+          "containcontainRoHSAlternatives": false,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 39960,
+          "leastLeadTime": 209,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 39960,
+              "region": "UK",
+              "lead": 209,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 209,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 209,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 39960,
+              "leastLeadTime": 209,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 209,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "JP",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 4,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": false,
+        "discountReason": 30,
+        "brandId": "1074059",
+        "commodityClassCode": "067001001"
+      },
+      {
+        "sku": "4380669RL",
+        "displayName": "VISHAY - PTCEL67R102UTE - PTC Thermistor, Inrush Current Limiting & Load-Dump Resistor, 800Vrms, 1kohm, Through Hole",
+        "productStatus": "STOCKED",
+        "rohsStatusCode": "YES",
+        "packSize": 1,
+        "unitOfMeasure": "EACH (SUPPLIED ON CUT TAPE)",
+        "id": "pf_UK1_4380669RL_0",
+        "image": {
+          "baseName": "/4380662-40.jpg",
+          "vrntPath": "farnell/"
+        },
+        "datasheets": [
+          {
+            "type": "T",
+            "description": "Technical Data Sheet (133.00B) EN",
+            "url": "https://4donline.ihs.com/images/VipMasterIC/IC/VISH/VISH-S-A0020654144/VISH-S-A0023700372-1.pdf?hkey=6D3A4C79FDBF58556ACFDE234799DDF0"
+          }
+        ],
+        "prices": [
+          {
+            "to": 9,
+            "from": 1,
+            "cost": 2.45
+          },
+          {
+            "to": 49,
+            "from": 10,
+            "cost": 2.18
+          },
+          {
+            "to": 99,
+            "from": 50,
+            "cost": 1.83
+          },
+          {
+            "to": 199,
+            "from": 100,
+            "cost": 1.6
+          },
+          {
+            "to": 499,
+            "from": 200,
+            "cost": 1.59
+          },
+          {
+            "to": 999999999,
+            "from": 500,
+            "cost": 1.33
+          }
+        ],
+        "inv": 883,
+        "vendorId": "1000304",
+        "vendorName": "VISHAY",
+        "brandName": "VISHAY",
+        "translatedManufacturerPartNumber": "PTCEL67R102UTE",
+        "translatedMinimumOrderQuality": 100,
+        "attributes": [
+          {
+            "attributeLabel": "tariffCode",
+            "attributeValue": "85334090"
+          },
+          {
+            "attributeLabel": "rohsCompliant",
+            "attributeValue": "Y-EX"
+          },
+          {
+            "attributeLabel": "Trip Current",
+            "attributeValue": "-"
+          },
+          {
+            "attributeLabel": "Switching Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "160"
+          },
+          {
+            "attributeLabel": "Product Range",
+            "attributeValue": "PTCEL High Energy Series"
+          },
+          {
+            "attributeLabel": "Switching Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "170"
+          },
+          {
+            "attributeLabel": "hazardous",
+            "attributeValue": "false"
+          },
+          {
+            "attributeLabel": "rohsPhthalatesCompliant",
+            "attributeValue": "YES"
+          },
+          {
+            "attributeLabel": "Operating Voltage Max",
+            "attributeUnit": "Vrms",
+            "attributeValue": "800"
+          },
+          {
+            "attributeLabel": "isCanonical",
+            "attributeValue": "N"
+          },
+          {
+            "attributeLabel": "Resistance (25°C)",
+            "attributeUnit": "kohm",
+            "attributeValue": "1"
+          },
+          {
+            "attributeLabel": "Thermistor Type",
+            "attributeValue": "Disc, Radial Leaded"
+          },
+          {
+            "attributeLabel": "Operating Temperature Max",
+            "attributeUnit": "°C",
+            "attributeValue": "105"
+          },
+          {
+            "attributeLabel": "usEccn",
+            "attributeValue": "EAR99"
+          },
+          {
+            "attributeLabel": "Thermistor Mounting",
+            "attributeValue": "Through Hole"
+          },
+          {
+            "attributeLabel": "Applications",
+            "attributeValue": "Inrush Current Limiting and Load-Dump Resistor"
+          },
+          {
+            "attributeLabel": "PTC Thermistor Diameter",
+            "attributeUnit": "mm",
+            "attributeValue": "16.5"
+          },
+          {
+            "attributeLabel": "Resistance Tolerance (25°C)",
+            "attributeValue": "± 30%"
+          },
+          {
+            "attributeLabel": "Operating Temperature Min",
+            "attributeUnit": "°C",
+            "attributeValue": "-40"
+          },
+          {
+            "attributeLabel": "euEccn",
+            "attributeValue": "NLR"
+          },
+          {
+            "attributeLabel": "Automotive Qualification Standard",
+            "attributeValue": "AEC-Q200"
+          },
+          {
+            "attributeLabel": "Qualification",
+            "attributeValue": "AEC-Q200"
+          },
+          {
+            "attributeLabel": "SVHC",
+            "attributeValue": "To Be Advised"
+          },
+          {
+            "attributeLabel": "productTraceability",
+            "attributeValue": "No"
+          },
+          {
+            "attributeLabel": "Holding Current Max",
+            "attributeUnit": "mA",
+            "attributeValue": "40"
+          }
+        ],
+        "related": {
+          "containAlternatives": false,
+          "containcontainRoHSAlternatives": false,
+          "containAccessories": false,
+          "containcontainRoHSAccessories": false
+        },
+        "stock": {
+          "level": 883,
+          "leastLeadTime": 98,
+          "status": 1,
+          "shipsFromMultipleWarehouses": false,
+          "breakdown": [
+            {
+              "inv": 883,
+              "region": "UK",
+              "lead": 98,
+              "warehouse": "UK1"
+            },
+            {
+              "inv": 0,
+              "region": "UK",
+              "lead": 98,
+              "warehouse": "GB1"
+            },
+            {
+              "inv": 0,
+              "region": "-",
+              "lead": 98,
+              "warehouse": "PE1"
+            }
+          ],
+          "regionalBreakdown": [
+            {
+              "level": 883,
+              "leastLeadTime": 98,
+              "status": 1,
+              "warehouse": "UK",
+              "shipsFromMultipleWarehouses": true
+            },
+            {
+              "level": 0,
+              "leastLeadTime": 98,
+              "status": 1,
+              "warehouse": "-",
+              "shipsFromMultipleWarehouses": false
+            }
+          ]
+        },
+        "countryOfOrigin": "CN",
+        "comingSoon": false,
+        "inventoryCode": 5,
+        "nationalClassCode": null,
+        "publishingModule": null,
+        "vatHandlingCode": "SLST",
+        "releaseStatusCode": 4,
+        "isSpecialOrder": false,
+        "isAwaitingRelease": false,
+        "reeling": true,
+        "discountReason": 30,
+        "brandId": "1000304",
+        "commodityClassCode": "085006000"
+      }
+    ]
+  }
+}

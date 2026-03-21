@@ -5,3 +5,7 @@ alembic==1.13.1
 psycopg2-binary==2.9.9
 pydantic[email]==2.7.1
 python-dotenv==1.0.1
+requests==2.32.3
+anthropic==0.40.0
+pgvector==0.3.6
+pypdf==4.2.0
