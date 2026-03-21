@@ -145,6 +145,7 @@ class DigiKeyClient:
             "description": description,
             "unit_price": DigiKeyClient._parse_price(product),
             "in_stock_quantity": DigiKeyClient._parse_stock(product),
+            "datasheet_url": product.get("DatasheetUrl") or product.get("DataSheetUrl"),
             "product_url": product.get("ProductUrl") or product.get("ProductURL"),
             "datasheet_url": product.get("DatasheetUrl") or None,
             "image_url": product.get("PhotoUrl") or None,

@@ -37,6 +37,61 @@
         <h1 class="section-title">Product Search Sandbox</h1>
         <p class="section-sub">Use this test page to query suppliers directly. DigiKey search is first, and Adafruit search is directly below it.</p>
 
+        <div data-search-provider="aggregate" style="margin-bottom: 40px;">
+          <h2 class="section-title" style="font-size: clamp(1.3rem, 3vw, 2rem); margin-bottom: 12px;">All Suppliers Aggregate Search</h2>
+          <form class="product-search-form" aria-label="All suppliers aggregate product search">
+            <div class="search-controls">
+              <input
+                type="text"
+                name="keywords"
+                placeholder="Try: esp32, buck converter, stm32"
+                required
+                minlength="2"
+                class="keyword-input"
+              />
+              <select name="limit" class="limit-select" aria-label="Result count per supplier">
+                <option value="5">5 per supplier</option>
+                <option value="10" selected>10 per supplier</option>
+                <option value="20">20 per supplier</option>
+              </select>
+              <button type="submit" class="btn btn-primary">
+                <span class="btn-text">Search All Suppliers</span>
+                <span class="btn-loading" hidden>
+                  <svg class="spinner" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="31.4" stroke-dashoffset="10"/>
+                  </svg>
+                </span>
+              </button>
+            </div>
+            <div class="search-message" aria-live="polite"></div>
+          </form>
+
+          <div class="search-results" data-role="search-results" hidden>
+            <div class="search-results-header">
+              <span data-role="search-count">0 results</span>
+            </div>
+            <div class="search-table-wrap">
+              <table class="search-table">
+                <thead>
+                  <tr>
+                    <th>Supplier</th>
+                    <th>Product</th>
+                    <th>Manufacturer</th>
+                    <th>MFR Part #</th>
+                    <th>Supplier Part #</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Datasheet</th>
+                    <th>Datasheet Summary</th>
+                    <th>Link</th>
+                  </tr>
+                </thead>
+                <tbody data-role="search-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
         <div data-search-provider="digikey">
           <h2 class="section-title" style="font-size: clamp(1.3rem, 3vw, 2rem); margin-bottom: 12px;">DigiKey Search</h2>
           <form class="product-search-form" aria-label="DigiKey product search">

@@ -129,7 +129,11 @@ class Element14Client:
     def _normalize_product(self, product: dict) -> dict:
         price = Element14Client._extract_price(product)
         stock = Element14Client._parse_stock(product)
+<<<<<<< HEAD
         sku = str(product.get("sku") or "")
+=======
+        datasheet_url = Element14Client._extract_datasheet_url(product)
+>>>>>>> 064684e84c5fc98fdb5a60eb714b80b09da58966
         return {
             "product_name": str(product.get("displayName") or ""),
             "manufacturer_part_number": str(
@@ -141,10 +145,21 @@ class Element14Client:
             "farnell_part_number": sku or None,
             "in_stock_quantity": stock,
             "unit_price": price,
+<<<<<<< HEAD
             "product_url": f"https://{self.store_id}/p/{sku}" if sku else None,
             "datasheet_url": Element14Client._extract_datasheet_url(product),
             "image_url": Element14Client._build_image_url(self.store_id, product),
             "product_status": str(product.get("productStatus") or "") or None,
+=======
+            "price_currency": currency,
+            "datasheet_url": datasheet_url,
+            "product_url": product.get("productURL")
+            or product.get("url")
+            or product.get("datasheetUrl")
+            or datasheet_url
+            or Element14Client._extract_image_url(product),
+            "product_status": str(product.get("productStatus") or product.get("status") or "") or None,
+>>>>>>> 064684e84c5fc98fdb5a60eb714b80b09da58966
         }
 
     @staticmethod
