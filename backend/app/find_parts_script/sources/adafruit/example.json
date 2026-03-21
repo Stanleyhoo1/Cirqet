@@ -1,0 +1,102 @@
+[
+   {
+      "product_id":3942,
+      "product_name":"HC-SR04 Ultrasonic Sonar Distance Sensor + 2 x 10K resistors",
+      "manufacturer_part_number":"ADA3942",
+      "price":3.95,
+      "in_stock_quantity":"None",
+      "product_url":"https://www.adafruit.com/product/3942",
+      "product_image":"https://cdn-shop.adafruit.com/product-videos/640x480/3942-04.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":2349,
+      "product_name":"Reflective Infrared IR Optical Sensor with 470 and 10K Resistors",
+      "manufacturer_part_number":"ADA2349",
+      "price":1.95,
+      "in_stock_quantity":"None",
+      "product_url":"https://www.adafruit.com/product/2349",
+      "product_image":"https://cdn-shop.adafruit.com/product-videos/640x480/2349-00.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":2784,
+      "product_name":"Through-Hole Resistors - 10K ohm 5% 1/4W - Pack of 25",
+      "manufacturer_part_number":"ADA2784",
+      "price":0.75,
+      "in_stock_quantity":"None",
+      "product_url":"https://www.adafruit.com/product/2784",
+      "product_image":"https://cdn-shop.adafruit.com/640x480/2784-00.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":2782,
+      "product_name":"Through-Hole Resistors - 2.2K ohm 5% 1/4W - Pack of 25",
+      "manufacturer_part_number":"ADA2782",
+      "price":0.75,
+      "in_stock_quantity":97,
+      "product_url":"https://www.adafruit.com/product/2782",
+      "product_image":"https://cdn-shop.adafruit.com/640x480/2782-00.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":3393,
+      "product_name":"Panel Mount 10K Dual Linear Potentiometer w/ On-Off Switch",
+      "manufacturer_part_number":"ADA3393",
+      "price":1.75,
+      "in_stock_quantity":93,
+      "product_url":"https://www.adafruit.com/product/3393",
+      "product_image":"https://cdn-shop.adafruit.com/640x480/3393-03.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":4570,
+      "product_name":"Adafruit DS1841 I2C Digital 10K Potentiometer Breakout",
+      "manufacturer_part_number":"ADA4570",
+      "price":7.95,
+      "in_stock_quantity":83,
+      "product_url":"https://www.adafruit.com/product/4570",
+      "product_image":"https://cdn-shop.adafruit.com/640x480/4570-04.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":3482,
+      "product_name":"Panel Mount 10K Dual Log Potentiometer w/ On-Off Switch",
+      "manufacturer_part_number":"ADA3482",
+      "price":1.95,
+      "in_stock_quantity":75,
+      "product_url":"https://www.adafruit.com/product/3482",
+      "product_image":"https://cdn-shop.adafruit.com/640x480/3482-01.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":2786,
+      "product_name":"Through-Hole Resistors - 47K ohm 5% 1/4W - Pack of 25",
+      "manufacturer_part_number":"ADA2786",
+      "price":0.75,
+      "in_stock_quantity":72,
+      "product_url":"https://www.adafruit.com/product/2786",
+      "product_image":"https://cdn-shop.adafruit.com/640x480/2786-00.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":441,
+      "product_name":"SMT/SMD 0805 Resistor and Capacitor Book - 3725 pieces",
+      "manufacturer_part_number":"ADA441",
+      "price":39.95,
+      "in_stock_quantity":70,
+      "product_url":"https://www.adafruit.com/product/441",
+      "product_image":"https://cdn-shop.adafruit.com/640x480/441-05.jpg",
+      "discontinue_status":"None"
+   },
+   {
+      "product_id":1075,
+      "product_name":"Square Force-Sensitive Resistor (FSR)",
+      "manufacturer_part_number":"ADA1075",
+      "price":5.95,
+      "in_stock_quantity":66,
+      "product_url":"https://www.adafruit.com/product/1075",
+      "product_image":"https://cdn-shop.adafruit.com/640x480/1075-00.jpg",
+      "discontinue_status":"None"
+   }
+]

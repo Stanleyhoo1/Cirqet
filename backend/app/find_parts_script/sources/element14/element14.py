@@ -127,13 +127,11 @@ class Element14Client:
         return (f"any:{raw_query}", raw_query)
 
     def _normalize_product(self, product: dict) -> dict:
-        price = Element14Client._extract_price(product)
+        moq_raw = product.get("translatedMinimumOrderQuality") or product.get("packSize") or 1
+        moq = int(moq_raw) if isinstance(moq_raw, (int, float)) and moq_raw > 0 else 1
+        price = Element14Client._extract_price(product, moq)
         stock = Element14Client._parse_stock(product)
-<<<<<<< HEAD
         sku = str(product.get("sku") or "")
-=======
-        datasheet_url = Element14Client._extract_datasheet_url(product)
->>>>>>> 064684e84c5fc98fdb5a60eb714b80b09da58966
         return {
             "product_name": str(product.get("displayName") or ""),
             "manufacturer_part_number": str(
@@ -145,34 +143,34 @@ class Element14Client:
             "farnell_part_number": sku or None,
             "in_stock_quantity": stock,
             "unit_price": price,
-<<<<<<< HEAD
+            "min_order_qty": moq,
             "product_url": f"https://{self.store_id}/p/{sku}" if sku else None,
             "datasheet_url": Element14Client._extract_datasheet_url(product),
             "image_url": Element14Client._build_image_url(self.store_id, product),
             "product_status": str(product.get("productStatus") or "") or None,
-=======
-            "price_currency": currency,
-            "datasheet_url": datasheet_url,
-            "product_url": product.get("productURL")
-            or product.get("url")
-            or product.get("datasheetUrl")
-            or datasheet_url
-            or Element14Client._extract_image_url(product),
-            "product_status": str(product.get("productStatus") or product.get("status") or "") or None,
->>>>>>> 064684e84c5fc98fdb5a60eb714b80b09da58966
         }
 
     @staticmethod
-    def _extract_price(product: dict) -> float | None:
+    def _extract_price(product: dict, moq: int = 1) -> float | None:
         prices = product.get("prices")
         if not isinstance(prices, list) or not prices:
             return None
-        # Use the first price break (lowest quantity = 1)
+        # Find the price break whose range covers the MOQ (from <= moq <= to)
+        for pb in prices:
+            if not isinstance(pb, dict):
+                continue
+            from_qty = pb.get("from", 0)
+            to_qty = pb.get("to", float("inf"))
+            if from_qty <= moq <= to_qty:
+                value = pb.get("cost") or pb.get("price")
+                if isinstance(value, (int, float)) and value >= 0.01:
+                    return float(value)
+        # Fallback: first break
         first = prices[0]
         if not isinstance(first, dict):
             return None
         value = first.get("cost") or first.get("price")
-        if isinstance(value, (int, float)):
+        if isinstance(value, (int, float)) and value >= 0.01:
             return float(value)
         return None
 

@@ -21,7 +21,6 @@ class ProductSearchItem(BaseModel):
     description: str
     unit_price: float | None
     in_stock_quantity: int | None
-    datasheet_url: str | None
     product_url: str | None
     datasheet_url: str | None
     image_url: str | None
@@ -73,8 +72,6 @@ class Element14SearchItem(BaseModel):
     farnell_part_number: str | None
     in_stock_quantity: int | None
     unit_price: float | None
-    price_currency: str | None
-    datasheet_url: str | None
     product_url: str | None
     datasheet_url: str | None
     image_url: str | None
@@ -120,12 +117,37 @@ class AggregatedSearchItem(BaseModel):
     datasheet_electrical_characteristics: dict[str, str] = Field(default_factory=dict)
     datasheet_parse_error: str | None = None
     product_url: str | None
+    image_url: str | None = None
 
 
 class AggregatedSearchResponse(BaseModel):
     results: list[AggregatedSearchItem]
     count: int
     errors: list[str] = Field(default_factory=list)
+
+
+class PartOption(BaseModel):
+    provider: str
+    title: str
+    manufacturer: str | None = None
+    manufacturer_part_number: str | None = None
+    supplier_part_number: str | None = None
+    unit_price: float | None = None
+    min_order_qty: int | None = None
+    price_currency: str | None = None
+    in_stock_quantity: int | None = None
+    datasheet_url: str | None = None
+    product_url: str | None = None
+    image_url: str | None = None
+
+
+class ComponentBuild(BaseModel):
+    component_type: str
+    specs: dict = {}
+    required: bool = True
+    selected: PartOption | None = None
+    alternatives: list[PartOption] = []
+    selection_reason: str | None = None
 
 
 class DatasheetParseUrlRequest(BaseModel):
@@ -172,3 +194,38 @@ class PartEmbeddingSearchResult(BaseModel):
 class PartEmbeddingSearchResponse(BaseModel):
     results: list[PartEmbeddingSearchResult]
     count: int
+
+
+class BuildComponentsRequest(BaseModel):
+    description: str = Field(min_length=20, max_length=2000)
+    project_type: str | None = None
+    platform: str | None = None
+    voltage: str | None = None
+    budget: str | None = None
+    form_factor: str | None = None
+    special_requirements: list[str] = []
+
+    @field_validator("description")
+    @classmethod
+    def strip_description(cls, v: str) -> str:
+        return v.strip()
+
+
+class ComponentItem(BaseModel):
+    type: str
+    specs: dict = {}
+    required: bool = True
+    inferred: bool = False
+
+
+class BuildComponentsResponse(BaseModel):
+    components: list[ComponentItem]
+
+
+class FindPartsRequest(BaseModel):
+    components: list[ComponentItem]
+
+
+class FindPartsResponse(BaseModel):
+    build: list[ComponentBuild]
+    errors: list[str] = Field(default_factory=list)

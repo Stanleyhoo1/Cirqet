@@ -128,11 +128,13 @@ class DigiKeyClient:
         manufacturer = product.get("Manufacturer") or {}
         manufacturer_name = manufacturer.get("Name") or "" if isinstance(manufacturer, dict) else ""
 
-        # DigiKey part number lives inside ProductVariations
         variations = product.get("ProductVariations") or []
         digikey_part_number = ""
         if variations and isinstance(variations[0], dict):
             digikey_part_number = str(variations[0].get("DigiKeyProductNumber") or "")
+
+        moq = DigiKeyClient._parse_moq(product)
+        unit_price = DigiKeyClient._parse_price(product, moq)
 
         return {
             "manufacturer_part_number": str(
@@ -143,27 +145,57 @@ class DigiKeyClient:
             "manufacturer": manufacturer_name,
             "digikey_part_number": digikey_part_number,
             "description": description,
-            "unit_price": DigiKeyClient._parse_price(product),
+            "unit_price": unit_price,
+            "min_order_qty": moq,
             "in_stock_quantity": DigiKeyClient._parse_stock(product),
-            "datasheet_url": product.get("DatasheetUrl") or product.get("DataSheetUrl"),
-            "product_url": product.get("ProductUrl") or product.get("ProductURL"),
             "datasheet_url": product.get("DatasheetUrl") or None,
+            "product_url": product.get("ProductUrl") or product.get("ProductURL") or None,
             "image_url": product.get("PhotoUrl") or None,
         }
 
     @staticmethod
-    def _parse_price(product: dict) -> float | None:
-        # Top-level UnitPrice is authoritative; fall back to first StandardPricing break
-        value = product.get("UnitPrice")
-        if isinstance(value, (int, float)):
-            return float(value)
+    def _parse_moq(product: dict) -> int:
+        for src in [product, (product.get("ProductVariations") or [{}])[0]]:
+            if not isinstance(src, dict):
+                continue
+            val = src.get("MinimumOrderQuantity")
+            if isinstance(val, (int, float)) and val > 0:
+                return int(val)
+        return 1
+
+    @staticmethod
+    def _parse_price(product: dict, moq: int = 1) -> float | None:
+        # Find the highest BreakQuantity that is <= moq — that's the applicable unit price.
         variations = product.get("ProductVariations") or []
         if variations and isinstance(variations[0], dict):
             pricing = variations[0].get("StandardPricing") or []
-            if pricing and isinstance(pricing[0], dict):
-                v = pricing[0].get("UnitPrice")
-                if isinstance(v, (int, float)):
-                    return float(v)
+            best_price: float | None = None
+            best_qty: int = 0
+            fallback_price: float | None = None
+            fallback_qty: float = float("inf")
+            for entry in pricing:
+                if not isinstance(entry, dict):
+                    continue
+                qty = entry.get("BreakQuantity")
+                price = entry.get("UnitPrice")
+                if not isinstance(qty, (int, float)) or not isinstance(price, (int, float)):
+                    continue
+                qty_int = int(qty)
+                # Track the applicable break (highest qty <= moq)
+                if qty_int <= moq and qty_int > best_qty:
+                    best_qty = qty_int
+                    best_price = float(price)
+                # Track the smallest break as fallback
+                if float(qty) < fallback_qty:
+                    fallback_qty = float(qty)
+                    fallback_price = float(price)
+            if best_price is not None:
+                return best_price if best_price >= 0.01 else None
+            if fallback_price is not None:
+                return fallback_price if fallback_price >= 0.01 else None
+        value = product.get("UnitPrice")
+        if isinstance(value, (int, float)) and value >= 0.01:
+            return float(value)
         return None
 
     @staticmethod

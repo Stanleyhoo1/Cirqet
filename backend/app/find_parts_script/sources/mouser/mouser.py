@@ -55,7 +55,7 @@ class MouserClient:
         return [self._normalize(p) for p in parts]
 
     def _normalize(self, part: dict) -> dict:
-        price, currency = self._parse_price(part)
+        price, currency, moq = self._parse_price(part)
         return {
             "manufacturer_part_number": part.get("ManufacturerPartNumber") or "",
             "mouser_part_number": part.get("MouserPartNumber") or "",
@@ -63,6 +63,7 @@ class MouserClient:
             "description": part.get("Description") or "",
             "in_stock_quantity": self._parse_stock(part.get("Availability")),
             "unit_price": price,
+            "min_order_qty": moq,
             "price_currency": currency,
             "image_url": part.get("ImagePath") or None,
             "datasheet_url": part.get("DataSheetUrl") or None,
@@ -79,15 +80,19 @@ class MouserClient:
         return None
 
     @staticmethod
-    def _parse_price(part: dict) -> tuple[float | None, str | None]:
+    def _parse_price(part: dict) -> tuple[float | None, str | None, int]:
         breaks = part.get("PriceBreaks")
         if not breaks:
-            return None, None
+            return None, None, 1
+        # First break is the minimum-order break
         first = breaks[0]
         raw = first.get("Price", "")
         currency = first.get("Currency") or None
+        qty_raw = first.get("Quantity")
+        moq = int(qty_raw) if isinstance(qty_raw, (int, float)) and qty_raw > 0 else 1
         numeric = re.sub(r"[^\d.]", "", raw)
         try:
-            return float(numeric), currency
+            price = float(numeric)
+            return (price if price >= 0.01 else None), currency, moq
         except (ValueError, TypeError):
-            return None, currency
+            return None, currency, moq
