@@ -39,7 +39,7 @@ class Element14Client:
         term, _ = self._build_term(keywords.strip())
         params = self._build_params(term, limit, response_group="large")
         try:
-            response = requests.get(self.base_url, params=params, timeout=25)
+            response = requests.get(self.base_url, params=params, timeout=8)
         except requests.RequestException as exc:
             raise Element14ApiError("Could not reach element14 product API.") from exc
         if response.status_code >= 400:
@@ -60,7 +60,7 @@ class Element14Client:
         candidate_limit = min(candidate_limit, 200)
 
         try:
-            response = requests.get(self.base_url, params=self._build_params(term, candidate_limit), timeout=25)
+            response = requests.get(self.base_url, params=self._build_params(term, candidate_limit), timeout=8)
         except requests.RequestException as exc:
             raise Element14ApiError("Could not reach element14 product API.") from exc
 

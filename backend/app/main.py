@@ -3,7 +3,7 @@ import hashlib
 import html
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError, as_completed
 from threading import Lock
 from typing import Any, Callable
 
@@ -959,11 +959,14 @@ def find_parts(payload: FindPartsRequest):
 
     with ThreadPoolExecutor(max_workers=4) as executor:
         futures = {executor.submit(search_supplier, prov, searcher): prov for prov, searcher in providers}
-        for future in as_completed(futures, timeout=_FIND_PARTS_SUPPLIER_TIMEOUT):
-            try:
-                errors.extend(future.result())
-            except Exception as exc:
-                errors.append(f"Supplier search error: {exc}")
+        try:
+            for future in as_completed(futures, timeout=_FIND_PARTS_SUPPLIER_TIMEOUT):
+                try:
+                    errors.extend(future.result())
+                except Exception as exc:
+                    errors.append(f"Supplier search error: {exc}")
+        except FuturesTimeoutError:
+            errors.append("Supplier search timed out — some results may be missing. Try fewer components.")
 
     # Sort each slot: in-stock first, then by price
     for i in range(len(components)):
