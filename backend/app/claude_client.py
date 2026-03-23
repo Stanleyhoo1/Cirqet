@@ -30,10 +30,12 @@ def call_claude(description: str, constraints: dict) -> dict:
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     message = client.messages.create(
         model="claude-sonnet-4-5",
-        max_tokens=2048,
+        max_tokens=8192,
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": build_user_prompt(full_description)}],
     )
+    if message.stop_reason == "max_tokens":
+        raise ValueError("Claude response was truncated (too many components — try a simpler project description).")
     raw = message.content[0].text
     print("Claude raw response:", raw)
     return _parse_json(raw)
@@ -65,7 +67,7 @@ def call_claude_keywords(components: list[dict]) -> list[dict]:
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     message = client.messages.create(
         model="claude-sonnet-4-5",
-        max_tokens=1024,
+        max_tokens=4096,
         system=_KEYWORDS_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_prompt}],
     )

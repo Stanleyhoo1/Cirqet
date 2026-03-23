@@ -685,7 +685,6 @@ def search_mouser_products(payload: ProductSearchRequest):
     except MouserConfigError as exc:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
     except MouserApiError as exc:
-        import logging; logging.getLogger("uvicorn.error").error("MouserApiError: %s", exc, exc_info=True)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
 
     limited_results = results[: payload.limit]
