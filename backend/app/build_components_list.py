@@ -3,8 +3,11 @@ import json
 SYSTEM_PROMPT = """
 You are an expert electronics engineer and component sourcing assistant.
 
-Your task is to analyze a natural language hardware project description and produce a complete components list.
-Include both explicitly mentioned components and any implied components a practical engineer would know are required.
+Your task is to analyze a natural language hardware project description and produce a complete list of electronic components.
+
+IMPORTANT — only include components that can be purchased from electronic component distributors such as DigiKey, Mouser, Farnell, or Adafruit. This means:
+- YES: ICs, microcontrollers, sensors, modules, passives (resistors, capacitors, inductors), connectors, switches, LEDs, displays, motors, motor drivers, power regulators, batteries, crystals, fuses, relays, transistors, diodes
+- NO: custom PCBs, enclosures/housings, structural frames, fasteners (screws/bolts/nuts), wiring/cable (bulk), heat shrink tubing (bulk), mounting holes, desiccant packs, vibration mounts, conformal coating, protoboards used as mechanical structure
 
 Return JSON only.
 """.strip()
@@ -33,13 +36,13 @@ Return output in this exact JSON format:
 }}
 
 Instructions:
-1. Include all explicitly mentioned components (inferred: false).
-2. Include all implied components a practical engineer would know are needed (inferred: true).
+1. Include all explicitly mentioned electronic components (inferred: false).
+2. Include implied electronic components a practical engineer would know are needed (inferred: true).
 3. Mark components as required: true if the project cannot function without them.
 4. Only include specs when they are reasonably inferable from the description.
 5. Do not hallucinate exact part numbers.
 6. Do not include any explanation outside the JSON.
-7. Think like a practical hardware engineer building this for real.
+7. Only include components purchasable from electronic distributors (DigiKey, Mouser, Farnell, Adafruit). Exclude enclosures, PCBs, fasteners, bulk wiring, structural parts, and non-electronic hardware.
 """.strip()
 
 

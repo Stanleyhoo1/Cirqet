@@ -282,9 +282,14 @@ function renderSlot(slot: ComponentBuild, i: number): string {
     ? `<span class="badge badge--required">Required</span>`
     : `<span class="badge badge--optional">Optional</span>`;
 
+  const noPartsReason = slot.selection_reason && !slot.selected ? escapeHtml(slot.selection_reason) : '';
   const selectedHtml = slot.selected
     ? renderPartCard(slot.selected, i, slot, true)
-    : `<div class="no-parts">No matching parts found for this component.</div>`;
+    : `<div class="no-parts">
+        <span class="no-parts-icon">✕</span>
+        No matching parts found for <strong>${escapeHtml(slot.component_type)}</strong> on any supplier.
+        ${noPartsReason ? `<div class="no-parts-reason">${noPartsReason}</div>` : ''}
+      </div>`;
 
   const reasonHtml = slot.selection_reason
     ? `<div class="selection-reason">✓ ${escapeHtml(slot.selection_reason)}</div>`

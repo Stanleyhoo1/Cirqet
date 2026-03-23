@@ -85,15 +85,17 @@ Consider in priority order:
 3. Price — prefer cost-effective options
 4. Supplier reliability — DigiKey and Mouser are most reliable
 
+IMPORTANT: If none of the candidates are a reasonable match for the component (wrong category, completely wrong specs, or no candidates at all), use "selected_idx": -1 and explain why in "reason". Never select a part that does not match the component type just to fill the slot.
+
 Return ONLY a valid JSON array — no markdown, no explanation:
 [{
   "component_index": <int>,
   "selected_idx": <int>,
   "alternative_idxs": [<int>, <int>, <int>, <int>],
-  "reason": "<one sentence explaining why this was selected>"
+  "reason": "<one sentence explaining the selection, or why no match was found if selected_idx is -1>"
 }]
 
-Return one entry per component that has candidates. Indices refer to the candidate list for that component.""".strip()
+Return one entry per component. Indices refer to the candidate list for that component.""".strip()
 
 
 def call_claude_optimize_build(

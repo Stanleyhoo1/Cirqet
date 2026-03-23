@@ -910,6 +910,7 @@ def _row_to_part_option(provider: str, row: Any) -> PartOption:
 
 _FIND_PARTS_PER_SUPPLIER = 5
 _FIND_PARTS_MAX_CANDIDATES = 8
+_FIND_PARTS_SUPPLIER_TIMEOUT = 90  # seconds total for all supplier threads
 
 
 @app.post("/find-parts", response_model=FindPartsResponse, tags=["build"])
@@ -958,7 +959,7 @@ def find_parts(payload: FindPartsRequest):
 
     with ThreadPoolExecutor(max_workers=4) as executor:
         futures = {executor.submit(search_supplier, prov, searcher): prov for prov, searcher in providers}
-        for future in as_completed(futures):
+        for future in as_completed(futures, timeout=_FIND_PARTS_SUPPLIER_TIMEOUT):
             try:
                 errors.extend(future.result())
             except Exception as exc:
@@ -993,17 +994,24 @@ def find_parts(payload: FindPartsRequest):
         candidates = comp_results[i]
         sel_info = selection_map.get(i)
 
-        if sel_info and candidates:
+        if sel_info:
             sel_idx = sel_info.get("selected_idx", 0)
             alt_idxs = sel_info.get("alternative_idxs") or []
             reason = sel_info.get("reason")
-            sel_idx = sel_idx if isinstance(sel_idx, int) and 0 <= sel_idx < len(candidates) else 0
-            selected = candidates[sel_idx]
-            alternatives = [
-                candidates[j]
-                for j in alt_idxs
-                if isinstance(j, int) and 0 <= j < len(candidates) and j != sel_idx
-            ][:4]
+            # -1 means Claude explicitly found no suitable match
+            if sel_idx == -1 or not candidates:
+                selected = None
+                alternatives = []
+            elif isinstance(sel_idx, int) and 0 <= sel_idx < len(candidates):
+                selected = candidates[sel_idx]
+                alternatives = [
+                    candidates[j]
+                    for j in alt_idxs
+                    if isinstance(j, int) and 0 <= j < len(candidates) and j != sel_idx
+                ][:4]
+            else:
+                selected = candidates[0]
+                alternatives = candidates[1:5]
         elif candidates:
             selected = candidates[0]
             alternatives = candidates[1:5]

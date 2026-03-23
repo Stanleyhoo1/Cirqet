@@ -711,9 +711,25 @@
 }
 
 .no-parts {
-  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+  background: rgba(239, 68, 68, 0.04);
   font-size: 0.875rem;
-  padding: 8px 0;
+  color: var(--text-muted);
+}
+.no-parts-icon {
+  color: #ef4444;
+  font-weight: 600;
+  margin-right: 6px;
+}
+.no-parts-reason {
+  font-size: 0.78rem;
+  color: var(--text-subtle);
+  margin-top: 2px;
 }
 
 /* ── Order bar (sticky footer) ── */
