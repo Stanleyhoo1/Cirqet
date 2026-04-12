@@ -1,10 +1,11 @@
 import os
 import time
-from dotenv import load_dotenv
 
 import requests
+from dotenv import load_dotenv
 
 load_dotenv()
+
 
 class DigiKeyConfigError(Exception):
     pass
@@ -101,7 +102,6 @@ class DigiKeyClient:
             raise DigiKeyAuthError("DigiKey auth response did not include an access token.")
 
         self._token = token
-        # Refresh a bit before expiry to avoid edge-of-expiration request failures.
         self._token_expires_at = time.time() + max(expires_in - 60, 60)
         return token
 
@@ -165,7 +165,6 @@ class DigiKeyClient:
 
     @staticmethod
     def _parse_price(product: dict, moq: int = 1) -> float | None:
-        # Find the highest BreakQuantity that is <= moq — that's the applicable unit price.
         variations = product.get("ProductVariations") or []
         if variations and isinstance(variations[0], dict):
             pricing = variations[0].get("StandardPricing") or []
@@ -181,11 +180,9 @@ class DigiKeyClient:
                 if not isinstance(qty, (int, float)) or not isinstance(price, (int, float)):
                     continue
                 qty_int = int(qty)
-                # Track the applicable break (highest qty <= moq)
                 if qty_int <= moq and qty_int > best_qty:
                     best_qty = qty_int
                     best_price = float(price)
-                # Track the smallest break as fallback
                 if float(qty) < fallback_qty:
                     fallback_qty = float(qty)
                     fallback_price = float(price)
@@ -206,8 +203,3 @@ class DigiKeyClient:
         if isinstance(value, float):
             return int(value)
         return None
-
-test = DigiKeyClient()
-if __name__ == "__main__":
-    results = test.search_products("10k resistor", limit=10)
-    print(results)

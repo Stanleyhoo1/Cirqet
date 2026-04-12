@@ -1,8 +1,8 @@
 import os
 import re
-from dotenv import load_dotenv
 
 import requests
+from dotenv import load_dotenv
 
 load_dotenv()
 
@@ -55,9 +55,7 @@ class Element14Client:
             return []
 
         term, rank_query = self._build_term(raw_query)
-
-        candidate_limit = max(limit * 8, 50)
-        candidate_limit = min(candidate_limit, 200)
+        candidate_limit = min(max(limit * 8, 50), 200)
 
         try:
             response = requests.get(self.base_url, params=self._build_params(term, candidate_limit), timeout=8)
@@ -93,7 +91,6 @@ class Element14Client:
         if not isinstance(payload, dict):
             raise Element14ApiError("Unexpected element14 API response format.")
 
-        # Typical shape: {"keywordSearchReturn": {"products": [...]}}
         keyword_search_return = payload.get("keywordSearchReturn")
         if isinstance(keyword_search_return, dict) and isinstance(
             keyword_search_return.get("products"), list
@@ -111,7 +108,6 @@ class Element14Client:
 
     @staticmethod
     def _build_term(raw_query: str) -> tuple[str, str]:
-        # element14 expects field:value form, where common fields are any, id, manuPartNum.
         if ":" not in raw_query:
             return (f"any:{raw_query}", raw_query)
 
@@ -155,7 +151,6 @@ class Element14Client:
         prices = product.get("prices")
         if not isinstance(prices, list) or not prices:
             return None
-        # Find the price break whose range covers the MOQ (from <= moq <= to)
         for pb in prices:
             if not isinstance(pb, dict):
                 continue
@@ -165,7 +160,6 @@ class Element14Client:
                 value = pb.get("cost") or pb.get("price")
                 if isinstance(value, (int, float)) and value >= 0.01:
                     return float(value)
-        # Fallback: first break
         first = prices[0]
         if not isinstance(first, dict):
             return None
@@ -221,7 +215,6 @@ class Element14Client:
         if not base_name:
             return None
         locale = "en_US" if vrnt_path == "nio/" else "en_GB"
-        # baseName may start with "/" — strip it
         clean_name = base_name.lstrip("/")
         return f"https://{store_id}/productimages/standard/{locale}/{clean_name}"
 
@@ -242,10 +235,8 @@ class Element14Client:
         haystack = f"{product_name} {mpn} {manufacturer}".lower()
 
         score = 0
-        query_lower = query.lower()
-        if query_lower in haystack:
+        if query.lower() in haystack:
             score += 24
-
         for token in Element14Client._tokenize(query):
             if token in product_name.lower():
                 score += 10
@@ -259,14 +250,8 @@ class Element14Client:
             score += 8
         if isinstance(stock, int) and stock >= 25:
             score += 4
-
         if row.get("unit_price") is not None:
             score += 2
         if row.get("image_url"):
             score += 1
         return score
-
-test = Element14Client()
-if __name__ == "__main__":
-    results = test.search_products("10k resistor", limit=10)
-    print(results)

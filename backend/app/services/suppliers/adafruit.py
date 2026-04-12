@@ -1,10 +1,11 @@
 import os
 import re
-from dotenv import load_dotenv
 
 import requests
+from dotenv import load_dotenv
 
 load_dotenv()
+
 
 class AdafruitApiError(Exception):
     pass
@@ -75,12 +76,7 @@ class AdafruitClient:
 
     @staticmethod
     def _extract_datasheet_url(product: dict) -> str | None:
-        direct_keys = (
-            "datasheet_url",
-            "datasheet",
-            "datasheetUrl",
-            "pdf_url",
-        )
+        direct_keys = ("datasheet_url", "datasheet", "datasheetUrl", "pdf_url")
         for key in direct_keys:
             value = product.get(key)
             if isinstance(value, str) and value.strip():
@@ -94,7 +90,6 @@ class AdafruitClient:
                         value = item.get(key)
                         if isinstance(value, str) and ".pdf" in value.lower():
                             return value.strip()
-
         return None
 
     @staticmethod
@@ -117,7 +112,6 @@ class AdafruitClient:
         score = 0
         if query_lower in haystack:
             score += 25
-
         for token in query_tokens:
             if token in product_name.lower():
                 score += 12
@@ -154,8 +148,3 @@ class AdafruitClient:
             except ValueError:
                 return None
         return None
-
-test = AdafruitClient()
-if __name__ == "__main__":
-    results = test.search_products("10k resistor", limit=10)
-    print(results)

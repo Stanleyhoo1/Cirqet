@@ -5,7 +5,7 @@ from typing import Any
 
 import anthropic
 
-from app.build_components_list import SYSTEM_PROMPT, build_user_prompt
+from app.scripts.build_components_list import SYSTEM_PROMPT, build_user_prompt
 
 
 def _parse_json(text: str) -> Any:

@@ -33,8 +33,7 @@ class RSComponentsClient:
             return []
 
         token = self._get_access_token()
-        candidate_limit = max(limit * 8, 50)
-        candidate_limit = min(candidate_limit, 120)
+        candidate_limit = min(max(limit * 8, 50), 120)
 
         query = """
 query SearchParts($q: String!, $limit: Int!) {
@@ -99,7 +98,6 @@ query SearchParts($q: String!, $limit: Int!) {
                 seller_name = str((seller.get("company") or {}).get("name") or "")
                 if not self._is_rs_seller(seller_name):
                     continue
-
                 for offer in seller.get("offers") or []:
                     row = self._normalize_row(part, seller_name, offer)
                     score = self._score_product_match(normalized_query, row)
@@ -208,12 +206,10 @@ query SearchParts($q: String!, $limit: Int!) {
         mpn = str(row.get("manufacturer_part_number") or "")
         seller_name = str(row.get("seller_name") or "")
         haystack = f"{product_name} {mpn} {seller_name}".lower()
-        query_lower = query.lower()
         score = 0
 
-        if query_lower in haystack:
+        if query.lower() in haystack:
             score += 22
-
         for token in RSComponentsClient._tokenize(query):
             if token in product_name.lower():
                 score += 10
@@ -227,7 +223,6 @@ query SearchParts($q: String!, $limit: Int!) {
             score += 8
         if isinstance(stock, int) and stock >= 100:
             score += 4
-
         if row.get("unit_price") is not None:
             score += 2
         return score

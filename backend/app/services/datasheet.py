@@ -1,10 +1,25 @@
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
+from threading import Lock
 from typing import Any
 
+import requests
 from pypdf import PdfReader
 
-# Known manufacturers for a lightweight first-pass identification.
+from app.config import (
+    DATASHEET_CACHE_TTL_SECONDS,
+    DATASHEET_ENRICH_MAX_ITEMS,
+    DATASHEET_ENRICH_MAX_WORKERS,
+    DATASHEET_HTTP_TIMEOUT_SECONDS,
+)
+from app.schemas import AggregatedSearchItem, DatasheetParseResponse
+
+# ---------------------------------------------------------------------------
+# PDF parsing
+# ---------------------------------------------------------------------------
+
 KNOWN_MANUFACTURERS = [
     "Texas Instruments",
     "Analog Devices",
@@ -118,7 +133,6 @@ def _extract_manufacturer(text: str) -> str | None:
 
 
 def _extract_summary(text: str) -> str:
-    # Keep a concise first-sentence style summary when possible.
     snippet = text[:1200]
     sentence_match = re.search(r"([A-Z][^.]{30,220}\.)", snippet)
     if sentence_match:
@@ -138,9 +152,7 @@ def _find_interfaces(text: str) -> str | None:
     for label in ("I2C", "SPI", "UART", "CAN", "USB", "SMBus", "LIN", "Ethernet"):
         if re.search(rf"\b{re.escape(label)}\b", text, flags=re.IGNORECASE):
             interfaces.append(label)
-    if not interfaces:
-        return None
-    return ", ".join(interfaces)
+    return ", ".join(interfaces) if interfaces else None
 
 
 def _extract_section_metrics(text: str, headings: list[str]) -> dict[str, str]:
@@ -178,9 +190,7 @@ def _extract_section_text(text: str, headings: list[str]) -> str | None:
     if start_idx == -1:
         return None
 
-    # Grab a bounded chunk after the section heading.
     chunk = text[start_idx : start_idx + 3500]
-    # Stop if another common section appears.
     stop_headings = [
         "pin configuration",
         "mechanical data",
@@ -199,3 +209,107 @@ def _extract_section_text(text: str, headings: list[str]) -> str | None:
 
 def _drop_empty(values: dict[str, str | None]) -> dict[str, str]:
     return {key: value for key, value in values.items() if value}
+
+
+# ---------------------------------------------------------------------------
+# Datasheet cache + URL/bytes helpers
+# ---------------------------------------------------------------------------
+
+_datasheet_cache: dict[str, tuple[float, DatasheetParseResponse]] = {}
+_datasheet_cache_lock = Lock()
+
+
+def _datasheet_cache_get(cache_key: str) -> DatasheetParseResponse | None:
+    with _datasheet_cache_lock:
+        entry = _datasheet_cache.get(cache_key)
+        if entry is None:
+            return None
+        cached_at, cached_payload = entry
+        if time.time() - cached_at > DATASHEET_CACHE_TTL_SECONDS:
+            del _datasheet_cache[cache_key]
+            return None
+        return cached_payload
+
+
+def _datasheet_cache_set(cache_key: str, payload: DatasheetParseResponse) -> None:
+    with _datasheet_cache_lock:
+        _datasheet_cache[cache_key] = (time.time(), payload)
+
+
+def parse_datasheet_bytes(pdf_bytes: bytes, source: str, cache_key: str) -> DatasheetParseResponse:
+    cached = _datasheet_cache_get(cache_key)
+    if cached is not None:
+        return cached.model_copy(update={"cache_hit": True})
+
+    parsed = parse_datasheet(pdf_bytes)
+    response = DatasheetParseResponse(
+        part_number=parsed.get("part_number"),
+        manufacturer=parsed.get("manufacturer"),
+        summary=parsed.get("summary") or "",
+        key_specs=parsed.get("key_specs") or {},
+        absolute_maximum_ratings=parsed.get("absolute_maximum_ratings") or {},
+        electrical_characteristics=parsed.get("electrical_characteristics") or {},
+        text_length=int(parsed.get("text_length") or 0),
+        cache_hit=False,
+        source=source,
+    )
+    _datasheet_cache_set(cache_key, response)
+    return response
+
+
+def looks_like_pdf(content: bytes) -> bool:
+    return content[:1024].lstrip().startswith(b"%PDF-")
+
+
+def parse_datasheet_from_url(url: str) -> DatasheetParseResponse:
+    normalized_url = url.strip()
+    cache_key = f"url:{normalized_url.lower()}"
+    cached = _datasheet_cache_get(cache_key)
+    if cached is not None:
+        return cached.model_copy(update={"cache_hit": True})
+
+    response = requests.get(normalized_url, timeout=DATASHEET_HTTP_TIMEOUT_SECONDS)
+    response.raise_for_status()
+
+    content_type = response.headers.get("content-type", "").lower()
+    if "pdf" not in content_type and not normalized_url.lower().endswith(".pdf"):
+        raise ValueError("URL does not appear to point to a PDF datasheet.")
+
+    if not looks_like_pdf(response.content):
+        raise ValueError("Datasheet URL did not return valid PDF content.")
+
+    return parse_datasheet_bytes(response.content, source=normalized_url, cache_key=cache_key)
+
+
+def enrich_with_datasheet_details(items: list[AggregatedSearchItem]) -> None:
+    candidates = [item for item in items if item.datasheet_url]
+    if not candidates:
+        return
+
+    to_parse = candidates[:DATASHEET_ENRICH_MAX_ITEMS]
+    for item in candidates[DATASHEET_ENRICH_MAX_ITEMS:]:
+        item.datasheet_parse_error = "Skipped due to datasheet parsing latency budget."
+
+    def enrich_one(
+        item: AggregatedSearchItem,
+    ) -> tuple[AggregatedSearchItem, DatasheetParseResponse | None, str | None]:
+        try:
+            parsed = parse_datasheet_from_url(item.datasheet_url or "")
+            return item, parsed, None
+        except requests.RequestException as exc:
+            return item, None, f"Failed to download datasheet: {exc}"
+        except Exception as exc:
+            return item, None, f"Failed to parse datasheet: {exc}"
+
+    with ThreadPoolExecutor(max_workers=DATASHEET_ENRICH_MAX_WORKERS) as executor:
+        futures = [executor.submit(enrich_one, item) for item in to_parse]
+        for future in as_completed(futures):
+            item, parsed, error = future.result()
+            if parsed is not None:
+                item.datasheet_summary = parsed.summary
+                item.datasheet_key_specs = parsed.key_specs
+                item.datasheet_absolute_maximum_ratings = parsed.absolute_maximum_ratings
+                item.datasheet_electrical_characteristics = parsed.electrical_characteristics
+                item.datasheet_parse_error = None
+            else:
+                item.datasheet_parse_error = error

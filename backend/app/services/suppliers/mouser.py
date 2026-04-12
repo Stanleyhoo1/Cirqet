@@ -84,7 +84,6 @@ class MouserClient:
         breaks = part.get("PriceBreaks")
         if not breaks:
             return None, None, 1
-        # First break is the minimum-order break
         first = breaks[0]
         raw = first.get("Price", "")
         currency = first.get("Currency") or None
