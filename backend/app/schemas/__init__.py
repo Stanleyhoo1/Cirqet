@@ -123,6 +123,7 @@ class AggregatedSearchItem(BaseModel):
 class AggregatedSearchResponse(BaseModel):
     results: list[AggregatedSearchItem]
     count: int
+    cache_hit: bool = False
     errors: list[str] = Field(default_factory=list)
 
 

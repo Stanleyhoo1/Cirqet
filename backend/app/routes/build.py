@@ -1,10 +1,18 @@
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError, as_completed
+import logging
 from threading import Lock
 from typing import Callable
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
+from app.config import (
+    VECTOR_CACHE_FIND_PARTS_SIMILARITY_THRESHOLD,
+    VECTOR_CACHE_FIND_PARTS_TTL_SECONDS,
+)
+from app.database import SessionLocal, get_db
 from app.schemas import (
+    AggregatedSearchItem,
     BuildComponentsRequest,
     BuildComponentsResponse,
     ComponentBuild,
@@ -14,6 +22,7 @@ from app.schemas import (
 )
 from app.services.cache import cached_supplier_search
 from app.services.claude import call_claude, call_claude_keywords, call_claude_optimize_build
+from app.services.vectors import upsert_aggregated_embeddings, vector_cache_search
 from app.services.suppliers import (
     adafruit_client,
     digikey_client,
@@ -23,10 +32,44 @@ from app.services.suppliers import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
-_FIND_PARTS_PER_SUPPLIER = 5
-_FIND_PARTS_MAX_CANDIDATES = 8
-_FIND_PARTS_SUPPLIER_TIMEOUT = 90
+_FIND_PARTS_PER_SUPPLIER = 10
+_FIND_PARTS_MAX_CANDIDATES = 40
+_FIND_PARTS_SUPPLIER_TIMEOUT = 120
+
+
+def aggregated_to_part_option(item: AggregatedSearchItem) -> PartOption:
+    return PartOption(
+        provider=item.provider,
+        title=item.title,
+        manufacturer=item.manufacturer,
+        manufacturer_part_number=item.manufacturer_part_number,
+        supplier_part_number=item.supplier_part_number,
+        unit_price=item.unit_price,
+        min_order_qty=None,
+        price_currency=item.price_currency,
+        in_stock_quantity=item.in_stock_quantity,
+        datasheet_url=item.datasheet_url,
+        product_url=item.product_url,
+        image_url=item.image_url,
+    )
+
+
+def part_option_to_aggregated(option: PartOption) -> AggregatedSearchItem:
+    return AggregatedSearchItem(
+        provider=option.provider,
+        title=option.title,
+        manufacturer=option.manufacturer,
+        manufacturer_part_number=option.manufacturer_part_number,
+        supplier_part_number=option.supplier_part_number,
+        unit_price=option.unit_price,
+        price_currency=option.price_currency,
+        in_stock_quantity=option.in_stock_quantity,
+        datasheet_url=option.datasheet_url,
+        product_url=option.product_url,
+        image_url=option.image_url,
+    )
 
 
 @router.post("/build-components", response_model=BuildComponentsResponse, tags=["build"])
@@ -44,17 +87,17 @@ def build_components(payload: BuildComponentsRequest):
 
 
 @router.post("/find-parts", response_model=FindPartsResponse, tags=["build"])
-def find_parts(payload: FindPartsRequest):
+def find_parts(payload: FindPartsRequest, db: Session = Depends(get_db)):
     components = [c.model_dump() for c in payload.components]
     errors: list[str] = []
 
     # Step 1: Generate search keywords for every component via Claude
     try:
         keywords_result = call_claude_keywords(components)
-        keywords_map: dict[str, str] = {
-            item["component_type"]: item["keywords"]
+        keywords_map: dict[int, str] = {
+            item["component_index"]: item["keywords"]
             for item in keywords_result
-            if item.get("component_type") and item.get("keywords")
+            if "component_index" in item and item.get("keywords")
         }
     except Exception as exc:
         errors.append(f"Keyword generation failed: {exc}")
@@ -73,17 +116,63 @@ def find_parts(payload: FindPartsRequest):
 
     def search_supplier(provider: str, searcher: Callable) -> list[str]:
         supplier_errors: list[str] = []
-        for i, comp in enumerate(components):
-            kw = keywords_map.get(comp["type"]) or comp["type"]
-            if len(kw.strip()) < 2:
-                kw = comp["type"]
-            try:
-                rows = cached_supplier_search(provider, kw, _FIND_PARTS_PER_SUPPLIER, searcher)
-                parts = [row_to_part_option(provider, r) for r in rows[:_FIND_PARTS_PER_SUPPLIER]]
-                with results_lock:
-                    comp_results[i].extend(parts)
-            except Exception as exc:
-                supplier_errors.append(f"{provider} search failed for component {i}: {exc}")
+        with SessionLocal() as thread_db:
+            for i, comp in enumerate(components):
+                kw = keywords_map.get(i) or comp["type"]
+                if len(kw.strip()) < 2:
+                    kw = comp["type"]
+                logger.info(
+                    "find_parts_search provider=%s component=%d type=%r keywords=%r",
+                    provider, i, comp["type"], kw,
+                )
+                try:
+                    cached_items = [
+                        item
+                        for item in vector_cache_search(
+                            keywords=kw,
+                            db=thread_db,
+                            limit=_FIND_PARTS_PER_SUPPLIER,
+                            ttl_seconds=VECTOR_CACHE_FIND_PARTS_TTL_SECONDS,
+                            similarity_threshold=VECTOR_CACHE_FIND_PARTS_SIMILARITY_THRESHOLD,
+                        )
+                        if item.provider == provider
+                    ]
+
+                    if cached_items:
+                        logger.info(
+                            "vector_cache_hit route=/build/find-parts provider=%s component_type=%r keywords=%r count=%d",
+                            provider,
+                            comp["type"],
+                            kw,
+                            len(cached_items),
+                        )
+                        parts = [aggregated_to_part_option(item) for item in cached_items]
+                    else:
+                        rows = cached_supplier_search(provider, kw, _FIND_PARTS_PER_SUPPLIER, searcher)
+                        parts = [row_to_part_option(provider, r) for r in rows[:_FIND_PARTS_PER_SUPPLIER]]
+                        if parts:
+                            logger.info(
+                                "supplier_api_hit provider=%s component=%d type=%r keywords=%r count=%d",
+                                provider, i, comp["type"], kw, len(parts),
+                            )
+                            upsert_aggregated_embeddings(
+                                thread_db,
+                                [part_option_to_aggregated(part) for part in parts],
+                            )
+                        else:
+                            logger.warning(
+                                "supplier_api_empty provider=%s component=%d type=%r keywords=%r",
+                                provider, i, comp["type"], kw,
+                            )
+
+                    with results_lock:
+                        comp_results[i].extend(parts)
+                except Exception as exc:
+                    logger.error(
+                        "supplier_search_error provider=%s component=%d type=%r keywords=%r error=%s",
+                        provider, i, comp["type"], kw, exc,
+                    )
+                    supplier_errors.append(f"{provider} search failed for component {i}: {exc}")
         return supplier_errors
 
     with ThreadPoolExecutor(max_workers=4) as executor:
@@ -97,13 +186,9 @@ def find_parts(payload: FindPartsRequest):
         except FuturesTimeoutError:
             errors.append("Supplier search timed out — some results may be missing. Try fewer components.")
 
-    # Sort each slot: in-stock first, then by price
+    # Push out-of-stock items to the end, but otherwise preserve original supplier relevance ranking
     for i in range(len(components)):
-        comp_results[i].sort(key=lambda r: (
-            (r.in_stock_quantity or 0) == 0,
-            r.unit_price is None,
-            r.unit_price if r.unit_price is not None else float("inf"),
-        ))
+        comp_results[i].sort(key=lambda r: (r.in_stock_quantity or 0) == 0)
         comp_results[i] = comp_results[i][:_FIND_PARTS_MAX_CANDIDATES]
 
     # Step 3: Claude picks optimal selection + alternatives

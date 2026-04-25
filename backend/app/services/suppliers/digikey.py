@@ -61,9 +61,9 @@ class DigiKeyClient:
         }
 
         try:
-            response = requests.post(self.search_url, headers=headers, json=payload, timeout=8)
+            response = requests.post(self.search_url, headers=headers, json=payload, timeout=20)
         except requests.RequestException as exc:
-            raise DigiKeyApiError("Could not reach DigiKey Product Search API.") from exc
+            raise DigiKeyApiError(f"Could not reach DigiKey Product Search API: {exc}") from exc
 
         if response.status_code >= 400:
             message = self._extract_error_message(response)
