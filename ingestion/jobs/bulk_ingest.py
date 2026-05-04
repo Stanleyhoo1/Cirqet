@@ -24,6 +24,8 @@ async def ingest_digikey_category(pool, category_id: str) -> None:
 
         for raw in batch:
             normalized = digikey.normalize(raw)
+            if not normalized.get("mpn"):
+                continue
             await db.save_component(pool, normalized)
             total += 1
             if total % _LOG_EVERY == 0:
