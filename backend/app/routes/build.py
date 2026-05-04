@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 from fastapi import APIRouter, HTTPException, Request, status
 
@@ -15,6 +16,7 @@ from ingestion import db as ingestion_db
 from ingestion.embed import generate_embedding
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 _FIND_PARTS_PER_SUPPLIER = 5
 _FIND_PARTS_MAX_CANDIDATES = 8
@@ -60,10 +62,10 @@ async def find_parts(request: Request, payload: FindPartsRequest):
     # Step 1: Generate search keywords for every component via Claude
     try:
         keywords_result = call_claude_keywords(components)
-        keywords_map: dict[str, str] = {
-            item["component_type"]: item["keywords"]
+        keywords_map: dict[int, str] = {
+            item["component_index"]: item["keywords"]
             for item in keywords_result
-            if item.get("component_type") and item.get("keywords")
+            if "component_index" in item and item.get("keywords")
         }
     except Exception as exc:
         errors.append(f"Keyword generation failed: {exc}")
@@ -72,10 +74,14 @@ async def find_parts(request: Request, payload: FindPartsRequest):
     # Step 2: For each component, embed the keyword and pull top-N per supplier from the DB
     pool = request.app.state.pool
 
-    async def candidates_for(comp: dict) -> list[PartOption]:
-        kw = keywords_map.get(comp["type"]) or comp["type"]
+    async def candidates_for(idx: int, comp: dict) -> list[PartOption]:
+        kw = keywords_map.get(idx) or comp["type"]
         if len(kw.strip()) < 2:
             kw = comp["type"]
+        logger.info(
+            "find_parts_search component=%d type=%r keywords=%r",
+            idx, comp["type"], kw,
+        )
         try:
             embedding = await generate_embedding(kw)
             rows = await ingestion_db.search_parts_per_supplier(
@@ -89,7 +95,7 @@ async def find_parts(request: Request, payload: FindPartsRequest):
             return []
         return [_row_to_part_option(r) for r in rows]
 
-    candidate_lists = await asyncio.gather(*(candidates_for(c) for c in components))
+    candidate_lists = await asyncio.gather(*(candidates_for(i, c) for i, c in enumerate(components)))
     comp_results: dict[int, list[PartOption]] = {i: list(parts) for i, parts in enumerate(candidate_lists)}
 
     # Sort each slot: in-stock first, then by price

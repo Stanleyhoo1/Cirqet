@@ -44,23 +44,25 @@ def call_claude(description: str, constraints: dict) -> dict:
 _KEYWORDS_SYSTEM_PROMPT = """You are an expert electronics engineer helping source components from supplier websites like DigiKey, Mouser, and Farnell.
 Given a list of components with their specifications, generate concise search keywords for each.
 Return ONLY a valid JSON array — no markdown, no explanation:
-[{"component_type": "<exact component type string from input>", "keywords": "<2-8 word search query>"}]
+[{"component_index": <integer index from input>, "keywords": "<2-8 word search query>"}]
 
 Rules:
-- Keywords must be specific enough to find the right part on a supplier website
+- Keywords must be specific enough to find the right part on a supplier website, but kept minimal (2-4 words is best)
+- NEVER use special unicode characters like µ or Ω. Use standard ASCII only (e.g., use "uF" instead of "µF", use "ohm" instead of "Ω")
+- Avoid conflicting specs or ranges in the query (e.g., don't search "80mm 120mm", just pick one or omit size)
 - Include key specs where relevant: value, package, voltage, current, tolerance
-- Use standard abbreviations (e.g. "100nF 0402 X7R", "LM358 DIP-8", "ATmega328P-PU")
-- For ICs with known part numbers: use the part number
-- For passives: include value + package + rating
+- Use standard abbreviations (e.g. "100nF 0402 X7R", "LM358", "ATmega328P")
+- For ICs with known part numbers: use ONLY the base part number (e.g., "ATmega328P" instead of "ATmega328P DIP-28") to avoid confusing supplier search engines
+- For passives: include value + package + rating (remember to use "ohm" and "uF")
 - One entry per component in the exact same order as the input""".strip()
 
 
 def call_claude_keywords(components: list[dict]) -> list[dict]:
     lines = []
-    for c in components:
+    for i, c in enumerate(components):
         specs = c.get("specs") or {}
         spec_str = ", ".join(f"{k}={v}" for k, v in specs.items()) if specs else ""
-        line = f"- {c['type']}" + (f" [{spec_str}]" if spec_str else "")
+        line = f"[{i}] - {c['type']}" + (f" [{spec_str}]" if spec_str else "")
         lines.append(line)
     user_prompt = "Generate search keywords for each component:\n\n" + "\n".join(lines)
 

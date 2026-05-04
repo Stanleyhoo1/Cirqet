@@ -38,10 +38,10 @@ class MouserClient:
                 f"{self.BASE_URL}?apiKey={self.api_key}",
                 json=payload,
                 headers={"Content-Type": "application/json"},
-                timeout=8,
+                timeout=20,
             )
         except requests.RequestException as exc:
-            raise MouserApiError("Could not reach Mouser Search API.") from exc
+            raise MouserApiError(f"Could not reach Mouser Search API: {exc}") from exc
 
         if response.status_code >= 400:
             raise MouserApiError(f"Mouser API returned {response.status_code}.")
