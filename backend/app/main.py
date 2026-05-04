@@ -1,13 +1,24 @@
+from contextlib import asynccontextmanager
+
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import FRONTEND_ORIGIN
 from app.routes import admin, build, datasheets, search, vectors, waitlist
+from ingestion import db as ingestion_db
 
 load_dotenv()
 
-app = FastAPI(title="Cirqet API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.pool = await ingestion_db.get_pool()
+    yield
+    await app.state.pool.close()
+
+
+app = FastAPI(title="Cirqet API", version="0.1.0", lifespan=lifespan)
 
 
 @app.get("/health", tags=["system"])

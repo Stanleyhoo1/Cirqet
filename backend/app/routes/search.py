@@ -1,7 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Callable
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -16,6 +16,7 @@ from app.schemas import (
     RSComponentsSearchResponse,
 )
 from app.services.cache import cached_supplier_search
+from ingestion.search import search_components
 from app.services.datasheet import enrich_with_datasheet_details
 from app.services.vectors import upsert_aggregated_embeddings
 from app.services.suppliers import (
@@ -43,17 +44,28 @@ router = APIRouter()
 
 
 @router.post("/search/products", response_model=ProductSearchResponse, tags=["search"])
-def search_products(payload: ProductSearchRequest):
+async def search_products(request: Request, payload: ProductSearchRequest):
     keywords = payload.keywords.strip()
-    try:
-        results = cached_supplier_search("digikey", keywords, payload.limit, digikey_client.search_products)
-    except DigiKeyConfigError as exc:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
-    except (DigiKeyAuthError, DigiKeyApiError) as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
-
-    limited = results[: payload.limit]
-    return ProductSearchResponse(results=limited, count=len(limited))
+    rows = await search_components(
+        request.app.state.pool,
+        keywords,
+        {"limit": payload.limit},
+    )
+    items = [
+        ProductSearchItem(
+            manufacturer_part_number=r.get("mpn") or "",
+            manufacturer=r.get("manufacturer") or "",
+            digikey_part_number=r.get("supplier_pn") or "",
+            description=r.get("description") or "",
+            unit_price=r.get("unit_price"),
+            in_stock_quantity=r.get("stock_qty"),
+            product_url=None,
+            datasheet_url=None,
+            image_url=None,
+        )
+        for r in rows
+    ]
+    return ProductSearchResponse(results=items, count=len(items))
 
 
 @router.post("/search/adafruit", response_model=AdafruitSearchResponse, tags=["search"])
