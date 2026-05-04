@@ -24,7 +24,7 @@ def normalize_mpn(mpn: str | None) -> str:
 
 
 def normalize_manufacturer(mfr: str | None) -> str:
-    """Lowercase + strip whitespace + drop legal-form suffixes + drop punctuation."""
+    """Uppercase, collapse whitespace, drop legal-form suffixes, drop punctuation."""
     if not mfr:
         return ""
     s = " ".join(mfr.upper().split())

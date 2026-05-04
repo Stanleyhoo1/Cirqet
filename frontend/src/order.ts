@@ -82,11 +82,18 @@ function render(items: OrderItem[]) {
   subtitle.textContent = `${items.length} part${items.length > 1 ? 's' : ''} — click supplier links to purchase.`;
   tableWrap.classList.remove('hidden');
 
-  // Sort by slot index so same-component items are always contiguous
+  // Sort: project-builder items first (numeric slot prefix, in slot order),
+  // then individual search-page picks (slot_key starts with "db:") grouped
+  // by their component_type so duplicates are contiguous.
   const sorted = [...items].sort((a, b) => {
     const ai = parseInt(a.slot_key.split(':')[0], 10);
     const bi = parseInt(b.slot_key.split(':')[0], 10);
-    return ai - bi;
+    const aIsNum = !Number.isNaN(ai);
+    const bIsNum = !Number.isNaN(bi);
+    if (aIsNum && bIsNum) return ai - bi;
+    if (aIsNum) return -1;
+    if (bIsNum) return 1;
+    return a.component_type.localeCompare(b.component_type);
   });
 
   // Group by component_type to show a divider row between different components
@@ -115,7 +122,7 @@ function render(items: OrderItem[]) {
     const title = part.title.length > 70 ? part.title.slice(0, 67) + '…' : part.title;
 
     const divider = component_type !== lastType
-      ? `<tr class="component-divider"><td colspan="6"><span>${escapeHtml(component_type)}</span>${specsText ? ` <span class="divider-specs">${escapeHtml(specsText)}</span>` : ''}</td></tr>`
+      ? `<tr class="component-divider"><td colspan="7"><span>${escapeHtml(component_type)}</span>${specsText ? ` <span class="divider-specs">${escapeHtml(specsText)}</span>` : ''}</td></tr>`
       : '';
     lastType = component_type;
 

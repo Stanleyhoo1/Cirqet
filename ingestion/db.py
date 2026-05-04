@@ -46,8 +46,11 @@ async def upsert_component(pool: asyncpg.Pool, data: dict) -> str:
 
     async with pool.acquire() as conn:
         async with conn.transaction():
-            # Look up an existing row by normalized key (FOR UPDATE pins the
-            # row so a concurrent ingest can't race us into a duplicate insert).
+            # Look up an existing row by normalized key. FOR UPDATE locks the
+            # row if found so a concurrent updater serializes behind us. Race
+            # protection for *new* inserts comes from the UNIQUE indexes on
+            # (mpn, manufacturer) and (mpn_norm, manufacturer_norm); we catch
+            # UniqueViolationError below and retry the lookup.
             existing = None
             if mpn_norm and mfr_norm:
                 existing = await conn.fetchrow(
@@ -79,26 +82,39 @@ async def upsert_component(pool: asyncpg.Pool, data: dict) -> str:
 
             # No existing match — insert. The (mpn, manufacturer) UNIQUE still
             # catches the case where the literal pair already exists but its
-            # normalized values weren't backfilled yet.
-            row = await conn.fetchrow(
-                """
-                INSERT INTO components
-                    (mpn, manufacturer, mpn_norm, manufacturer_norm,
-                     description, category, datasheet_url)
-                VALUES ($1, $2, $3, $4, $5, $6, $7)
-                ON CONFLICT (mpn, manufacturer) DO UPDATE SET
-                    mpn_norm          = EXCLUDED.mpn_norm,
-                    manufacturer_norm = EXCLUDED.manufacturer_norm,
-                    description       = COALESCE(EXCLUDED.description, components.description),
-                    category          = COALESCE(EXCLUDED.category, components.category),
-                    datasheet_url     = COALESCE(EXCLUDED.datasheet_url, components.datasheet_url),
-                    updated_at        = now()
-                RETURNING id
-                """,
-                mpn, manufacturer, mpn_norm, mfr_norm,
-                description, category, datasheet_url,
-            )
-            return str(row["id"])
+            # normalized values weren't backfilled yet. After dedupe runs, the
+            # UNIQUE on (mpn_norm, manufacturer_norm) catches normalized races
+            # too — recover by re-selecting the canonical row that won.
+            try:
+                row = await conn.fetchrow(
+                    """
+                    INSERT INTO components
+                        (mpn, manufacturer, mpn_norm, manufacturer_norm,
+                         description, category, datasheet_url)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7)
+                    ON CONFLICT (mpn, manufacturer) DO UPDATE SET
+                        mpn_norm          = EXCLUDED.mpn_norm,
+                        manufacturer_norm = EXCLUDED.manufacturer_norm,
+                        description       = COALESCE(EXCLUDED.description, components.description),
+                        category          = COALESCE(EXCLUDED.category, components.category),
+                        datasheet_url     = COALESCE(EXCLUDED.datasheet_url, components.datasheet_url),
+                        updated_at        = now()
+                    RETURNING id
+                    """,
+                    mpn, manufacturer, mpn_norm, mfr_norm,
+                    description, category, datasheet_url,
+                )
+                return str(row["id"])
+            except asyncpg.exceptions.UniqueViolationError:
+                # A concurrent ingest beat us with a normalized-key collision.
+                row = await conn.fetchrow(
+                    "SELECT id FROM components "
+                    "WHERE mpn_norm = $1 AND manufacturer_norm = $2",
+                    mpn_norm, mfr_norm,
+                )
+                if row is None:
+                    raise
+                return str(row["id"])
 
 
 async def upsert_listing(pool: asyncpg.Pool, component_id: str, listing: dict) -> None:
