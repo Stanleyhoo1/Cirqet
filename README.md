@@ -32,9 +32,10 @@ Cirqet/
 │   │   └── versions/
 │   │       └── 0001_create_waitlist.py
 │   ├── alembic.ini
-│   ├── requirements.txt
 │   ├── Dockerfile
 │   └── .env.example
+├── ingestion/        # Component ingestion pipeline (shared with backend)
+├── requirements.txt  # Single source of Python deps
 ├── docker-compose.yml
 └── .gitignore
 ```
@@ -145,20 +146,20 @@ CREATE DATABASE cirqet OWNER USERNAME;
 ### 3. Set up and run the backend
 
 ```bash
-cd backend
-
-# Create and activate a virtual environment
+# From the project root — create and activate a virtual environment
 python -m venv .venv
 source .venv/bin/activate       # Windows: .venv\Scripts\activate
 
-# Install dependencies
+# Install dependencies (single requirements.txt at the project root)
 pip install -r requirements.txt
 
 # Run database migrations
+cd backend
 alembic upgrade head
 
-# Start the API server (with hot reload)
-uvicorn app.main:app --reload
+# Start the API server (with hot reload).
+# PYTHONPATH includes the project root so the `ingestion` package is importable.
+PYTHONPATH=..:. uvicorn app.main:app --reload
 ```
 
 Backend available at `http://localhost:8000`  

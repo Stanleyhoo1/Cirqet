@@ -20,6 +20,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         app: resolve(__dirname, 'app.html'),
         order: resolve(__dirname, 'order.html'),
+        search: resolve(__dirname, 'search.html'),
       },
     },
   },

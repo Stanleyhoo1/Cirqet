@@ -4,6 +4,7 @@ import asyncpg
 from pathlib import Path
 
 from ingestion.config import DATABASE_URL
+from ingestion.normalize import normalize_manufacturer, normalize_mpn
 
 log = logging.getLogger(__name__)
 
@@ -26,39 +27,93 @@ async def apply_schema(pool: asyncpg.Pool) -> None:
 
 
 async def upsert_component(pool: asyncpg.Pool, data: dict) -> str:
-    sql = """
-        INSERT INTO components (mpn, manufacturer, description, category, datasheet_url)
-        VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT (mpn, manufacturer) DO UPDATE SET
-            description   = EXCLUDED.description,
-            category      = EXCLUDED.category,
-            datasheet_url = EXCLUDED.datasheet_url,
-            updated_at    = now()
-        RETURNING id
+    """Insert or update a component, deduping by normalized (mpn, manufacturer).
+
+    The strict UNIQUE (mpn, manufacturer) constraint catches identical-spelling
+    duplicates. To also catch near-duplicates (case differences, trailing
+    "Inc.", whitespace), we look up by the normalized key first and update
+    in place when we find one — preserving the original spelling on the
+    canonical row.
     """
+    mpn = data.get("mpn")
+    manufacturer = data.get("manufacturer")
+    description = data.get("description")
+    category = data.get("category")
+    datasheet_url = data.get("datasheet_url")
+
+    mpn_norm = normalize_mpn(mpn)
+    mfr_norm = normalize_manufacturer(manufacturer)
+
     async with pool.acquire() as conn:
-        row = await conn.fetchrow(
-            sql,
-            data.get("mpn"),
-            data.get("manufacturer"),
-            data.get("description"),
-            data.get("category"),
-            data.get("datasheet_url"),
-        )
-        return str(row["id"])
+        async with conn.transaction():
+            # Look up an existing row by normalized key (FOR UPDATE pins the
+            # row so a concurrent ingest can't race us into a duplicate insert).
+            existing = None
+            if mpn_norm and mfr_norm:
+                existing = await conn.fetchrow(
+                    "SELECT id FROM components "
+                    "WHERE mpn_norm = $1 AND manufacturer_norm = $2 "
+                    "FOR UPDATE",
+                    mpn_norm, mfr_norm,
+                )
+
+            if existing:
+                # Update in place. Only overwrite fields when the new value is
+                # non-null so we never erase data we already had.
+                row = await conn.fetchrow(
+                    """
+                    UPDATE components SET
+                        description   = COALESCE($2, description),
+                        category      = COALESCE($3, category),
+                        datasheet_url = COALESCE($4, datasheet_url),
+                        mpn_norm      = $5,
+                        manufacturer_norm = $6,
+                        updated_at    = now()
+                    WHERE id = $1
+                    RETURNING id
+                    """,
+                    existing["id"], description, category, datasheet_url,
+                    mpn_norm, mfr_norm,
+                )
+                return str(row["id"])
+
+            # No existing match — insert. The (mpn, manufacturer) UNIQUE still
+            # catches the case where the literal pair already exists but its
+            # normalized values weren't backfilled yet.
+            row = await conn.fetchrow(
+                """
+                INSERT INTO components
+                    (mpn, manufacturer, mpn_norm, manufacturer_norm,
+                     description, category, datasheet_url)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                ON CONFLICT (mpn, manufacturer) DO UPDATE SET
+                    mpn_norm          = EXCLUDED.mpn_norm,
+                    manufacturer_norm = EXCLUDED.manufacturer_norm,
+                    description       = COALESCE(EXCLUDED.description, components.description),
+                    category          = COALESCE(EXCLUDED.category, components.category),
+                    datasheet_url     = COALESCE(EXCLUDED.datasheet_url, components.datasheet_url),
+                    updated_at        = now()
+                RETURNING id
+                """,
+                mpn, manufacturer, mpn_norm, mfr_norm,
+                description, category, datasheet_url,
+            )
+            return str(row["id"])
 
 
 async def upsert_listing(pool: asyncpg.Pool, component_id: str, listing: dict) -> None:
     sql = """
         INSERT INTO supplier_listings
             (component_id, supplier, supplier_pn, unit_price, stock_qty,
-             min_order_qty, lead_time_days, last_synced_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+             min_order_qty, lead_time_days, image_url, product_url, last_synced_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
         ON CONFLICT (supplier, supplier_pn) DO UPDATE SET
             unit_price     = EXCLUDED.unit_price,
             stock_qty      = EXCLUDED.stock_qty,
             min_order_qty  = EXCLUDED.min_order_qty,
             lead_time_days = EXCLUDED.lead_time_days,
+            image_url      = COALESCE(EXCLUDED.image_url, supplier_listings.image_url),
+            product_url    = COALESCE(EXCLUDED.product_url, supplier_listings.product_url),
             last_synced_at = now()
     """
     async with pool.acquire() as conn:
@@ -71,6 +126,8 @@ async def upsert_listing(pool: asyncpg.Pool, component_id: str, listing: dict) -
             listing.get("stock_qty"),
             listing.get("min_order_qty"),
             listing.get("lead_time_days"),
+            listing.get("image_url"),
+            listing.get("product_url"),
         )
 
 
@@ -115,6 +172,121 @@ async def semantic_search(
     async with pool.acquire() as conn:
         rows = await conn.fetch(sql, str(query_embedding), limit)
     return [dict(r) for r in rows]
+
+
+async def search_parts_per_supplier(
+    pool: asyncpg.Pool,
+    query_embedding: list[float],
+    suppliers: list[str] | None = None,
+    per_supplier_limit: int = 5,
+) -> list[dict]:
+    """Return top-N supplier listings per supplier ranked by embedding distance.
+
+    The window-function partitions by supplier so each supplier independently
+    contributes its semantically nearest matches, regardless of how the
+    suppliers compare to each other.
+    """
+    sql = """
+        SELECT supplier, mpn, manufacturer, description, category,
+               supplier_pn, unit_price, stock_qty, min_order_qty,
+               datasheet_url, image_url, distance
+        FROM (
+            SELECT c.mpn, c.manufacturer, c.description, c.category, c.datasheet_url,
+                   sl.supplier, sl.supplier_pn, sl.unit_price, sl.stock_qty,
+                   sl.min_order_qty, sl.image_url,
+                   c.embedding <=> $1::vector AS distance,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY sl.supplier
+                       ORDER BY c.embedding <=> $1::vector
+                   ) AS rn
+            FROM components c
+            JOIN supplier_listings sl ON sl.component_id = c.id
+            WHERE c.embedding IS NOT NULL
+              AND ($2::text[] IS NULL OR sl.supplier = ANY($2))
+        ) ranked
+        WHERE rn <= $3
+        ORDER BY supplier, rn
+    """
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(sql, str(query_embedding), suppliers, per_supplier_limit)
+    return [dict(r) for r in rows]
+
+
+async def semantic_search_components(
+    pool: asyncpg.Pool,
+    query_embedding: list[float],
+    *,
+    limit: int = 10,
+    category: str | None = None,
+    max_price: float | None = None,
+    min_stock: int | None = None,
+) -> list[dict]:
+    """Top-N components by embedding distance, with all supplier listings attached.
+
+    `max_price` / `min_stock` apply at the listing level — a component is kept
+    if it has at least one listing satisfying the constraint. The returned
+    `listings` array contains every supplier listing for that component (the
+    UI can highlight which ones match).
+    """
+    where = ["c.embedding IS NOT NULL"]
+    params: list = [str(query_embedding)]
+
+    if category is not None:
+        params.append(category)
+        where.append(f"c.category = ${len(params)}")
+
+    if max_price is not None or min_stock is not None:
+        sub = ["sl.component_id = c.id"]
+        if max_price is not None:
+            params.append(max_price)
+            sub.append(f"sl.unit_price <= ${len(params)}")
+        if min_stock is not None:
+            params.append(min_stock)
+            sub.append(f"sl.stock_qty >= ${len(params)}")
+        where.append(
+            f"EXISTS (SELECT 1 FROM supplier_listings sl WHERE {' AND '.join(sub)})"
+        )
+
+    params.append(limit)
+    component_sql = f"""
+        SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
+               c.datasheet_url, c.embedding <=> $1::vector AS distance
+        FROM components c
+        WHERE {' AND '.join(where)}
+        ORDER BY c.embedding <=> $1::vector
+        LIMIT ${len(params)}
+    """
+
+    async with pool.acquire() as conn:
+        component_rows = await conn.fetch(component_sql, *params)
+        if not component_rows:
+            return []
+        component_ids = [r["id"] for r in component_rows]
+        listing_rows = await conn.fetch(
+            "SELECT component_id, supplier, supplier_pn, unit_price, stock_qty, "
+            "min_order_qty, lead_time_days, image_url, product_url, last_synced_at "
+            "FROM supplier_listings WHERE component_id = ANY($1::uuid[])",
+            component_ids,
+        )
+
+    listings_by_cid: dict = {}
+    for r in listing_rows:
+        listings_by_cid.setdefault(r["component_id"], []).append(dict(r))
+
+    results = []
+    for c in component_rows:
+        d = dict(c)
+        listings = listings_by_cid.get(d["id"], [])
+        listings.sort(key=lambda l: (
+            (l.get("stock_qty") or 0) <= 0,
+            l.get("unit_price") is None,
+            l.get("unit_price") if l.get("unit_price") is not None else float("inf"),
+        ))
+        d["id"] = str(d["id"])
+        d["listings"] = listings
+        d["image_url"] = next((l["image_url"] for l in listings if l.get("image_url")), None)
+        results.append(d)
+    return results
 
 
 async def filtered_search(

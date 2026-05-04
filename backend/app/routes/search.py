@@ -9,6 +9,13 @@ from app.schemas import (
     AdafruitSearchResponse,
     AggregatedSearchItem,
     AggregatedSearchResponse,
+    DatabaseRecommendation,
+    DatabaseRecommendRequest,
+    DatabaseRecommendResponse,
+    DatabaseSearchItem,
+    DatabaseSearchListing,
+    DatabaseSearchRequest,
+    DatabaseSearchResponse,
     Element14SearchResponse,
     MouserSearchResponse,
     ProductSearchRequest,
@@ -16,6 +23,9 @@ from app.schemas import (
     RSComponentsSearchResponse,
 )
 from app.services.cache import cached_supplier_search
+from app.services.claude import call_claude_recommend_parts
+from ingestion.db import semantic_search_components
+from ingestion.embed import generate_embedding
 from ingestion.search import search_components
 from app.services.datasheet import enrich_with_datasheet_details
 from app.services.vectors import upsert_aggregated_embeddings
@@ -66,6 +76,98 @@ async def search_products(request: Request, payload: ProductSearchRequest):
         for r in rows
     ]
     return ProductSearchResponse(results=items, count=len(items))
+
+
+@router.post("/search/database", response_model=DatabaseSearchResponse, tags=["search"])
+async def search_database(request: Request, payload: DatabaseSearchRequest):
+    try:
+        embedding = await generate_embedding(payload.query.strip())
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Embedding generation failed: {exc}",
+        )
+
+    # Always require at least one in-stock listing. A user-supplied min_stock
+    # tightens this further (e.g. min_stock=100); never loosens it below 1.
+    effective_min_stock = max(payload.min_stock or 1, 1)
+
+    rows = await semantic_search_components(
+        request.app.state.pool,
+        embedding,
+        limit=payload.limit,
+        category=payload.category,
+        max_price=payload.max_price,
+        min_stock=effective_min_stock,
+    )
+
+    items = [
+        DatabaseSearchItem(
+            id=r["id"],
+            mpn=r.get("mpn"),
+            manufacturer=r.get("manufacturer"),
+            description=r.get("description"),
+            category=r.get("category"),
+            datasheet_url=r.get("datasheet_url"),
+            image_url=r.get("image_url"),
+            distance=float(r["distance"]) if r.get("distance") is not None else None,
+            listings=[
+                DatabaseSearchListing(
+                    supplier=l["supplier"],
+                    supplier_pn=l.get("supplier_pn"),
+                    unit_price=float(l["unit_price"]) if l.get("unit_price") is not None else None,
+                    stock_qty=l.get("stock_qty"),
+                    min_order_qty=l.get("min_order_qty"),
+                    lead_time_days=l.get("lead_time_days"),
+                    image_url=l.get("image_url"),
+                    product_url=l.get("product_url"),
+                )
+                for l in r.get("listings") or []
+            ],
+        )
+        for r in rows
+    ]
+    return DatabaseSearchResponse(results=items, count=len(items))
+
+
+@router.post("/search/database/recommend", response_model=DatabaseRecommendResponse, tags=["search"])
+def recommend_database_results(payload: DatabaseRecommendRequest):
+    if not payload.results:
+        return DatabaseRecommendResponse(summary=None, recommendations=[])
+
+    constraints: dict = {}
+    if payload.max_price is not None:
+        constraints["max_unit_price_usd"] = payload.max_price
+    if payload.min_stock is not None:
+        constraints["min_stock"] = payload.min_stock
+
+    candidates = [r.model_dump() for r in payload.results]
+    valid_ids = {r.id for r in payload.results}
+
+    try:
+        result = call_claude_recommend_parts(payload.query, constraints, candidates)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Recommendation failed: {exc}",
+        )
+
+    raw_recs = result.get("recommendations") or []
+    recs: list[DatabaseRecommendation] = []
+    for r in raw_recs:
+        cid = r.get("component_id")
+        if cid not in valid_ids:
+            continue
+        recs.append(DatabaseRecommendation(
+            component_id=str(cid),
+            rank=int(r.get("rank") or len(recs) + 1),
+            reason=str(r.get("reason") or "").strip(),
+        ))
+
+    return DatabaseRecommendResponse(
+        summary=(result.get("summary") or None),
+        recommendations=recs,
+    )
 
 
 @router.post("/search/adafruit", response_model=AdafruitSearchResponse, tags=["search"])

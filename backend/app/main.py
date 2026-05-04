@@ -33,6 +33,7 @@ app.add_middleware(
 )
 
 app.include_router(admin.router)
+app.include_router(admin.dashboard_router)
 app.include_router(build.router)
 app.include_router(datasheets.router)
 app.include_router(search.router)

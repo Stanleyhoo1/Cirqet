@@ -1,6 +1,0 @@
-asyncpg
-asyncio
-httpx
-python-dotenv
-openai
-pgvector

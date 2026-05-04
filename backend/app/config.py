@@ -6,6 +6,10 @@ load_dotenv()
 
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
 ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
+ADMIN_DASHBOARD_TOKEN = os.getenv(
+    "ADMIN_DASHBOARD_TOKEN",
+    "REMOVED",
+)
 
 SEARCH_CACHE_TTL_SECONDS = 60 * 60 * 24
 DATASHEET_CACHE_TTL_SECONDS = 60 * 60 * 24

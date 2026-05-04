@@ -14,6 +14,60 @@ class ProductSearchRequest(BaseModel):
     limit: int = Field(default=10, ge=1, le=25)
 
 
+class DatabaseSearchRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=2000)
+    limit: int = Field(default=10, ge=1, le=50)
+    category: str | None = Field(default=None, max_length=120)
+    max_price: float | None = Field(default=None, ge=0)
+    min_stock: int | None = Field(default=None, ge=0)
+
+
+class DatabaseSearchListing(BaseModel):
+    supplier: str
+    supplier_pn: str | None
+    unit_price: float | None
+    stock_qty: int | None
+    min_order_qty: int | None
+    lead_time_days: int | None
+    image_url: str | None
+    product_url: str | None
+
+
+class DatabaseSearchItem(BaseModel):
+    id: str
+    mpn: str | None
+    manufacturer: str | None
+    description: str | None
+    category: str | None
+    datasheet_url: str | None
+    image_url: str | None
+    distance: float | None
+    listings: list[DatabaseSearchListing]
+
+
+class DatabaseSearchResponse(BaseModel):
+    results: list[DatabaseSearchItem]
+    count: int
+
+
+class DatabaseRecommendRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=2000)
+    max_price: float | None = Field(default=None, ge=0)
+    min_stock: int | None = Field(default=None, ge=0)
+    results: list[DatabaseSearchItem]
+
+
+class DatabaseRecommendation(BaseModel):
+    component_id: str
+    rank: int
+    reason: str
+
+
+class DatabaseRecommendResponse(BaseModel):
+    summary: str | None = None
+    recommendations: list[DatabaseRecommendation]
+
+
 class ProductSearchItem(BaseModel):
     manufacturer_part_number: str
     manufacturer: str

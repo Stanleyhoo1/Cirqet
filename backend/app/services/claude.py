@@ -98,6 +98,72 @@ Return ONLY a valid JSON array — no markdown, no explanation:
 Return one entry per component. Indices refer to the candidate list for that component.""".strip()
 
 
+_RECOMMEND_PARTS_SYSTEM_PROMPT = """You are an expert electronics engineer helping someone pick the best component for their use case from a list of candidates already pulled from a database.
+
+You will receive:
+- A free-text query describing what the user needs (and any constraints like budget, stock, environment, performance).
+- Optional hard constraints (max unit price, min stock).
+- A numbered list of candidate components, each with manufacturer, MPN, description, category, and one or more supplier listings (price, stock, supplier).
+
+Pick the top 3-5 candidates ranked by suitability. Consider in priority order:
+1. How well the component matches the user's described need (function, package, voltage, current, etc.).
+2. Hard constraints (price ceiling, etc.) — never recommend a part that violates them.
+3. Supplier reliability (DigiKey/Mouser/Element14 > Adafruit for production parts).
+4. Price competitiveness across the available listings.
+
+For each pick, explain in 1-2 short sentences WHY it's a good match, calling out the trade-off vs. the others. Cite the spec, package, or price that drove the choice. DO NOT mention stock levels in your reasoning — assume stock is sufficient (results are pre-filtered for in-stock parts). Only mention stock if it is critically low or relevant to a stated user constraint.
+
+Return ONLY valid JSON — no markdown, no preamble:
+{
+  "summary": "<one-sentence overall recommendation>",
+  "recommendations": [
+    {"component_id": "<id from input>", "rank": 1, "reason": "<why this is the top pick>"},
+    ...
+  ]
+}
+
+If none of the candidates are a reasonable match, return an empty recommendations array and explain in the summary.""".strip()
+
+
+def call_claude_recommend_parts(
+    query: str,
+    constraints: dict,
+    candidates: list[dict],
+) -> dict:
+    lines = [f"USER QUERY: {query.strip()}"]
+    if constraints:
+        lines.append("\nHARD CONSTRAINTS:")
+        for k, v in constraints.items():
+            lines.append(f"  - {k}: {v}")
+    lines.append("\nCANDIDATES:")
+    for i, c in enumerate(candidates):
+        listings = c.get("listings") or []
+        listing_strs = []
+        for l in listings:
+            price = l.get("unit_price")
+            price_s = f"${price:.4f}" if isinstance(price, (int, float)) else "N/A"
+            stock = l.get("stock_qty")
+            stock_s = f"{stock} in stock" if isinstance(stock, int) and stock > 0 else "out"
+            listing_strs.append(f"{l.get('supplier','?')}={price_s},{stock_s}")
+        lines.append(
+            f"[{i}] id={c.get('id')} | {c.get('manufacturer') or '?'} {c.get('mpn') or '?'} | "
+            f"{(c.get('category') or '?')} | {(c.get('description') or '')[:140]} | "
+            f"listings: {'; '.join(listing_strs) or 'none'}"
+        )
+
+    user_prompt = "\n".join(lines)
+    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+    message = client.messages.create(
+        model="claude-sonnet-4-5",
+        max_tokens=2048,
+        system=_RECOMMEND_PARTS_SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": user_prompt}],
+    )
+    raw = message.content[0].text
+    result = _parse_json(raw)
+    return result if isinstance(result, dict) else {"summary": None, "recommendations": []}
+
+
 def call_claude_optimize_build(
     components: list[dict],
     candidates_by_slot: list[list[dict]],

@@ -35,6 +35,45 @@ function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
+const ORDER_KEY = 'cirqet_order';
+
+function loadCart(): OrderItem[] {
+  try {
+    const raw = localStorage.getItem(ORDER_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCart(items: OrderItem[]) {
+  localStorage.setItem(ORDER_KEY, JSON.stringify(items));
+}
+
+function removeFromCart(slotKey: string) {
+  const cart = loadCart().filter(o => o.slot_key !== slotKey);
+  saveCart(cart);
+  refresh();
+}
+
+function clearCart() {
+  saveCart([]);
+  refresh();
+}
+
+function refresh() {
+  const items = loadCart();
+  const emptyEl = document.getElementById('order-empty') as HTMLElement;
+  const tableWrap = document.getElementById('order-table-wrap') as HTMLElement;
+  if (items.length === 0) {
+    emptyEl.classList.remove('hidden');
+    tableWrap.classList.add('hidden');
+  } else {
+    emptyEl.classList.add('hidden');
+    render(items);
+  }
+}
+
 function render(items: OrderItem[]) {
   const tbody = document.getElementById('order-tbody') as HTMLTableSectionElement;
   const tableWrap = document.getElementById('order-table-wrap') as HTMLElement;
@@ -81,7 +120,7 @@ function render(items: OrderItem[]) {
     lastType = component_type;
 
     return `${divider}
-      <tr class="order-row">
+      <tr class="order-row" data-slot-key="${escapeHtml(item.slot_key)}">
         <td class="cell-desc">${escapeHtml(title)}</td>
         <td><span class="provider-badge provider--${escapeHtml(part.provider)}">${escapeHtml(label)}</span></td>
         <td class="cell-mpn"><code>${escapeHtml(mpn)}</code></td>
@@ -93,21 +132,28 @@ function render(items: OrderItem[]) {
             ${part.product_url ? `<a href="${escapeHtml(part.product_url)}" target="_blank" rel="noopener" class="tbl-link tbl-link--buy">Buy ↗</a>` : '—'}
           </div>
         </td>
+        <td class="cell-remove">
+          <button type="button" class="remove-btn" data-remove="${escapeHtml(item.slot_key)}" aria-label="Remove from cart" title="Remove">×</button>
+        </td>
       </tr>`;
   }).join('');
+
+  // Wire delete handlers (event delegation via the tbody)
+  tbody.querySelectorAll<HTMLButtonElement>('button[data-remove]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-remove');
+      if (key) removeFromCart(key);
+    });
+  });
 }
 
-// Load from localStorage
-const raw = localStorage.getItem('cirqet_order');
-const items: OrderItem[] = raw ? JSON.parse(raw) : [];
+// Initial render — refresh() reads localStorage and decides empty vs table
+refresh();
 
-const emptyEl = document.getElementById('order-empty') as HTMLElement;
-
-if (items.length === 0) {
-  emptyEl.classList.remove('hidden');
-} else {
-  render(items);
-}
+// Clear all
+document.getElementById('clear-cart-btn')?.addEventListener('click', () => {
+  if (confirm('Remove all items from your cart?')) clearCart();
+});
 
 // Print button
 document.getElementById('print-btn')?.addEventListener('click', () => window.print());
