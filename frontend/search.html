@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Cirqet — Describe a single component and find the closest matches in our database." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Find a Component — Cirqet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/app.css" />
+    <link rel="stylesheet" href="/src/search.css" />
+  </head>
+  <body>
+    <nav class="nav">
+      <div class="container nav-inner">
+        <a href="/" class="logo">
+          <img src="/favicon.png" width="28" height="28" alt="" aria-hidden="true" style="border-radius:7px;" />
+          <span>Cirqet</span>
+        </a>
+        <div class="nav-links">
+          <a href="/app.html" class="btn btn-ghost btn-sm">Build a project</a>
+          <a href="/" class="btn btn-ghost btn-sm">← Home</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="app-main">
+      <div class="container">
+
+        <div class="app-header">
+          <h1 class="app-title">Find a <span class="gradient-text">component</span></h1>
+          <p class="app-subtitle">Describe what you need and any limitations — we'll search our database for the closest matches.</p>
+        </div>
+
+        <form id="search-form" class="build-form" novalidate>
+
+          <div class="form-group">
+            <label for="query" class="form-label">What are you looking for? <span class="required">*</span></label>
+            <textarea
+              id="query"
+              name="query"
+              class="form-textarea"
+              placeholder="e.g. a low-noise rail-to-rail op-amp in SOIC-8, supply 2.5–5V, bandwidth above 1MHz, ideally under $1 each"
+              rows="4"
+              required
+              minlength="2"
+            ></textarea>
+            <span class="form-hint">Mention package, voltage, key parameters, anything that matters.</span>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="category" class="form-label">Category (optional)</label>
+              <input
+                type="text"
+                id="category"
+                name="category"
+                class="form-input"
+                placeholder="e.g. Resistors, Op-amps"
+              />
+              <span class="form-hint">Exact match against the stored category.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="max-price" class="form-label">Max unit price (USD)</label>
+              <input
+                type="number"
+                id="max-price"
+                name="max_price"
+                class="form-input"
+                placeholder="e.g. 1.50"
+                min="0"
+                step="0.01"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="min-stock" class="form-label">Min stock</label>
+              <input
+                type="number"
+                id="min-stock"
+                name="min_stock"
+                class="form-input"
+                placeholder="e.g. 100"
+                min="1"
+                step="1"
+              />
+              <span class="form-hint">Results are always limited to in-stock parts. Enter a number to require more.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="limit" class="form-label">Results</label>
+              <input
+                type="number"
+                id="limit"
+                name="limit"
+                class="form-input"
+                value="10"
+                min="1"
+                max="50"
+                step="1"
+              />
+            </div>
+          </div>
+
+          <div class="form-submit">
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">
+              <span class="btn-text">Search components</span>
+              <span class="spinner hidden" aria-hidden="true"></span>
+            </button>
+            <span id="form-message" class="form-message hidden"></span>
+          </div>
+
+        </form>
+
+        <section id="results" class="search-results hidden" aria-live="polite">
+          <div class="results-toolbar">
+            <h2 class="results-heading">
+              <span id="results-count">0</span> match<span id="results-plural">es</span>
+            </h2>
+            <button type="button" id="recommend-btn" class="btn btn-ghost btn-sm hidden">
+              <span class="btn-text">✨ Get AI recommendation</span>
+              <span class="spinner hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+          <div id="recommend-panel" class="recommend-panel hidden"></div>
+          <div id="results-list" class="search-cards"></div>
+        </section>
+
+      </div>
+    </main>
+
+    <div id="cart-bar" class="cart-bar hidden">
+      <div class="container cart-bar-inner">
+        <span id="cart-count-text" class="cart-count">0 selected</span>
+        <span class="cart-hint">Continue searching, or proceed to checkout when ready.</span>
+        <a href="/order.html" id="cart-checkout" class="btn btn-primary btn-sm">Checkout →</a>
+      </div>
+    </div>
+
+    <script type="module" src="/src/search.ts"></script>
+  </body>
+</html>

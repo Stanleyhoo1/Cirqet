@@ -35,10 +35,47 @@
 
 /* ── Table ── */
 
+.order-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
 .order-table-wrap {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 12px;
+}
+
+.cell-remove {
+  width: 36px;
+  text-align: center;
+}
+
+.remove-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.remove-btn:hover {
+  color: #ef4444;
+  border-color: rgba(239,68,68,0.3);
+  background: rgba(239,68,68,0.08);
+}
+
+@media print {
+  .cell-remove, .order-actions { display: none; }
 }
 
 .order-table {

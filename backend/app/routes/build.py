@@ -1,18 +1,9 @@
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError, as_completed
+import asyncio
 import logging
-from threading import Lock
-from typing import Callable
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException, Request, status
 
-from app.config import (
-    VECTOR_CACHE_FIND_PARTS_SIMILARITY_THRESHOLD,
-    VECTOR_CACHE_FIND_PARTS_TTL_SECONDS,
-)
-from app.database import SessionLocal, get_db
 from app.schemas import (
-    AggregatedSearchItem,
     BuildComponentsRequest,
     BuildComponentsResponse,
     ComponentBuild,
@@ -20,55 +11,32 @@ from app.schemas import (
     FindPartsResponse,
     PartOption,
 )
-from app.services.cache import cached_supplier_search
 from app.services.claude import call_claude, call_claude_keywords, call_claude_optimize_build
-from app.services.vectors import upsert_aggregated_embeddings, vector_cache_search
-from app.services.suppliers import (
-    adafruit_client,
-    digikey_client,
-    element14_client,
-    mouser_client,
-    row_to_part_option,
-)
+from ingestion import db as ingestion_db
+from ingestion.embed import generate_embedding
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
-_FIND_PARTS_PER_SUPPLIER = 10
-_FIND_PARTS_MAX_CANDIDATES = 40
-_FIND_PARTS_SUPPLIER_TIMEOUT = 120
+_FIND_PARTS_PER_SUPPLIER = 5
+_FIND_PARTS_MAX_CANDIDATES = 8
+_DB_SUPPLIERS = ["digikey", "mouser", "element14", "adafruit"]
 
 
-def aggregated_to_part_option(item: AggregatedSearchItem) -> PartOption:
+def _row_to_part_option(row: dict) -> PartOption:
     return PartOption(
-        provider=item.provider,
-        title=item.title,
-        manufacturer=item.manufacturer,
-        manufacturer_part_number=item.manufacturer_part_number,
-        supplier_part_number=item.supplier_part_number,
-        unit_price=item.unit_price,
-        min_order_qty=None,
-        price_currency=item.price_currency,
-        in_stock_quantity=item.in_stock_quantity,
-        datasheet_url=item.datasheet_url,
-        product_url=item.product_url,
-        image_url=item.image_url,
-    )
-
-
-def part_option_to_aggregated(option: PartOption) -> AggregatedSearchItem:
-    return AggregatedSearchItem(
-        provider=option.provider,
-        title=option.title,
-        manufacturer=option.manufacturer,
-        manufacturer_part_number=option.manufacturer_part_number,
-        supplier_part_number=option.supplier_part_number,
-        unit_price=option.unit_price,
-        price_currency=option.price_currency,
-        in_stock_quantity=option.in_stock_quantity,
-        datasheet_url=option.datasheet_url,
-        product_url=option.product_url,
-        image_url=option.image_url,
+        provider=row["supplier"],
+        title=row.get("description") or "",
+        manufacturer=row.get("manufacturer"),
+        manufacturer_part_number=row.get("mpn"),
+        supplier_part_number=row.get("supplier_pn"),
+        unit_price=float(row["unit_price"]) if row.get("unit_price") is not None else None,
+        min_order_qty=row.get("min_order_qty"),
+        price_currency="USD",
+        in_stock_quantity=row.get("stock_qty"),
+        datasheet_url=row.get("datasheet_url"),
+        product_url=None,
+        image_url=row.get("image_url"),
     )
 
 
@@ -87,7 +55,7 @@ def build_components(payload: BuildComponentsRequest):
 
 
 @router.post("/find-parts", response_model=FindPartsResponse, tags=["build"])
-def find_parts(payload: FindPartsRequest, db: Session = Depends(get_db)):
+async def find_parts(request: Request, payload: FindPartsRequest):
     components = [c.model_dump() for c in payload.components]
     errors: list[str] = []
 
@@ -103,92 +71,40 @@ def find_parts(payload: FindPartsRequest, db: Session = Depends(get_db)):
         errors.append(f"Keyword generation failed: {exc}")
         keywords_map = {}
 
-    # Step 2: Four supplier threads run concurrently, each looping over all components.
-    providers = [
-        ("digikey", digikey_client.search_products),
-        ("mouser", mouser_client.search_products),
-        ("element14", element14_client.search_products),
-        ("adafruit", adafruit_client.search_products),
-    ]
+    # Step 2: For each component, embed the keyword and pull top-N per supplier from the DB
+    pool = request.app.state.pool
 
-    comp_results: dict[int, list[PartOption]] = {i: [] for i in range(len(components))}
-    results_lock = Lock()
-
-    def search_supplier(provider: str, searcher: Callable) -> list[str]:
-        supplier_errors: list[str] = []
-        with SessionLocal() as thread_db:
-            for i, comp in enumerate(components):
-                kw = keywords_map.get(i) or comp["type"]
-                if len(kw.strip()) < 2:
-                    kw = comp["type"]
-                logger.info(
-                    "find_parts_search provider=%s component=%d type=%r keywords=%r",
-                    provider, i, comp["type"], kw,
-                )
-                try:
-                    cached_items = [
-                        item
-                        for item in vector_cache_search(
-                            keywords=kw,
-                            db=thread_db,
-                            limit=_FIND_PARTS_PER_SUPPLIER,
-                            ttl_seconds=VECTOR_CACHE_FIND_PARTS_TTL_SECONDS,
-                            similarity_threshold=VECTOR_CACHE_FIND_PARTS_SIMILARITY_THRESHOLD,
-                        )
-                        if item.provider == provider
-                    ]
-
-                    if cached_items:
-                        logger.info(
-                            "vector_cache_hit route=/build/find-parts provider=%s component_type=%r keywords=%r count=%d",
-                            provider,
-                            comp["type"],
-                            kw,
-                            len(cached_items),
-                        )
-                        parts = [aggregated_to_part_option(item) for item in cached_items]
-                    else:
-                        rows = cached_supplier_search(provider, kw, _FIND_PARTS_PER_SUPPLIER, searcher)
-                        parts = [row_to_part_option(provider, r) for r in rows[:_FIND_PARTS_PER_SUPPLIER]]
-                        if parts:
-                            logger.info(
-                                "supplier_api_hit provider=%s component=%d type=%r keywords=%r count=%d",
-                                provider, i, comp["type"], kw, len(parts),
-                            )
-                            upsert_aggregated_embeddings(
-                                thread_db,
-                                [part_option_to_aggregated(part) for part in parts],
-                            )
-                        else:
-                            logger.warning(
-                                "supplier_api_empty provider=%s component=%d type=%r keywords=%r",
-                                provider, i, comp["type"], kw,
-                            )
-
-                    with results_lock:
-                        comp_results[i].extend(parts)
-                except Exception as exc:
-                    logger.error(
-                        "supplier_search_error provider=%s component=%d type=%r keywords=%r error=%s",
-                        provider, i, comp["type"], kw, exc,
-                    )
-                    supplier_errors.append(f"{provider} search failed for component {i}: {exc}")
-        return supplier_errors
-
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        futures = {executor.submit(search_supplier, prov, searcher): prov for prov, searcher in providers}
+    async def candidates_for(idx: int, comp: dict) -> list[PartOption]:
+        kw = keywords_map.get(idx) or comp["type"]
+        if len(kw.strip()) < 2:
+            kw = comp["type"]
+        logger.info(
+            "find_parts_search component=%d type=%r keywords=%r",
+            idx, comp["type"], kw,
+        )
         try:
-            for future in as_completed(futures, timeout=_FIND_PARTS_SUPPLIER_TIMEOUT):
-                try:
-                    errors.extend(future.result())
-                except Exception as exc:
-                    errors.append(f"Supplier search error: {exc}")
-        except FuturesTimeoutError:
-            errors.append("Supplier search timed out — some results may be missing. Try fewer components.")
+            embedding = await generate_embedding(kw)
+            rows = await ingestion_db.search_parts_per_supplier(
+                pool,
+                embedding,
+                suppliers=_DB_SUPPLIERS,
+                per_supplier_limit=_FIND_PARTS_PER_SUPPLIER,
+            )
+        except Exception as exc:
+            errors.append(f"DB search failed for component {comp.get('type')!r}: {exc}")
+            return []
+        return [_row_to_part_option(r) for r in rows]
 
-    # Push out-of-stock items to the end, but otherwise preserve original supplier relevance ranking
+    candidate_lists = await asyncio.gather(*(candidates_for(i, c) for i, c in enumerate(components)))
+    comp_results: dict[int, list[PartOption]] = {i: list(parts) for i, parts in enumerate(candidate_lists)}
+
+    # Sort each slot: in-stock first, then by price
     for i in range(len(components)):
-        comp_results[i].sort(key=lambda r: (r.in_stock_quantity or 0) == 0)
+        comp_results[i].sort(key=lambda r: (
+            (r.in_stock_quantity or 0) == 0,
+            r.unit_price is None,
+            r.unit_price if r.unit_price is not None else float("inf"),
+        ))
         comp_results[i] = comp_results[i][:_FIND_PARTS_MAX_CANDIDATES]
 
     # Step 3: Claude picks optimal selection + alternatives
