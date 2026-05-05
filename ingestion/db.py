@@ -198,33 +198,41 @@ async def search_parts_per_supplier(
 ) -> list[dict]:
     """Return top-N supplier listings per supplier ranked by embedding distance.
 
-    The window-function partitions by supplier so each supplier independently
-    contributes its semantically nearest matches, regardless of how the
-    suppliers compare to each other.
+    Implementation: one ORDER BY ... LIMIT subquery per supplier, glued together
+    with UNION ALL. Each leg only sorts its own supplier's rows and stops at
+    `per_supplier_limit`, so Postgres never materializes the full ranked join.
+    This avoids the parallel-window-function memory blowup on tight shm setups.
     """
-    sql = """
-        SELECT supplier, mpn, manufacturer, description, category,
-               supplier_pn, unit_price, stock_qty, min_order_qty,
-               datasheet_url, image_url, distance
-        FROM (
-            SELECT c.mpn, c.manufacturer, c.description, c.category, c.datasheet_url,
-                   sl.supplier, sl.supplier_pn, sl.unit_price, sl.stock_qty,
-                   sl.min_order_qty, sl.image_url,
-                   c.embedding <=> $1::vector AS distance,
-                   ROW_NUMBER() OVER (
-                       PARTITION BY sl.supplier
-                       ORDER BY c.embedding <=> $1::vector
-                   ) AS rn
-            FROM components c
-            JOIN supplier_listings sl ON sl.component_id = c.id
-            WHERE c.embedding IS NOT NULL
-              AND ($2::text[] IS NULL OR sl.supplier = ANY($2))
-        ) ranked
-        WHERE rn <= $3
-        ORDER BY supplier, rn
-    """
+    if not suppliers:
+        return []
+
+    # Disable parallel workers for this query — they require shared memory
+    # segments that can fail to allocate on small Docker /dev/shm setups.
+    legs = []
+    params: list = [str(query_embedding)]
+    for supplier in suppliers:
+        params.append(supplier)
+        params.append(per_supplier_limit)
+        sup_idx = len(params) - 1
+        lim_idx = len(params)
+        legs.append(f"""
+            (SELECT c.mpn, c.manufacturer, c.description, c.category, c.datasheet_url,
+                    sl.supplier, sl.supplier_pn, sl.unit_price, sl.stock_qty,
+                    sl.min_order_qty, sl.image_url,
+                    c.embedding <=> $1::vector AS distance
+             FROM components c
+             JOIN supplier_listings sl ON sl.component_id = c.id
+             WHERE c.embedding IS NOT NULL AND sl.supplier = ${sup_idx}
+             ORDER BY c.embedding <=> $1::vector
+             LIMIT ${lim_idx})
+        """)
+
+    sql = " UNION ALL ".join(legs) + " ORDER BY supplier, distance"
+
     async with pool.acquire() as conn:
-        rows = await conn.fetch(sql, str(query_embedding), suppliers, per_supplier_limit)
+        async with conn.transaction():
+            await conn.execute("SET LOCAL max_parallel_workers_per_gather = 0")
+            rows = await conn.fetch(sql, *params)
     return [dict(r) for r in rows]
 
 

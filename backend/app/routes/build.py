@@ -18,7 +18,13 @@ router = APIRouter()
 
 _FIND_PARTS_PER_SUPPLIER = 5
 _FIND_PARTS_MAX_CANDIDATES = 8
-_DB_SUPPLIERS = ["digikey", "mouser", "element14", "adafruit"]
+_DB_SUPPLIERS = ["digikey", "mouser", "element14", "adafruit", "sparkfun", "seeed"]
+
+# Tape-and-reel and similar bulk-only listings often have a min order in the
+# thousands. Anything above this is treated as bulk-only when the user opts out
+# of bulk purchasing. 50 leaves room for "buy a strip of 50" but excludes the
+# 1000/2500/5000 reel cuts that are inappropriate for hobbyists.
+_INDIVIDUAL_MOQ_LIMIT = 50
 
 
 def _row_to_part_option(row: dict) -> PartOption:
@@ -92,8 +98,23 @@ async def find_parts(request: Request, payload: FindPartsRequest):
     candidate_lists = await asyncio.gather(*(candidates_for(c) for c in components))
     comp_results: dict[int, list[PartOption]] = {i: list(parts) for i, parts in enumerate(candidate_lists)}
 
-    # Sort each slot: in-stock first, then by price
+    # Pre-filter candidates per slot before Claude sees them:
+    #  - Urgent urgency drops out-of-stock parts (can't get them this week).
+    #  - When the user isn't buying in bulk, drop tape-and-reel-only listings.
+    #    Anything with MOQ > _INDIVIDUAL_MOQ_LIMIT is treated as a bulk-only
+    #    listing the hobbyist user shouldn't be steered toward. We only enforce
+    #    this if at least one low-MOQ candidate remains, so we never strand a
+    #    slot with zero options because every supplier sells in reels.
     for i in range(len(components)):
+        if payload.urgency == "urgent":
+            comp_results[i] = [r for r in comp_results[i] if (r.in_stock_quantity or 0) > 0]
+        if not payload.bulk_purchase:
+            low_moq = [
+                r for r in comp_results[i]
+                if (r.min_order_qty or 1) <= _INDIVIDUAL_MOQ_LIMIT
+            ]
+            if low_moq:
+                comp_results[i] = low_moq
         comp_results[i].sort(key=lambda r: (
             (r.in_stock_quantity or 0) == 0,
             r.unit_price is None,
@@ -107,7 +128,11 @@ async def find_parts(request: Request, payload: FindPartsRequest):
         for i in range(len(components))
     ]
     try:
-        selections = call_claude_optimize_build(components, candidates_as_dicts)
+        selections = call_claude_optimize_build(
+            components, candidates_as_dicts,
+            urgency=payload.urgency,
+            bulk_purchase=payload.bulk_purchase,
+        )
         selection_map: dict[int, dict] = {
             s["component_index"]: s for s in selections if "component_index" in s
         }
@@ -151,6 +176,8 @@ async def find_parts(request: Request, payload: FindPartsRequest):
             component_type=comp["type"],
             specs=comp.get("specs") or {},
             required=comp.get("required", True),
+            role=comp.get("role"),
+            quantity=comp.get("quantity", 1) or 1,
             selected=selected,
             alternatives=alternatives,
             selection_reason=reason,

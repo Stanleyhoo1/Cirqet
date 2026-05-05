@@ -104,6 +104,16 @@
                 step="1"
               />
             </div>
+
+            <div class="form-group">
+              <label for="urgency" class="form-label">How soon do you need it?</label>
+              <select id="urgency" name="urgency" class="form-select">
+                <option value="urgent">Urgent — within days (in-stock only)</option>
+                <option value="standard" selected>Standard — within 1–2 weeks</option>
+                <option value="flexible">Flexible — happy to wait several weeks</option>
+              </select>
+              <span class="form-hint">Affects which parts are returned and how the AI ranks them.</span>
+            </div>
           </div>
 
           <div class="form-submit">

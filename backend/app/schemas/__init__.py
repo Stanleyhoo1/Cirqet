@@ -1,4 +1,8 @@
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
+
+Urgency = Literal["urgent", "standard", "flexible"]
 
 
 class WaitlistCreate(BaseModel):
@@ -20,6 +24,7 @@ class DatabaseSearchRequest(BaseModel):
     category: str | None = Field(default=None, max_length=120)
     max_price: float | None = Field(default=None, ge=0)
     min_stock: int | None = Field(default=None, ge=0)
+    urgency: Urgency = "standard"
 
 
 class DatabaseSearchListing(BaseModel):
@@ -54,6 +59,7 @@ class DatabaseRecommendRequest(BaseModel):
     query: str = Field(min_length=2, max_length=2000)
     max_price: float | None = Field(default=None, ge=0)
     min_stock: int | None = Field(default=None, ge=0)
+    urgency: Urgency = "standard"
     results: list[DatabaseSearchItem]
 
 
@@ -199,6 +205,8 @@ class ComponentBuild(BaseModel):
     component_type: str
     specs: dict = {}
     required: bool = True
+    role: str | None = None
+    quantity: int = 1
     selected: PartOption | None = None
     alternatives: list[PartOption] = []
     selection_reason: str | None = None
@@ -258,6 +266,8 @@ class BuildComponentsRequest(BaseModel):
     budget: str | None = None
     form_factor: str | None = None
     special_requirements: list[str] = []
+    urgency: Urgency = "standard"
+    bulk_purchase: bool = False
 
     @field_validator("description")
     @classmethod
@@ -270,6 +280,8 @@ class ComponentItem(BaseModel):
     specs: dict = {}
     required: bool = True
     inferred: bool = False
+    role: str | None = None
+    quantity: int = 1
 
 
 class BuildComponentsResponse(BaseModel):
@@ -278,6 +290,8 @@ class BuildComponentsResponse(BaseModel):
 
 class FindPartsRequest(BaseModel):
     components: list[ComponentItem]
+    urgency: Urgency = "standard"
+    bulk_purchase: bool = False
 
 
 class FindPartsResponse(BaseModel):

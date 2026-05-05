@@ -5,6 +5,8 @@ interface ComponentItem {
   specs: Record<string, string>;
   required: boolean;
   inferred: boolean;
+  role: string | null;
+  quantity: number;
 }
 
 interface BuildComponentsResponse {
@@ -30,6 +32,8 @@ interface ComponentBuild {
   component_type: string;
   specs: Record<string, string>;
   required: boolean;
+  role: string | null;
+  quantity: number;
   selected: PartOption | null;
   alternatives: PartOption[];
   selection_reason: string | null;
@@ -51,6 +55,8 @@ interface OrderItem {
 
 let componentList: ComponentItem[] = [];
 let buildResult: ComponentBuild[] = [];
+let currentUrgency: 'urgent' | 'standard' | 'flexible' = 'standard';
+let currentBulkPurchase = false;
 
 // Registry: slot_key → OrderItem (populated each renderBuild)
 const partRegistry = new Map<string, OrderItem>();
@@ -78,6 +84,7 @@ const buildErrorsEl = document.getElementById('build-errors') as HTMLElement;
 const orderBar = document.getElementById('order-bar') as HTMLElement;
 const orderCountText = document.getElementById('order-count-text') as HTMLSpanElement;
 const orderProceedBtn = document.getElementById('order-proceed-btn') as HTMLButtonElement;
+const downloadCsvBtn = document.getElementById('download-csv-btn') as HTMLButtonElement;
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
@@ -91,7 +98,7 @@ function escapeHtml(str: string): string {
 
 function setLoading(loading: boolean) {
   submitBtn.disabled = loading;
-  btnText.textContent = loading ? 'Analyzing project…' : 'Build Components List';
+  btnText.textContent = loading ? 'Analyzing project…' : 'Find My Components →';
   spinner.classList.toggle('hidden', !loading);
 }
 
@@ -105,6 +112,75 @@ function clearMessage() {
   formMessage.className = 'form-message hidden';
 }
 
+// ── CSV download ──────────────────────────────────────────────────────────────
+
+function csvCell(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  const str = String(value);
+  return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+function buildCsv(slots: ComponentBuild[]): string {
+  const headers = [
+    'Component',
+    'Quantity',
+    'Role',
+    'Specs',
+    'Required',
+    'Provider',
+    'Manufacturer',
+    'MPN',
+    'Supplier PN',
+    'Unit Price',
+    'Currency',
+    'Min Order Qty',
+    'In Stock',
+    'Datasheet',
+    'Image',
+    'Selection Reason',
+  ];
+  const rows = slots.map(s => {
+    const p = s.selected;
+    const specsText = Object.entries(s.specs ?? {}).map(([k, v]) => `${k}: ${v}`).join('; ');
+    return [
+      s.component_type,
+      s.quantity ?? 1,
+      s.role ?? '',
+      specsText,
+      s.required ? 'yes' : 'no',
+      p?.provider ?? '',
+      p?.manufacturer ?? '',
+      p?.manufacturer_part_number ?? '',
+      p?.supplier_part_number ?? '',
+      p?.unit_price ?? '',
+      p?.price_currency ?? '',
+      p?.min_order_qty ?? '',
+      p?.in_stock_quantity ?? '',
+      p?.datasheet_url ?? '',
+      p?.image_url ?? '',
+      s.selection_reason ?? '',
+    ].map(csvCell).join(',');
+  });
+  return [headers.join(','), ...rows].join('\r\n');
+}
+
+function downloadBuildCsv() {
+  if (buildResult.length === 0) return;
+  const csv = buildCsv(buildResult);
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  a.href = url;
+  a.download = `cirqet-build-${ts}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+downloadCsvBtn.addEventListener('click', downloadBuildCsv);
+
 // ── Component list rendering ───────────────────────────────────────────────────
 
 function renderComponentRow(comp: ComponentItem, index: number): string {
@@ -114,11 +190,17 @@ function renderComponentRow(comp: ComponentItem, index: number): string {
     ? `<span class="badge badge--required">Required</span>`
     : `<span class="badge badge--optional">Optional</span>`;
   const inferredBadge = comp.inferred ? `<span class="badge badge--inferred">Inferred</span>` : '';
+  const roleHtml = comp.role
+    ? `<span class="component-row-role">${escapeHtml(comp.role)}</span>`
+    : '';
+  const qty = comp.quantity ?? 1;
+  const qtyHtml = qty > 1 ? `<span class="component-row-qty">×${qty}</span>` : '';
   return `
     <li class="component-row">
       <span class="component-row-bullet">—</span>
       <div class="component-row-body">
-        <span class="component-row-name">${escapeHtml(comp.type)}</span>
+        <span class="component-row-name">${escapeHtml(comp.type)}${qtyHtml}</span>
+        ${roleHtml}
         ${specText ? `<span class="component-row-specs">${escapeHtml(specText)}</span>` : ''}
       </div>
       <div class="component-row-badges">${requiredBadge}${inferredBadge}</div>
@@ -146,7 +228,7 @@ function renderList() {
 function addComponent() {
   const name = addInput.value.trim();
   if (!name) return;
-  componentList.push({ type: name, specs: {}, required: false, inferred: false });
+  componentList.push({ type: name, specs: {}, required: false, inferred: false, role: null, quantity: 1 });
   addInput.value = '';
   renderList();
   addInput.focus();
@@ -303,13 +385,18 @@ function renderSlot(slot: ComponentBuild, i: number): string {
       ${slot.alternatives.map((alt, j) => renderPartCard(alt, i, slot, false, j)).join('')}
     </div>` : '';
 
+  const roleHtml = slot.role ? `<div class="build-slot-role">${escapeHtml(slot.role)}</div>` : '';
+  const qty = slot.quantity ?? 1;
+  const qtyHtml = qty > 1 ? `<span class="build-slot-qty">×${qty}</span>` : '';
+
   return `
     <div class="build-slot">
       <div class="build-slot-header">
         <div class="build-slot-info">
           <span class="build-slot-bullet">●</span>
           <div>
-            <div class="build-slot-name">${escapeHtml(slot.component_type)}</div>
+            <div class="build-slot-name">${escapeHtml(slot.component_type)}${qtyHtml}</div>
+            ${roleHtml}
             ${specsText ? `<div class="build-slot-specs">${escapeHtml(specsText)}</div>` : ''}
           </div>
         </div>
@@ -410,7 +497,11 @@ proceedBtn.addEventListener('click', async () => {
     const res = await fetch('/api/find-parts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ components: componentList }),
+      body: JSON.stringify({
+        components: componentList,
+        urgency: currentUrgency,
+        bulk_purchase: currentBulkPurchase,
+      }),
     });
 
     if (!res.ok) {
@@ -442,11 +533,68 @@ proceedBtn.addEventListener('click', async () => {
   }
 });
 
+// ── Pickers (skill / platform / power) ────────────────────────────────────────
+
+type SkillLevel = 'beginner' | 'hobbyist' | 'engineer';
+const TIER_RANK: Record<SkillLevel, number> = { beginner: 0, hobbyist: 1, engineer: 2 };
+
+const SKILL_ASSUMPTIONS: Record<SkillLevel, string> = {
+  beginner:
+    "The user is a beginner with no electronics-specific equipment but has a normal computer with USB ports and a USB cable. The components list MUST include a breadboard and jumper wires so they can build the project from scratch. Do NOT include USB cables (assume they have one).",
+  hobbyist:
+    "The user is a hobbyist who already owns a breadboard, jumper wires, basic hand tools, and standard cables (USB etc.). Do NOT include a breadboard, jumper wires, USB cables, or generic prototyping accessories — only project-specific components.",
+  engineer:
+    "The user is an engineer with a full bench setup (breadboard, wires, soldering iron, multimeter, power supply, standard cables, etc.). Include only components specific to this project — no prototyping accessories or general-purpose tools.",
+};
+
+let currentSkill: SkillLevel | null = null;
+const skillHidden = document.getElementById('skill-level') as HTMLInputElement;
+const platformHidden = document.getElementById('platform') as HTMLInputElement;
+const voltageHidden = document.getElementById('voltage') as HTMLInputElement;
+
+function bindCardPicker(selector: string, attr: string, hidden: HTMLInputElement, onPick?: (value: string) => void) {
+  const cards = document.querySelectorAll<HTMLButtonElement>(selector);
+  cards.forEach(card => {
+    card.addEventListener('click', () => {
+      const value = card.dataset[attr] ?? '';
+      cards.forEach(c => c.setAttribute('aria-checked', c === card ? 'true' : 'false'));
+      hidden.value = value;
+      onPick?.(value);
+    });
+  });
+}
+
+function applyTierVisibility(skill: SkillLevel | null) {
+  document.querySelectorAll<HTMLElement>('.tier-group').forEach(group => {
+    const minTier = group.dataset.minTier as SkillLevel | undefined;
+    const visible = skill !== null && minTier !== undefined && TIER_RANK[skill] >= TIER_RANK[minTier];
+    group.classList.toggle('hidden', !visible);
+    if (!visible) {
+      // Reset any hidden checkboxes so a downgraded selection doesn't carry stale data.
+      group.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+    }
+  });
+}
+
+bindCardPicker('.skill-card', 'skill', skillHidden, (value) => {
+  currentSkill = (value as SkillLevel) || null;
+  applyTierVisibility(currentSkill);
+  clearMessage();
+});
+bindCardPicker('.platform-card', 'platform', platformHidden);
+bindCardPicker('.power-option', 'power', voltageHidden);
+
 // ── Form submit ───────────────────────────────────────────────────────────────
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   clearMessage();
+
+  if (!currentSkill) {
+    showMessage('Please pick your experience level first.', true);
+    document.querySelector<HTMLElement>('.skill-picker')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
 
   const description = (form.elements.namedItem('description') as HTMLTextAreaElement).value.trim();
   if (description.length < 20) {
@@ -454,17 +602,29 @@ form.addEventListener('submit', async (e) => {
     return;
   }
 
-  const projectType = (form.elements.namedItem('project_type') as HTMLSelectElement).value;
-  const platform = (form.elements.namedItem('platform') as HTMLSelectElement).value;
-  const voltage = (form.elements.namedItem('voltage') as HTMLInputElement).value.trim();
+  const platform = platformHidden.value;
+  const voltage = voltageHidden.value;
   const budget = (form.elements.namedItem('budget') as HTMLInputElement).value.trim();
-  const formFactor = (form.elements.namedItem('form_factor') as HTMLInputElement).value.trim();
+  const formFactorEl = form.elements.namedItem('form_factor') as HTMLInputElement | null;
+  const formFactor = formFactorEl?.value.trim() ?? '';
+  const urgencyEl = form.elements.namedItem('urgency') as HTMLSelectElement | null;
+  const urgency = (urgencyEl?.value as 'urgent' | 'standard' | 'flexible') || 'standard';
+  currentUrgency = urgency;
+  const bulkPurchaseEl = form.elements.namedItem('bulk_purchase') as HTMLInputElement | null;
+  const bulkPurchase = !!bulkPurchaseEl?.checked;
+  currentBulkPurchase = bulkPurchase;
   const specialRequirements = Array.from(
     form.querySelectorAll<HTMLInputElement>('input[name="special_requirements"]:checked')
   ).map(cb => cb.value);
 
-  const payload: Record<string, unknown> = { description };
-  if (projectType) payload.project_type = projectType;
+  // Inject the skill-level assumption as context the backend prompt will see.
+  const augmentedDescription = `${SKILL_ASSUMPTIONS[currentSkill]}\n\n${description}`;
+
+  const payload: Record<string, unknown> = {
+    description: augmentedDescription,
+    urgency,
+    bulk_purchase: bulkPurchase,
+  };
   if (platform) payload.platform = platform;
   if (voltage) payload.voltage = voltage;
   if (budget) payload.budget = budget;

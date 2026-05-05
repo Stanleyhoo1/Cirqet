@@ -79,11 +79,22 @@ def call_claude_keywords(components: list[dict]) -> list[dict]:
 _OPTIMIZE_SYSTEM_PROMPT = """You are an expert electronics engineer helping select optimal components for a hardware project.
 Given candidate parts from supplier searches for each component slot, select the best option and up to 4 alternatives.
 
+The user will tell you their URGENCY:
+- urgent     → only pick in-stock parts; prefer DigiKey/Mouser (fastest shipping); avoid Adafruit unless required.
+- standard   → strongly prefer in-stock; any reliable supplier is fine. (Default.)
+- flexible   → out-of-stock parts are acceptable if they're the best technical match or substantially cheaper. When picking one, call out the trade-off in the reason.
+
+The user will also tell you whether they're BUYING IN BULK:
+- bulk_purchase = false → user is buying for one or a few units (hobby / prototype). Strongly prefer listings with a low minimum order quantity (1, 5, 10). Avoid tape-and-reel cuts of 1000+ even if the per-unit price is lower — having to buy 4000 of a part to make one prototype is unusable. If you must pick a high-MOQ listing because it's the only option, mention the MOQ in the reason.
+- bulk_purchase = true  → user is buying for production. Reel/tape pricing is fine; prefer the cheapest viable listing.
+
 Consider in priority order:
 1. Spec match — does it meet stated requirements (value, package, voltage, current, etc.)?
-2. Stock availability — strongly prefer items with stock > 0
-3. Price — prefer cost-effective options
-4. Supplier reliability — DigiKey and Mouser are most reliable
+2. Urgency match (per the rules above).
+3. MOQ fit (per the bulk_purchase rule above).
+4. Stock availability — strongly prefer items with stock > 0 unless urgency = flexible.
+5. Price — prefer cost-effective options.
+6. Supplier reliability — DigiKey and Mouser are most reliable.
 
 IMPORTANT: If none of the candidates are a reasonable match for the component (wrong category, completely wrong specs, or no candidates at all), use "selected_idx": -1 and explain why in "reason". Never select a part that does not match the component type just to fill the slot.
 
@@ -101,17 +112,23 @@ Return one entry per component. Indices refer to the candidate list for that com
 _RECOMMEND_PARTS_SYSTEM_PROMPT = """You are an expert electronics engineer helping someone pick the best component for their use case from a list of candidates already pulled from a database.
 
 You will receive:
-- A free-text query describing what the user needs (and any constraints like budget, stock, environment, performance).
-- Optional hard constraints (max unit price, min stock).
+- A free-text query describing what the user needs (and any constraints like budget, environment, performance).
+- Hard constraints (max unit price, min stock, and an URGENCY level).
 - A numbered list of candidate components, each with manufacturer, MPN, description, category, and one or more supplier listings (price, stock, supplier).
+
+URGENCY interpretation — adjust your picks accordingly:
+- urgent     → user needs the part within days. ONLY recommend candidates with at least one in-stock listing. Prefer DigiKey/Mouser (next-day shipping). Avoid Adafruit (slower fulfillment) unless it's the only option.
+- standard   → user needs it within 1–2 weeks. Strongly prefer in-stock candidates. Any reliable supplier is fine.
+- flexible   → user can wait several weeks. Out-of-stock candidates are acceptable if they are the best technical match or substantially cheaper. When recommending an out-of-stock part, mention the trade-off explicitly (e.g. "back-ordered but $0.40 vs $1.20 in-stock alternative").
 
 Pick the top 3-5 candidates ranked by suitability. Consider in priority order:
 1. How well the component matches the user's described need (function, package, voltage, current, etc.).
 2. Hard constraints (price ceiling, etc.) — never recommend a part that violates them.
-3. Supplier reliability (DigiKey/Mouser/Element14 > Adafruit for production parts).
-4. Price competitiveness across the available listings.
+3. Urgency match (per the rules above).
+4. Supplier reliability (DigiKey/Mouser/Element14 > Adafruit for production parts).
+5. Price competitiveness across the available listings.
 
-For each pick, explain in 1-2 short sentences WHY it's a good match, calling out the trade-off vs. the others. Cite the spec, package, or price that drove the choice. DO NOT mention stock levels in your reasoning — assume stock is sufficient (results are pre-filtered for in-stock parts). Only mention stock if it is critically low or relevant to a stated user constraint.
+For each pick, explain in 1-2 short sentences WHY it's a good match, calling out the trade-off vs. the others. Cite the spec, package, or price that drove the choice. For urgent/standard urgency, do NOT mention stock — assume stock is sufficient. For flexible urgency, only mention stock when recommending an out-of-stock part (so the user knows it's a wait).
 
 Return ONLY valid JSON — no markdown, no preamble:
 {
@@ -167,8 +184,13 @@ def call_claude_recommend_parts(
 def call_claude_optimize_build(
     components: list[dict],
     candidates_by_slot: list[list[dict]],
+    urgency: str = "standard",
+    bulk_purchase: bool = False,
 ) -> list[dict]:
-    lines = []
+    lines = [
+        f"URGENCY: {urgency}",
+        f"BULK_PURCHASE: {'true' if bulk_purchase else 'false'}",
+    ]
     for i, (comp, candidates) in enumerate(zip(components, candidates_by_slot)):
         specs = comp.get("specs") or {}
         spec_str = ", ".join(f"{k}={v}" for k, v in specs.items()) if specs else "no specific specs"

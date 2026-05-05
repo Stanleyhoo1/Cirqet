@@ -189,6 +189,20 @@ def _render_components_html(
         listings = listings_by_cid.get(cid, [])
         specs = specs_by_cid.get(cid, [])
 
+        def listing_links(l: dict) -> str:
+            parts = []
+            if l.get("product_url"):
+                parts.append(
+                    f"<a href='{_esc(l['product_url'])}' target='_blank' rel='noopener' "
+                    f"title='Open product page on supplier site'>buy ↗</a>"
+                )
+            if l.get("image_url"):
+                parts.append(
+                    f"<a href='{_esc(l['image_url'])}' target='_blank' rel='noopener' "
+                    f"title='Open supplier product image' class='dim'>img</a>"
+                )
+            return " · ".join(parts) if parts else "<span class='dim'>—</span>"
+
         listings_rows = "".join(
             f"<tr>"
             f"<td>{_esc(l.get('supplier'))}</td>"
@@ -197,6 +211,7 @@ def _render_components_html(
             f"<td class='num'>{_fmt_stock(l.get('stock_qty'))}</td>"
             f"<td class='num'>{_fmt_int(l.get('min_order_qty'))}</td>"
             f"<td class='num'>{_fmt_int(l.get('lead_time_days'))}</td>"
+            f"<td>{listing_links(l)}</td>"
             f"<td class='dim'>{_fmt_dt(l.get('last_synced_at'))}</td>"
             f"</tr>"
             for l in listings
@@ -206,7 +221,7 @@ def _render_components_html(
             f"<thead><tr>"
             f"<th>Supplier</th><th>Supplier PN</th><th class='num'>Unit Price</th>"
             f"<th class='num'>Stock</th><th class='num'>MOQ</th>"
-            f"<th class='num'>Lead Time (d)</th><th>Last Synced</th>"
+            f"<th class='num'>Lead Time (d)</th><th>Links</th><th>Last Synced</th>"
             f"</tr></thead><tbody>{listings_rows}</tbody></table>"
             if listings else "<p class='empty'>No supplier listings.</p>"
         )
@@ -238,6 +253,16 @@ def _render_components_html(
             if image_url else ""
         )
 
+        embedding_pill = (
+            "<span class='pill' title='Has a vector embedding — searchable via semantic search'>embedded</span>"
+            if c.get("has_embedding")
+            else "<span class='pill pill-warn' title='No vector embedding yet — run ingestion.embed to populate'>no embedding</span>"
+        )
+        norm_line = (
+            f"norm <code>{_esc(c.get('mpn_norm') or '∅')}</code> "
+            f"/ <code>{_esc(c.get('manufacturer_norm') or '∅')}</code>"
+        )
+
         cards.append(
             f"""
             <article class='card{' has-thumb' if image_url else ''}'>
@@ -248,6 +273,7 @@ def _render_components_html(
                   <div class='meta'>
                     <span class='pill'>{_esc(c.get('category') or 'uncategorized')}</span>
                     {datasheet_link}
+                    {embedding_pill}
                     <span class='dim'>id {_esc(cid)}</span>
                   </div>
                 </header>
@@ -261,7 +287,9 @@ def _render_components_html(
                   {specs_block}
                 </section>
                 <footer class='dim'>
-                  created {_fmt_dt(c.get('created_at'))} · updated {_fmt_dt(c.get('updated_at'))}
+                  {norm_line}
+                  · created {_fmt_dt(c.get('created_at'))}
+                  · updated {_fmt_dt(c.get('updated_at'))}
                 </footer>
               </div>
             </article>
@@ -506,8 +534,10 @@ async def components_dashboard(
     where_sql = ("WHERE " + " AND ".join(where)) if where else ""
     count_sql = f"SELECT count(*) AS n FROM components c {where_sql}"
     list_sql = (
-        f"SELECT c.id, c.mpn, c.manufacturer, c.description, c.category, c.datasheet_url, "
-        f"c.created_at, c.updated_at FROM components c {where_sql} "
+        f"SELECT c.id, c.mpn, c.manufacturer, c.mpn_norm, c.manufacturer_norm, "
+        f"c.description, c.category, c.datasheet_url, "
+        f"c.created_at, c.updated_at, c.embedding IS NOT NULL AS has_embedding "
+        f"FROM components c {where_sql} "
         f"ORDER BY c.updated_at DESC NULLS LAST, c.created_at DESC "
         f"LIMIT ${len(params)+1} OFFSET ${len(params)+2}"
     )
@@ -542,7 +572,7 @@ async def components_dashboard(
         if component_ids:
             listing_rows = await conn.fetch(
                 "SELECT component_id, supplier, supplier_pn, unit_price, stock_qty, "
-                "min_order_qty, lead_time_days, image_url, last_synced_at "
+                "min_order_qty, lead_time_days, image_url, product_url, last_synced_at "
                 "FROM supplier_listings WHERE component_id = ANY($1::uuid[]) "
                 "ORDER BY supplier, supplier_pn",
                 component_ids,

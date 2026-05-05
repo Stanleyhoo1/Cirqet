@@ -3,7 +3,7 @@ import asyncio
 import logging
 
 from ingestion import db
-from ingestion.sources import adafruit, digikey, element14, mouser
+from ingestion.sources import adafruit, digikey, element14, mouser, seeed, sparkfun
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -159,6 +159,60 @@ async def ingest_element14_keyword(pool, keyword: str, target: int = 300) -> Non
     )
 
 
+async def ingest_seeed_catalog(pool, target: int | None = None) -> None:
+    """Seeed Studio catalog via Magento 2 GraphQL. target acts as a cap;
+    target=None (or 0) means ingest everything."""
+    log.info("seeed: fetching catalog")
+    products = await seeed.fetch_all_products()
+    log.info("seeed: %d products fetched", len(products))
+
+    total = 0
+    cap = target if target and target > 0 else None
+    for raw in products:
+        normalized = seeed.normalize(raw)
+        if not normalized.get("mpn") or not normalized.get("manufacturer"):
+            continue
+        await db.save_component(pool, normalized)
+        total += 1
+        if total % _LOG_EVERY == 0:
+            log.info("seeed saved %d", total)
+        if cap and total >= cap:
+            break
+    log.info("seeed done — %d", total)
+
+
+async def ingest_sparkfun_catalog(pool, target: int | None = None) -> None:
+    """SparkFun returns the full catalog via a paginated GraphQL call. target
+    is treated as a cap; target=None (or 0) means ingest everything.
+    """
+    log.info("sparkfun: fetching catalog and manufacturer map")
+    products = await sparkfun.fetch_all_products()
+    try:
+        manufacturer_map = await sparkfun.fetch_manufacturer_map()
+    except Exception:
+        log.exception("sparkfun: manufacturer map fetch failed; defaulting to SparkFun")
+        manufacturer_map = {}
+
+    log.info(
+        "sparkfun: %d products fetched, %d manufacturers mapped",
+        len(products), len(manufacturer_map),
+    )
+
+    total = 0
+    cap = target if target and target > 0 else None
+    for raw in products:
+        normalized = sparkfun.normalize(raw, manufacturer_map)
+        if not normalized.get("mpn") or not normalized.get("manufacturer"):
+            continue
+        await db.save_component(pool, normalized)
+        total += 1
+        if total % _LOG_EVERY == 0:
+            log.info("sparkfun saved %d", total)
+        if cap and total >= cap:
+            break
+    log.info("sparkfun done — %d", total)
+
+
 async def ingest_adafruit_catalog(pool, target: int | None = None) -> None:
     """Adafruit returns the full catalog in one call, so target is treated as a cap.
     target=None (or 0) means ingest everything.
@@ -242,6 +296,8 @@ _SUPPLIER_PLANS = {
         ("keyword", "voltage regulator"),
     ],
     "adafruit": [("catalog", "all")],
+    "sparkfun": [("catalog", "all")],
+    "seeed": [("catalog", "all")],
 }
 
 
@@ -272,6 +328,10 @@ async def run(
                         await ingest_element14_keyword(pool, value, target=target)
                     elif supplier == "adafruit" and kind == "catalog":
                         await ingest_adafruit_catalog(pool, target=None)
+                    elif supplier == "sparkfun" and kind == "catalog":
+                        await ingest_sparkfun_catalog(pool, target=None)
+                    elif supplier == "seeed" and kind == "catalog":
+                        await ingest_seeed_catalog(pool, target=None)
                 except Exception:
                     log.exception("supplier=%s %s=%s failed; continuing", supplier, kind, value)
     finally:

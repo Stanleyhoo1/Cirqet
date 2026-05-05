@@ -88,9 +88,14 @@ async def search_database(request: Request, payload: DatabaseSearchRequest):
             detail=f"Embedding generation failed: {exc}",
         )
 
-    # Always require at least one in-stock listing. A user-supplied min_stock
-    # tightens this further (e.g. min_stock=100); never loosens it below 1.
-    effective_min_stock = max(payload.min_stock or 1, 1)
+    # Stock requirement depends on urgency:
+    #   urgent / standard  → must have at least one in-stock listing
+    #   flexible           → no in-stock requirement (out-of-stock allowed)
+    # A user-supplied min_stock always wins if it's tighter.
+    if payload.urgency == "flexible":
+        effective_min_stock = payload.min_stock  # may be None
+    else:
+        effective_min_stock = max(payload.min_stock or 1, 1)
 
     rows = await semantic_search_components(
         request.app.state.pool,
@@ -135,7 +140,7 @@ def recommend_database_results(payload: DatabaseRecommendRequest):
     if not payload.results:
         return DatabaseRecommendResponse(summary=None, recommendations=[])
 
-    constraints: dict = {}
+    constraints: dict = {"urgency": payload.urgency}
     if payload.max_price is not None:
         constraints["max_unit_price_usd"] = payload.max_price
     if payload.min_stock is not None:

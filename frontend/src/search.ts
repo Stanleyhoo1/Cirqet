@@ -85,10 +85,16 @@ const cartCountText = document.getElementById('cart-count-text') as HTMLSpanElem
 
 // State
 let lastResults: DatabaseSearchItem[] = [];
-let lastConstraints: { query: string; max_price: number | null; min_stock: number | null } = {
+let lastConstraints: {
+  query: string;
+  max_price: number | null;
+  min_stock: number | null;
+  urgency: string;
+} = {
   query: '',
   max_price: null,
   min_stock: null,
+  urgency: 'standard',
 };
 let recommendations: Map<string, Recommendation> = new Map();
 
@@ -360,9 +366,11 @@ async function handleSubmit(e: Event) {
     return;
   }
 
+  const urgency = String(fd.get('urgency') ?? 'standard') || 'standard';
   const body: Record<string, unknown> = {
     query,
     limit: Number(fd.get('limit') ?? 10),
+    urgency,
   };
   const category = String(fd.get('category') ?? '').trim();
   if (category) body.category = category;
@@ -386,7 +394,7 @@ async function handleSubmit(e: Event) {
     }
     const data: DatabaseSearchResponse = await resp.json();
     lastResults = data.results;
-    lastConstraints = { query, max_price: maxPrice, min_stock: minStock };
+    lastConstraints = { query, max_price: maxPrice, min_stock: minStock, urgency };
     renderResults(data.results);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Search failed';
@@ -403,6 +411,7 @@ async function handleRecommend() {
   try {
     const body: Record<string, unknown> = {
       query: lastConstraints.query,
+      urgency: lastConstraints.urgency,
       results: lastResults,
     };
     if (lastConstraints.max_price != null) body.max_price = lastConstraints.max_price;
