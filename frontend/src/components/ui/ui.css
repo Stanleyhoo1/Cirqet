@@ -1,0 +1,224 @@
+/* ==========================================================================
+   UI Component Styles
+   All `.ui-*` classes are owned by src/components/ui/ React components.
+   ========================================================================== */
+
+/* ----- Badge ------------------------------------------------------------- */
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ui-badge--green  { background: var(--tint-green);  color: var(--color-green); }
+.ui-badge--blue   { background: var(--tint-blue);   color: var(--color-blue); }
+.ui-badge--orange { background: var(--tint-orange); color: var(--color-orange); }
+.ui-badge--red    { background: var(--tint-red);    color: var(--color-red); }
+.ui-badge--dim    { background: var(--tint-dim);    color: var(--color-muted); }
+
+/* ----- Button ------------------------------------------------------------ */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s, color 0.15s;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ui-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ui-btn--sm { padding: 7px 14px; font-size: 0.82rem; }
+.ui-btn--md { padding: 11px 20px; font-size: 0.92rem; }
+
+.ui-btn--primary {
+  background: var(--color-blue);
+  color: #fff;
+}
+.ui-btn--primary:hover:not(:disabled) {
+  background: var(--color-blue-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px var(--glow-blue);
+}
+
+.ui-btn--ghost {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.ui-btn--ghost:hover:not(:disabled) {
+  background: var(--tint-dim);
+  border-color: #2a3046;
+}
+
+.ui-btn--danger {
+  background: var(--tint-red);
+  color: var(--color-red);
+  border-color: rgba(245, 85, 106, 0.35);
+}
+.ui-btn--danger:hover:not(:disabled) {
+  background: rgba(245, 85, 106, 0.22);
+  border-color: var(--color-red);
+}
+
+/* ----- Card -------------------------------------------------------------- */
+.ui-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+
+.ui-card:hover {
+  transform: translateY(-2px);
+  border-color: #2a3046;
+  box-shadow: var(--shadow-card);
+}
+
+/* ----- PageHeader -------------------------------------------------------- */
+.ui-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px 0 24px;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 32px;
+}
+
+.ui-page-header-text {
+  min-width: 0;
+}
+
+.ui-page-header-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.ui-page-header-sub {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  max-width: 64ch;
+}
+
+.ui-page-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .ui-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ----- EmptyState -------------------------------------------------------- */
+.ui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 56px 24px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: rgba(20, 24, 33, 0.4);
+}
+
+.ui-empty-icon {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+  color: var(--color-muted);
+}
+
+.ui-empty-icon > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ui-empty-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--color-text);
+  margin: 0 0 6px;
+}
+
+.ui-empty-message {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  max-width: 48ch;
+  line-height: 1.55;
+}
+
+/* ----- Skeleton --------------------------------------------------------- */
+.ui-skeleton {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    var(--color-card) 0%,
+    rgba(255, 255, 255, 0.05) 50%,
+    var(--color-card) 100%
+  );
+  background-size: 200% 100%;
+  animation: ui-skeleton-shimmer 1.4s linear infinite;
+}
+
+@keyframes ui-skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton { animation: none; opacity: 0.6; }
+}
+
+/* ----- Route fade transition (200ms in) -------------------------------- */
+.route-fade {
+  animation: route-fade-in 200ms ease-out both;
+}
+
+@keyframes route-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-fade { animation: none; }
+}

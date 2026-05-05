@@ -31,6 +31,9 @@ dist/
 .vite/
 *.tsbuildinfo
 
+# Legacy frontend backup kept locally for safety, not version-controlled.
+frontend_legacy/
+
 # =====================
 # OS
 # =====================

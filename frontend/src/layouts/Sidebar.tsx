@@ -1,0 +1,88 @@
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
+import { useCart } from '../cart/CartContext'
+import { navItems } from './navigation'
+import { LogoutIcon, SidebarToggleIcon } from './icons'
+
+interface SidebarProps {
+  collapsed: boolean
+  onToggle: () => void
+}
+
+function initialsFor(user: { name?: string | null; email: string }): string {
+  if (user.name) {
+    const parts = user.name.trim().split(/\s+/).slice(0, 2)
+    return parts.map((p) => p[0]?.toUpperCase() ?? '').join('') || '?'
+  }
+  return user.email.slice(0, 2).toUpperCase()
+}
+
+export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
+  const { user, signOut } = useAuth()
+  const { count } = useCart()
+  const navigate = useNavigate()
+
+  const handleLogout = async () => {
+    await signOut()
+    navigate('/')
+  }
+
+  return (
+    <aside className={`app-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="Primary navigation">
+      <div className="app-sidebar-header">
+        <NavLink to="/app/search" className="app-sidebar-brand" aria-label="CirqetAI home">
+          <img className="app-sidebar-brand-icon" src="/Circut_Logo.png" alt="" aria-hidden="true" />
+          <span className="app-sidebar-brand-text">cirqet<span className="brand-ai">AI</span></span>
+        </NavLink>
+        <button
+          type="button"
+          className="app-sidebar-toggle"
+          onClick={onToggle}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          <SidebarToggleIcon />
+        </button>
+      </div>
+
+      <nav className="app-sidebar-nav">
+        {navItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            className={({ isActive }) => `app-sidebar-link${isActive ? ' is-active' : ''}`}
+            title={collapsed ? item.label : undefined}
+          >
+            <span className="app-sidebar-link-icon">{item.icon}</span>
+            <span className="app-sidebar-link-label">{item.label}</span>
+            {item.showCartBadge && count > 0 ? (
+              <span className="app-sidebar-link-badge">{count}</span>
+            ) : null}
+          </NavLink>
+        ))}
+      </nav>
+
+      <div className="app-sidebar-foot">
+        {user ? (
+          <NavLink to="/app/profile" className="app-sidebar-user" title={collapsed ? user.email : undefined}>
+            <span className="app-avatar" aria-hidden="true">{initialsFor(user)}</span>
+            <span className="app-sidebar-user-text">
+              <span className="app-sidebar-user-name">{user.name || 'Account'}</span>
+              <span className="app-sidebar-user-email">{user.email}</span>
+            </span>
+          </NavLink>
+        ) : null}
+
+        <button
+          type="button"
+          className="app-sidebar-logout"
+          onClick={handleLogout}
+          title={collapsed ? 'Sign out' : undefined}
+        >
+          <span className="app-sidebar-logout-icon"><LogoutIcon /></span>
+          <span className="app-sidebar-logout-label">Sign Out</span>
+        </button>
+      </div>
+    </aside>
+  )
+}

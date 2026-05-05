@@ -1,12 +1,14 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import FRONTEND_ORIGIN
-from app.routes import admin, build, datasheets, search, vectors, waitlist
+from app.routes import admin, auth, build, datasheets, search, vectors, waitlist
 from ingestion import db as ingestion_db
 
 load_dotenv()
@@ -26,15 +28,27 @@ app = FastAPI(title="Cirqet API", version="0.1.0", lifespan=lifespan)
 def health():
     return {"status": "ok"}
 
+
+# Authlib stores OAuth state (nonce, code_verifier) in request.session,
+# which is backed by SessionMiddleware.
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.getenv("SESSION_SECRET", "dev-only-session-secret-change-me"),
+    same_site="lax",
+    https_only=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_ORIGIN],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
+    allow_credentials=True,
 )
 
 app.include_router(admin.router)
 app.include_router(admin.dashboard_router)
+app.include_router(auth.router)
 app.include_router(build.router)
 app.include_router(datasheets.router)
 app.include_router(search.router)

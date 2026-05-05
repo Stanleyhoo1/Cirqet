@@ -1,7 +1,8 @@
-import { resolve } from 'path'
 import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
 
 export default defineConfig({
+  plugins: [react()],
   server: {
     host: true,
     port: 3000,
@@ -11,16 +12,6 @@ export default defineConfig({
         target: process.env.API_TARGET ?? 'http://localhost:8001',
         changeOrigin: true,
         rewrite: (path: string) => path.replace(/^\/api/, ''),
-      },
-    },
-  },
-  build: {
-    rollupOptions: {
-      input: {
-        main: resolve(__dirname, 'index.html'),
-        app: resolve(__dirname, 'app.html'),
-        order: resolve(__dirname, 'order.html'),
-        search: resolve(__dirname, 'search.html'),
       },
     },
   },

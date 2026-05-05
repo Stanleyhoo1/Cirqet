@@ -1,0 +1,220 @@
+import { FormEvent, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useDocumentMeta } from '../lib/useDocumentMeta'
+import './landing.css'
+
+const stroke = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.6,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+}
+
+const ChatSearchIcon = () => (
+  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z" />
+    <circle cx="11" cy="11.5" r="2.4" />
+    <path d="m13 13.5 2 2" />
+  </svg>
+)
+
+const LinkCheckIcon = () => (
+  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+    <path d="M10 14a4 4 0 0 1 0-5.6l2.8-2.8a4 4 0 0 1 5.6 5.6l-1.4 1.4" />
+    <path d="M14 10a4 4 0 0 1 0 5.6l-2.8 2.8a4 4 0 0 1-5.6-5.6l1.4-1.4" />
+    <path d="m9 15 2 2 4-4" />
+  </svg>
+)
+
+const PulseIcon = () => (
+  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+    <path d="M3 12h3l3-7 4 14 3-9 2 5h3" />
+  </svg>
+)
+
+const ExportIcon = () => (
+  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+    <path d="M14 3v6h6" />
+    <path d="M12 13v6" />
+    <path d="m9 16 3 3 3-3" />
+  </svg>
+)
+
+const HeroSearchIcon = () => (
+  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+)
+
+const features = [
+  {
+    icon: <ChatSearchIcon />,
+    title: 'Natural language search',
+    desc: 'Describe a part the way you’d say it out loud — "low-noise rail-to-rail op-amp in SOIC-8" — and get exact matches across every supplier.',
+  },
+  {
+    icon: <LinkCheckIcon />,
+    title: 'Compatibility checking',
+    desc: 'Voltage rails, pinouts, footprints, and protocol fit are validated against the rest of your build before anything lands in your BOM.',
+  },
+  {
+    icon: <PulseIcon />,
+    title: 'Real-time stock + pricing',
+    desc: 'Live inventory and break pricing across Digi-Key, Mouser, Adafruit, Farnell and more. No more dead-link parts in your BOM.',
+  },
+  {
+    icon: <ExportIcon />,
+    title: 'BOM export',
+    desc: 'One click to a clean CSV ready for KiCad, Altium, or your purchasing flow — with part numbers, suppliers, and quantities.',
+  },
+]
+
+const steps = [
+  {
+    num: 1,
+    title: 'Describe what you need',
+    desc: 'Plain English. A project brief, a function spec, or just a vague idea — CirqetAI figures out the parts list.',
+  },
+  {
+    num: 2,
+    title: 'Get ranked matches',
+    desc: 'Each component comes with alternatives, side-by-side pricing, and live stock so you can pick what actually ships.',
+  },
+  {
+    num: 3,
+    title: 'Export your BOM',
+    desc: 'Lock in your selections and download a CSV BOM that drops straight into your purchasing or PCB tool.',
+  },
+]
+
+export default function Landing() {
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+
+  useDocumentMeta(
+    'Find the right component, instantly',
+    'CirqetAI generates ready-to-order BOMs for hardware engineers. Describe your project — our AI handles the supplier hunt, compatibility checks, live pricing, and stock.',
+  )
+
+  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const q = query.trim()
+    navigate(q ? `/app/search?q=${encodeURIComponent(q)}` : '/app/search')
+  }
+
+  return (
+    <div className="landing">
+      <header className="landing-nav">
+        <div className="landing-shell landing-nav-inner">
+          <Link to="/" className="landing-brand" aria-label="CirqetAI home">
+            <img src="/Circut_Logo.png" alt="" aria-hidden="true" className="landing-brand-icon" />
+            <span>cirqet<span className="brand-ai">AI</span></span>
+          </Link>
+
+          <nav className="landing-nav-links" aria-label="Primary">
+            <a href="#how-it-works" className="landing-nav-link">How it works</a>
+            <a href="#pricing" className="landing-nav-link">Pricing</a>
+            <a href="#about" className="landing-nav-link">About</a>
+          </nav>
+
+          <div className="landing-nav-actions">
+            <Link to="/login" className="ui-btn ui-btn--ghost ui-btn--sm">Log in</Link>
+            <Link to="/signup" className="ui-btn ui-btn--primary ui-btn--sm">Get started</Link>
+          </div>
+        </div>
+      </header>
+
+      <section className="landing-hero">
+        <div className="landing-shell">
+          <span className="landing-hero-eyebrow">AI for hardware sourcing</span>
+          <h1 className="landing-hero-title">
+            Find the right component, <span className="landing-hero-title-accent">instantly.</span>
+          </h1>
+          <p className="landing-hero-sub">
+            CirqetAI generates ready-to-order BOMs for hardware engineers. Describe your project — we
+            handle the supplier hunt, compatibility checks, and pricing.
+          </p>
+
+          <form className="landing-search" onSubmit={handleSearch} role="search" aria-label="Search components">
+            <span className="landing-search-icon"><HeroSearchIcon /></span>
+            <input
+              className="landing-search-input"
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Try: low-power BLE SoC for a CR2032 sensor"
+              aria-label="What part are you looking for?"
+            />
+            <button type="submit" className="landing-search-submit">Search</button>
+          </form>
+
+          <p className="landing-hero-foot">
+            New here? <Link to="/signup">Create a free account</Link> to save your builds.
+          </p>
+        </div>
+      </section>
+
+      <section className="landing-section" id="features">
+        <div className="landing-shell">
+          <p className="landing-section-eyebrow">Why CirqetAI</p>
+          <h2 className="landing-section-title">Less tab juggling. More designing.</h2>
+          <p className="landing-section-sub">
+            Everything an engineer does manually across a dozen supplier sites — done in one place.
+          </p>
+
+          <div className="landing-features-grid">
+            {features.map((f) => (
+              <article key={f.title} className="landing-feature">
+                <span className="landing-feature-icon" aria-hidden="true">{f.icon}</span>
+                <h3 className="landing-feature-title">{f.title}</h3>
+                <p className="landing-feature-desc">{f.desc}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="landing-section landing-how" id="how-it-works">
+        <div className="landing-shell">
+          <p className="landing-section-eyebrow">How it works</p>
+          <h2 className="landing-section-title">From idea to BOM in three steps.</h2>
+          <p className="landing-section-sub">
+            No catalogs, no datasheet marathons, no spreadsheet copy-paste.
+          </p>
+
+          <div className="landing-steps">
+            {steps.map((s) => (
+              <article key={s.num} className="landing-step">
+                <span className="landing-step-num" aria-hidden="true">{s.num}</span>
+                <h3 className="landing-step-title">{s.title}</h3>
+                <p className="landing-step-desc">{s.desc}</p>
+              </article>
+            ))}
+          </div>
+
+          <div className="landing-how-cta">
+            <Link to="/signup" className="ui-btn ui-btn--primary ui-btn--md">Get started — it's free</Link>
+          </div>
+        </div>
+      </section>
+
+      <footer className="landing-footer" id="about">
+        <div className="landing-shell landing-footer-inner">
+          <Link to="/" className="landing-footer-brand">
+            <img src="/Circut_Logo.png" alt="" aria-hidden="true" className="landing-brand-icon" />
+            <span>cirqet<span className="brand-ai">AI</span></span>
+          </Link>
+          <nav className="landing-footer-links" aria-label="Footer">
+            <a href="#about" className="landing-footer-link">About</a>
+            <Link to="/contact" className="landing-footer-link">Contact</Link>
+            <Link to="/privacy" className="landing-footer-link">Privacy</Link>
+          </nav>
+          <p className="landing-footer-copy">© {new Date().getFullYear()} CirqetAI</p>
+        </div>
+      </footer>
+    </div>
+  )
+}

@@ -1,0 +1,118 @@
+/* ==========================================================================
+   /app/explore — ExplorePage (Brand + Theme sections)
+   ========================================================================== */
+
+.explore-section {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 28px;
+  font-family: var(--font-display);
+}
+
+.explore-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.explore-section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  margin: 0 0 4px;
+}
+
+.explore-section-sub {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  max-width: 56ch;
+}
+
+/* ----- Brand tag cloud --------------------------------------------------- */
+.brand-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.brand-tag {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.brand-tag:hover {
+  background: var(--tint-blue);
+  border-color: rgba(79, 142, 247, 0.4);
+  color: var(--color-blue);
+}
+
+/* ----- Theme grid -------------------------------------------------------- */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+@media (max-width: 900px) { .theme-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .theme-grid { grid-template-columns: 1fr; } }
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-display);
+  color: var(--color-text);
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.theme-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(79, 142, 247, 0.35);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+
+.theme-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--tint-blue);
+  color: var(--color-blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.theme-icon svg { width: 20px; height: 20px; }
+
+.theme-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.005em;
+  margin: 0;
+}
+
+.theme-desc {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
