@@ -10,4 +10,5 @@ DIGIKEY_CLIENT_SECRET = os.environ["DIGIKEY_CLIENT_SECRET"]
 MOUSER_API_KEY = os.environ.get("MOUSER_API_KEY") or os.environ["MOUSER_SEARCH_API_KEY"]
 ELEMENT14_API_KEY = os.environ["ELEMENT14_API_KEY"]
 ELEMENT14_STORE_ID = os.environ.get("ELEMENT14_STORE_ID", "uk.farnell.com")
+POLOLU_API_KEY = os.environ["POLOLU_API_KEY"]
 OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]

@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 _FIND_PARTS_PER_SUPPLIER = 5
 _FIND_PARTS_MAX_CANDIDATES = 8
-_DB_SUPPLIERS = ["digikey", "mouser", "element14", "adafruit", "sparkfun", "seeed"]
+_DB_SUPPLIERS = ["digikey", "mouser", "element14", "adafruit", "sparkfun", "seeed", "pololu"]
 
 # Tape-and-reel and similar bulk-only listings often have a min order in the
 # thousands. Anything above this is treated as bulk-only when the user opts out

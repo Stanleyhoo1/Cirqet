@@ -3,7 +3,7 @@ import asyncio
 import logging
 
 from ingestion import db
-from ingestion.sources import adafruit, digikey, element14, mouser, seeed, sparkfun
+from ingestion.sources import adafruit, digikey, element14, mouser, pololu, seeed, sparkfun
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -159,6 +159,38 @@ async def ingest_element14_keyword(pool, keyword: str, target: int = 300) -> Non
     )
 
 
+async def ingest_pololu_catalog(pool, target: int | None = None) -> None:
+    """Pololu catalog via JSON:API v2. target acts as a cap;
+    target=None (or 0) means ingest everything."""
+    log.info("pololu: fetching catalog")
+    products, included_index = await pololu.fetch_all_products()
+    log.info(
+        "pololu: %d products fetched, %d related entities",
+        len(products), len(included_index),
+    )
+
+    total = 0
+    skipped_not_for_sale = 0
+    cap = target if target and target > 0 else None
+    for raw in products:
+        normalized = pololu.normalize(raw, included_index)
+        if normalized is None:
+            skipped_not_for_sale += 1
+            continue
+        if not normalized.get("mpn") or not normalized.get("manufacturer"):
+            continue
+        await db.save_component(pool, normalized)
+        total += 1
+        if total % _LOG_EVERY == 0:
+            log.info("pololu saved %d", total)
+        if cap and total >= cap:
+            break
+    log.info(
+        "pololu done — %d (skipped %d not-for-sale)",
+        total, skipped_not_for_sale,
+    )
+
+
 async def ingest_seeed_catalog(pool, target: int | None = None) -> None:
     """Seeed Studio catalog via Magento 2 GraphQL. target acts as a cap;
     target=None (or 0) means ingest everything."""
@@ -298,6 +330,7 @@ _SUPPLIER_PLANS = {
     "adafruit": [("catalog", "all")],
     "sparkfun": [("catalog", "all")],
     "seeed": [("catalog", "all")],
+    "pololu": [("catalog", "all")],
 }
 
 
@@ -332,6 +365,8 @@ async def run(
                         await ingest_sparkfun_catalog(pool, target=None)
                     elif supplier == "seeed" and kind == "catalog":
                         await ingest_seeed_catalog(pool, target=None)
+                    elif supplier == "pololu" and kind == "catalog":
+                        await ingest_pololu_catalog(pool, target=None)
                 except Exception:
                     log.exception("supplier=%s %s=%s failed; continuing", supplier, kind, value)
     finally:
