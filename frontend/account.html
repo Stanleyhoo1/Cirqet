@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Cirqet account access" />
+    <link rel="icon" type="image/png" href="/Circut_Logo.png" />
+    <title>Cirqet — Account</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="auth-page">
+    <main class="auth-page-shell">
+      <a class="auth-back" href="/" data-auth-back>Back to Home</a>
+
+      <section class="auth-panel" aria-label="Account access">
+        <header class="auth-header">
+          <h1>Welcome to CirqetAI</h1>
+          <p>Sign in to continue.</p>
+        </header>
+
+        <div class="auth-grid">
+          <form class="auth-form" action="#" method="post">
+            <h2>Sign In</h2>
+
+            <label class="auth-label" for="signin-email">Email</label>
+            <input id="signin-email" class="auth-input" type="email" name="email" autocomplete="email" required />
+
+            <label class="auth-label" for="signin-password">Password</label>
+            <input
+              id="signin-password"
+              class="auth-input"
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              required
+            />
+
+            <button class="auth-submit" type="submit">Sign In</button>
+
+            <div class="auth-divider"><span>Or continue with</span></div>
+            <div class="auth-social-grid">
+              <button type="button" class="auth-social-btn" aria-label="Continue with Google">
+                <img class="auth-social-logo" src="/brands/google.svg" alt="" aria-hidden="true" />
+                <span>Google</span>
+              </button>
+
+              <button type="button" class="auth-social-btn" aria-label="Continue with Apple">
+                <img class="auth-social-logo" src="/brands/apple.svg" alt="" aria-hidden="true" />
+                <span>Apple</span>
+              </button>
+
+              <button type="button" class="auth-social-btn" aria-label="Continue with SSO">
+                <img class="auth-social-logo" src="/brands/sso.svg" alt="" aria-hidden="true" />
+                <span>SSO</span>
+              </button>
+
+              <button type="button" class="auth-social-btn" aria-label="Continue with Microsoft">
+                <img class="auth-social-logo" src="/brands/microsoft.svg" alt="" aria-hidden="true" />
+                <span>Microsoft</span>
+              </button>
+            </div>
+
+            <p class="auth-footnote">
+              Don't have an account?
+              <a href="/signup.html" class="auth-footnote-link">Sign up here.</a>
+            </p>
+          </form>
+        </div>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const backLink = document.querySelector('[data-auth-back]')
+        if (!backLink) return
+
+        const params = new URLSearchParams(window.location.search)
+        const returnPath = params.get('return')
+        if (!returnPath || !returnPath.startsWith('/')) return
+
+        backLink.setAttribute('href', returnPath)
+        if (returnPath.startsWith('/search')) {
+          backLink.textContent = 'Back to Search'
+        }
+      })()
+    </script>
+  </body>
+</html>
