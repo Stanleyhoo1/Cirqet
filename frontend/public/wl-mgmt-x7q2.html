@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cirqet Admin</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-TQS1S20XWG"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-TQS1S20XWG');
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      background: #07070f;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
+    .subtitle { color: #64748b; font-size: 0.875rem; margin-bottom: 32px; }
+
+    /* Login */
+    #login-section {
+      background: #0f0f1a;
+      border: 1px solid #1e1e2e;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 400px;
+    }
+    #login-section label { display: block; font-size: 0.875rem; color: #94a3b8; margin-bottom: 8px; }
+    #key-input {
+      width: 100%;
+      background: #07070f;
+      border: 1px solid #1e1e2e;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      outline: none;
+      margin-bottom: 16px;
+    }
+    #key-input:focus { border-color: #6366f1; }
+    #login-btn {
+      width: 100%;
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #login-btn:hover { background: #818cf8; }
+    #login-error { color: #f87171; font-size: 0.875rem; margin-top: 12px; min-height: 20px; }
+
+    /* Table */
+    #admin-section { width: 100%; max-width: 800px; display: none; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .count { color: #6366f1; font-size: 0.875rem; font-weight: 600; }
+    #export-btn {
+      background: transparent;
+      color: #94a3b8;
+      border: 1px solid #1e1e2e;
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    #export-btn:hover { border-color: #6366f1; color: #e2e8f0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #0f0f1a;
+      border: 1px solid #1e1e2e;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    thead { background: #13131f; }
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+    }
+    td {
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      border-top: 1px solid #1e1e2e;
+    }
+    tr:hover td { background: #13131f; }
+    .email-cell { font-family: monospace; }
+    .date-cell { color: #94a3b8; font-size: 0.85rem; }
+    #loading { color: #64748b; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <h1>Cirqet Waitlist</h1>
+  <p class="subtitle">Admin access only</p>
+
+  <div id="login-section">
+    <label for="key-input">Admin API Key</label>
+    <input id="key-input" type="password" placeholder="Enter your admin key" />
+    <button id="login-btn">View Signups</button>
+    <p id="login-error"></p>
+  </div>
+
+  <div id="admin-section">
+    <div class="header-row">
+      <span id="count-label" class="count"></span>
+      <button id="export-btn">Export CSV</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Email</th>
+          <th>Signed Up</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+
+  <p id="loading"></p>
+
+  <script>
+    const loginSection = document.getElementById('login-section')
+    const adminSection = document.getElementById('admin-section')
+    const keyInput = document.getElementById('key-input')
+    const loginBtn = document.getElementById('login-btn')
+    const loginError = document.getElementById('login-error')
+    const tableBody = document.getElementById('table-body')
+    const countLabel = document.getElementById('count-label')
+    const exportBtn = document.getElementById('export-btn')
+    const loading = document.getElementById('loading')
+
+    let entries = []
+
+    async function fetchEntries(key) {
+      loading.textContent = 'Loading...'
+      loginError.textContent = ''
+      try {
+        const res = await fetch('/api/admin/waitlist', {
+          headers: { 'x-admin-key': key }
+        })
+        if (res.status === 403) {
+          loginError.textContent = 'Invalid API key.'
+          loading.textContent = ''
+          return
+        }
+        if (!res.ok) {
+          loginError.textContent = 'Server error. Try again.'
+          loading.textContent = ''
+          return
+        }
+        entries = await res.json()
+        renderTable()
+        loginSection.style.display = 'none'
+        adminSection.style.display = 'block'
+        loading.textContent = ''
+      } catch {
+        loginError.textContent = 'Could not connect to the server.'
+        loading.textContent = ''
+      }
+    }
+
+    function renderTable() {
+      countLabel.textContent = `${entries.length} signup${entries.length !== 1 ? 's' : ''}`
+      tableBody.innerHTML = entries.map((e, i) => `
+        <tr>
+          <td class="date-cell">${i + 1}</td>
+          <td class="email-cell">${escapeHtml(e.email)}</td>
+          <td class="date-cell">${formatDate(e.signed_up)}</td>
+        </tr>
+      `).join('')
+    }
+
+    function formatDate(iso) {
+      return new Date(iso).toLocaleString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      })
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    }
+
+    exportBtn.addEventListener('click', () => {
+      const csv = ['Email,Signed Up', ...entries.map(e => `${e.email},${e.signed_up}`)].join('\n')
+      const blob = new Blob([csv], { type: 'text/csv' })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `waitlist-${new Date().toISOString().slice(0,10)}.csv`
+      a.click()
+    })
+
+    loginBtn.addEventListener('click', () => fetchEntries(keyInput.value.trim()))
+    keyInput.addEventListener('keydown', e => { if (e.key === 'Enter') loginBtn.click() })
+  </script>
+</body>
+</html>

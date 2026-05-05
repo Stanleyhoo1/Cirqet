@@ -1,0 +1,92 @@
+[
+   {
+      "manufacturer_part_number":"RC0402FR-0710KL",
+      "digikey_part_number":"",
+      "description":"RES 10K OHM 1% 1/16W 0402",
+      "unit_price":0.07,
+      "in_stock_quantity":10814553,
+      "product_url":"https://www.digikey.com/en/products/detail/yageo/RC0402FR-0710KL/726523",
+      "datasheet_url":"https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L"
+   },
+   {
+      "manufacturer_part_number":"RMCF0402FT10K0",
+      "digikey_part_number":"",
+      "description":"RES 10K OHM 1% 1/16W 0402",
+      "unit_price":0.07,
+      "in_stock_quantity":9654261,
+      "product_url":"https://www.digikey.com/en/products/detail/stackpole-electronics-inc/RMCF0402FT10K0/1761433",
+      "datasheet_url":"https://www.seielect.com/catalog/SEI-RMCF_RMCP.pdf"
+   },
+   {
+      "manufacturer_part_number":"RC0603FR-0710KL",
+      "digikey_part_number":"",
+      "description":"RES 10K OHM 1% 1/10W 0603",
+      "unit_price":0.07,
+      "in_stock_quantity":7730670,
+      "product_url":"https://www.digikey.com/en/products/detail/yageo/RC0603FR-0710KL/726880",
+      "datasheet_url":"https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L"
+   },
+   {
+      "manufacturer_part_number":"RC0201FR-0710KL",
+      "digikey_part_number":"",
+      "description":"RES 10K OHM 1% 1/20W 0201",
+      "unit_price":0.07,
+      "in_stock_quantity":7611266,
+      "product_url":"https://www.digikey.com/en/products/detail/yageo/RC0201FR-0710KL/1948870",
+      "datasheet_url":"https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L"
+   },
+   {
+      "manufacturer_part_number":"RC0402JR-0710KL",
+      "digikey_part_number":"",
+      "description":"RES 10K OHM 5% 1/16W 0402",
+      "unit_price":0.07,
+      "in_stock_quantity":6401475,
+      "product_url":"https://www.digikey.com/en/products/detail/yageo/RC0402JR-0710KL/726418",
+      "datasheet_url":"https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L"
+   },
+   {
+      "manufacturer_part_number":"RC1005F103CS",
+      "digikey_part_number":"",
+      "description":"RES SMD 10K OHM 1% 1/16W 0402",
+      "unit_price":0.07,
+      "in_stock_quantity":5282065,
+      "product_url":"https://www.digikey.com/en/products/detail/samsung-electro-mechanics/RC1005F103CS/3903439",
+      "datasheet_url":"//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/39/RC_Series_ds.pdf"
+   },
+   {
+      "manufacturer_part_number":"CR0402-FX-1002GLF",
+      "digikey_part_number":"",
+      "description":"RES SMD 10K OHM 1% 1/16W 0402",
+      "unit_price":0.07,
+      "in_stock_quantity":5085214,
+      "product_url":"https://www.digikey.com/en/products/detail/bourns-inc/CR0402-FX-1002GLF/3593192",
+      "datasheet_url":"https://bourns.com/docs/product-datasheets/cr.pdf?sfvrsn=574d41f6_14"
+   },
+   {
+      "manufacturer_part_number":"RK73H1ETTP1002F",
+      "digikey_part_number":"",
+      "description":"RES 10K OHM 1% 1/10W 0402",
+      "unit_price":0.07,
+      "in_stock_quantity":4871192,
+      "product_url":"https://www.digikey.com/en/products/detail/koa-speer-electronics-inc/RK73H1ETTP1002F/9844154",
+      "datasheet_url":"https://www.koaspeer.com/pdfs/RK73H.pdf"
+   },
+   {
+      "manufacturer_part_number":"RMCF0603FT10K0",
+      "digikey_part_number":"",
+      "description":"RES 10K OHM 1% 1/10W 0603",
+      "unit_price":0.07,
+      "in_stock_quantity":4093815,
+      "product_url":"https://www.digikey.com/en/products/detail/stackpole-electronics-inc/RMCF0603FT10K0/1761235",
+      "datasheet_url":"https://www.seielect.com/catalog/SEI-RMCF_RMCP.pdf"
+   },
+   {
+      "manufacturer_part_number":"CRCW060310K0FKEA",
+      "digikey_part_number":"",
+      "description":"RES SMD 10K OHM 1% 1/8W 0603",
+      "unit_price":0.07,
+      "in_stock_quantity":3600022,
+      "product_url":"https://www.digikey.com/en/products/detail/vishay-dale/CRCW060310K0FKEA/1174782",
+      "datasheet_url":"https://www.vishay.com/docs/20035/dcrcwe3.pdf"
+   }
+]

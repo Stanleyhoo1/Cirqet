@@ -1,0 +1,286 @@
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+
+class WaitlistCreate(BaseModel):
+    email: EmailStr
+
+
+class WaitlistResponse(BaseModel):
+    message: str
+
+
+class ProductSearchRequest(BaseModel):
+    keywords: str = Field(min_length=2, max_length=120)
+    limit: int = Field(default=10, ge=1, le=25)
+
+
+class DatabaseSearchRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=2000)
+    limit: int = Field(default=10, ge=1, le=50)
+    category: str | None = Field(default=None, max_length=120)
+    max_price: float | None = Field(default=None, ge=0)
+    min_stock: int | None = Field(default=None, ge=0)
+
+
+class DatabaseSearchListing(BaseModel):
+    supplier: str
+    supplier_pn: str | None
+    unit_price: float | None
+    stock_qty: int | None
+    min_order_qty: int | None
+    lead_time_days: int | None
+    image_url: str | None
+    product_url: str | None
+
+
+class DatabaseSearchItem(BaseModel):
+    id: str
+    mpn: str | None
+    manufacturer: str | None
+    description: str | None
+    category: str | None
+    datasheet_url: str | None
+    image_url: str | None
+    distance: float | None
+    listings: list[DatabaseSearchListing]
+
+
+class DatabaseSearchResponse(BaseModel):
+    results: list[DatabaseSearchItem]
+    count: int
+
+
+class DatabaseRecommendRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=2000)
+    max_price: float | None = Field(default=None, ge=0)
+    min_stock: int | None = Field(default=None, ge=0)
+    results: list[DatabaseSearchItem]
+
+
+class DatabaseRecommendation(BaseModel):
+    component_id: str
+    rank: int
+    reason: str
+
+
+class DatabaseRecommendResponse(BaseModel):
+    summary: str | None = None
+    recommendations: list[DatabaseRecommendation]
+
+
+class ProductSearchItem(BaseModel):
+    manufacturer_part_number: str
+    manufacturer: str
+    digikey_part_number: str
+    description: str
+    unit_price: float | None
+    in_stock_quantity: int | None
+    product_url: str | None
+    datasheet_url: str | None
+    image_url: str | None
+
+
+class ProductSearchResponse(BaseModel):
+    results: list[ProductSearchItem]
+    count: int
+
+
+class AdafruitSearchItem(BaseModel):
+    product_id: int | None
+    product_name: str
+    manufacturer_part_number: str | None
+    price: float | None
+    in_stock_quantity: int | None
+    datasheet_url: str | None
+    product_url: str | None
+    product_image: str | None
+    discontinue_status: str | None
+
+
+class AdafruitSearchResponse(BaseModel):
+    results: list[AdafruitSearchItem]
+    count: int
+
+
+class RSComponentsSearchItem(BaseModel):
+    product_name: str
+    manufacturer_part_number: str
+    manufacturer_name: str
+    seller_name: str
+    rs_part_number: str | None
+    in_stock_quantity: int | None
+    unit_price: float | None
+    price_currency: str | None
+    product_url: str | None
+
+
+class RSComponentsSearchResponse(BaseModel):
+    results: list[RSComponentsSearchItem]
+    count: int
+
+
+class Element14SearchItem(BaseModel):
+    product_name: str
+    manufacturer_part_number: str
+    manufacturer_name: str
+    farnell_part_number: str | None
+    in_stock_quantity: int | None
+    unit_price: float | None
+    product_url: str | None
+    datasheet_url: str | None
+    image_url: str | None
+    product_status: str | None
+
+
+class Element14SearchResponse(BaseModel):
+    results: list[Element14SearchItem]
+    count: int
+
+
+class MouserSearchItem(BaseModel):
+    manufacturer_part_number: str
+    mouser_part_number: str
+    manufacturer: str
+    description: str
+    in_stock_quantity: int | None
+    unit_price: float | None
+    price_currency: str | None
+    image_url: str | None
+    datasheet_url: str | None
+    product_url: str | None
+
+
+class MouserSearchResponse(BaseModel):
+    results: list[MouserSearchItem]
+    count: int
+
+
+class AggregatedSearchItem(BaseModel):
+    provider: str
+    title: str
+    manufacturer: str | None
+    manufacturer_part_number: str | None
+    supplier_part_number: str | None
+    unit_price: float | None
+    price_currency: str | None
+    in_stock_quantity: int | None
+    datasheet_url: str | None
+    datasheet_summary: str | None = None
+    datasheet_key_specs: dict[str, str] = Field(default_factory=dict)
+    datasheet_absolute_maximum_ratings: dict[str, str] = Field(default_factory=dict)
+    datasheet_electrical_characteristics: dict[str, str] = Field(default_factory=dict)
+    datasheet_parse_error: str | None = None
+    product_url: str | None
+    image_url: str | None = None
+
+
+class AggregatedSearchResponse(BaseModel):
+    results: list[AggregatedSearchItem]
+    count: int
+    cache_hit: bool = False
+    errors: list[str] = Field(default_factory=list)
+
+
+class PartOption(BaseModel):
+    provider: str
+    title: str
+    manufacturer: str | None = None
+    manufacturer_part_number: str | None = None
+    supplier_part_number: str | None = None
+    unit_price: float | None = None
+    min_order_qty: int | None = None
+    price_currency: str | None = None
+    in_stock_quantity: int | None = None
+    datasheet_url: str | None = None
+    product_url: str | None = None
+    image_url: str | None = None
+
+
+class ComponentBuild(BaseModel):
+    component_type: str
+    specs: dict = {}
+    required: bool = True
+    selected: PartOption | None = None
+    alternatives: list[PartOption] = []
+    selection_reason: str | None = None
+
+
+class DatasheetParseUrlRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+
+
+class DatasheetParseResponse(BaseModel):
+    part_number: str | None
+    manufacturer: str | None
+    summary: str
+    key_specs: dict[str, str]
+    absolute_maximum_ratings: dict[str, str]
+    electrical_characteristics: dict[str, str]
+    text_length: int
+    cache_hit: bool
+    source: str
+
+
+class PartEmbeddingUpsertRequest(BaseModel):
+    part_key: str = Field(min_length=1, max_length=255)
+    source: str = Field(min_length=1, max_length=64)
+    content: str = Field(min_length=1, max_length=4000)
+    embedding: list[float] = Field(min_length=1536, max_length=1536)
+
+
+class PartEmbeddingUpsertResponse(BaseModel):
+    part_key: str
+    source: str
+    message: str
+
+
+class PartEmbeddingSearchRequest(BaseModel):
+    embedding: list[float] = Field(min_length=1536, max_length=1536)
+    limit: int = Field(default=5, ge=1, le=50)
+
+
+class PartEmbeddingSearchResult(BaseModel):
+    part_key: str
+    source: str
+    content: str
+    distance: float
+
+
+class PartEmbeddingSearchResponse(BaseModel):
+    results: list[PartEmbeddingSearchResult]
+    count: int
+
+
+class BuildComponentsRequest(BaseModel):
+    description: str = Field(min_length=20, max_length=2000)
+    project_type: str | None = None
+    platform: str | None = None
+    voltage: str | None = None
+    budget: str | None = None
+    form_factor: str | None = None
+    special_requirements: list[str] = []
+
+    @field_validator("description")
+    @classmethod
+    def strip_description(cls, v: str) -> str:
+        return v.strip()
+
+
+class ComponentItem(BaseModel):
+    type: str
+    specs: dict = {}
+    required: bool = True
+    inferred: bool = False
+
+
+class BuildComponentsResponse(BaseModel):
+    components: list[ComponentItem]
+
+
+class FindPartsRequest(BaseModel):
+    components: list[ComponentItem]
+
+
+class FindPartsResponse(BaseModel):
+    build: list[ComponentBuild]
+    errors: list[str] = Field(default_factory=list)

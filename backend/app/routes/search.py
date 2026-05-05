@@ -1,0 +1,401 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import logging
+from typing import Callable
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.schemas import (
+    AdafruitSearchResponse,
+    AggregatedSearchItem,
+    AggregatedSearchResponse,
+    DatabaseRecommendation,
+    DatabaseRecommendRequest,
+    DatabaseRecommendResponse,
+    DatabaseSearchItem,
+    DatabaseSearchListing,
+    DatabaseSearchRequest,
+    DatabaseSearchResponse,
+    Element14SearchResponse,
+    MouserSearchResponse,
+    ProductSearchRequest,
+    ProductSearchResponse,
+    RSComponentsSearchResponse,
+)
+from app.services.cache import cached_supplier_search
+from app.services.claude import call_claude_recommend_parts
+from ingestion.db import semantic_search_components
+from ingestion.embed import generate_embedding
+from ingestion.search import search_components
+from app.services.datasheet import enrich_with_datasheet_details
+from app.services.vectors import upsert_aggregated_embeddings, vector_cache_search
+from app.services.suppliers import (
+    adafruit_client,
+    digikey_client,
+    element14_client,
+    mouser_client,
+    rs_components_client,
+    item_value,
+    AdafruitApiError,
+    DigiKeyApiError,
+    DigiKeyAuthError,
+    DigiKeyConfigError,
+    Element14ApiError,
+    Element14ConfigError,
+    MouserApiError,
+    MouserConfigError,
+    RSComponentsApiError,
+    RSComponentsAuthError,
+    RSComponentsConfigError,
+)
+from app.config import (
+    SUPPLIER_SEARCH_MAX_WORKERS,
+    VECTOR_CACHE_SEARCH_ALL_SIMILARITY_THRESHOLD,
+    VECTOR_CACHE_SEARCH_ALL_TTL_SECONDS,
+)
+
+router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+@router.post("/search/products", response_model=ProductSearchResponse, tags=["search"])
+async def search_products(request: Request, payload: ProductSearchRequest):
+    keywords = payload.keywords.strip()
+    rows = await search_components(
+        request.app.state.pool,
+        keywords,
+        {"limit": payload.limit},
+    )
+    items = [
+        ProductSearchItem(
+            manufacturer_part_number=r.get("mpn") or "",
+            manufacturer=r.get("manufacturer") or "",
+            digikey_part_number=r.get("supplier_pn") or "",
+            description=r.get("description") or "",
+            unit_price=r.get("unit_price"),
+            in_stock_quantity=r.get("stock_qty"),
+            product_url=None,
+            datasheet_url=None,
+            image_url=None,
+        )
+        for r in rows
+    ]
+    return ProductSearchResponse(results=items, count=len(items))
+
+
+@router.post("/search/database", response_model=DatabaseSearchResponse, tags=["search"])
+async def search_database(request: Request, payload: DatabaseSearchRequest):
+    try:
+        embedding = await generate_embedding(payload.query.strip())
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Embedding generation failed: {exc}",
+        )
+
+    # Always require at least one in-stock listing. A user-supplied min_stock
+    # tightens this further (e.g. min_stock=100); never loosens it below 1.
+    effective_min_stock = max(payload.min_stock or 1, 1)
+
+    rows = await semantic_search_components(
+        request.app.state.pool,
+        embedding,
+        limit=payload.limit,
+        category=payload.category,
+        max_price=payload.max_price,
+        min_stock=effective_min_stock,
+    )
+
+    items = [
+        DatabaseSearchItem(
+            id=r["id"],
+            mpn=r.get("mpn"),
+            manufacturer=r.get("manufacturer"),
+            description=r.get("description"),
+            category=r.get("category"),
+            datasheet_url=r.get("datasheet_url"),
+            image_url=r.get("image_url"),
+            distance=float(r["distance"]) if r.get("distance") is not None else None,
+            listings=[
+                DatabaseSearchListing(
+                    supplier=l["supplier"],
+                    supplier_pn=l.get("supplier_pn"),
+                    unit_price=float(l["unit_price"]) if l.get("unit_price") is not None else None,
+                    stock_qty=l.get("stock_qty"),
+                    min_order_qty=l.get("min_order_qty"),
+                    lead_time_days=l.get("lead_time_days"),
+                    image_url=l.get("image_url"),
+                    product_url=l.get("product_url"),
+                )
+                for l in r.get("listings") or []
+            ],
+        )
+        for r in rows
+    ]
+    return DatabaseSearchResponse(results=items, count=len(items))
+
+
+@router.post("/search/database/recommend", response_model=DatabaseRecommendResponse, tags=["search"])
+def recommend_database_results(payload: DatabaseRecommendRequest):
+    if not payload.results:
+        return DatabaseRecommendResponse(summary=None, recommendations=[])
+
+    constraints: dict = {}
+    if payload.max_price is not None:
+        constraints["max_unit_price_usd"] = payload.max_price
+    if payload.min_stock is not None:
+        constraints["min_stock"] = payload.min_stock
+
+    candidates = [r.model_dump() for r in payload.results]
+    valid_ids = {r.id for r in payload.results}
+
+    try:
+        result = call_claude_recommend_parts(payload.query, constraints, candidates)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Recommendation failed: {exc}",
+        )
+
+    raw_recs = result.get("recommendations") or []
+    recs: list[DatabaseRecommendation] = []
+    for r in raw_recs:
+        cid = r.get("component_id")
+        if cid not in valid_ids:
+            continue
+        recs.append(DatabaseRecommendation(
+            component_id=str(cid),
+            rank=int(r.get("rank") or len(recs) + 1),
+            reason=str(r.get("reason") or "").strip(),
+        ))
+
+    return DatabaseRecommendResponse(
+        summary=(result.get("summary") or None),
+        recommendations=recs,
+    )
+
+
+@router.post("/search/adafruit", response_model=AdafruitSearchResponse, tags=["search"])
+def search_adafruit_products(payload: ProductSearchRequest):
+    keywords = payload.keywords.strip()
+    try:
+        results = cached_supplier_search("adafruit", keywords, payload.limit, adafruit_client.search_products)
+    except AdafruitApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    limited = results[: payload.limit]
+    return AdafruitSearchResponse(results=limited, count=len(limited))
+
+
+@router.post("/search/rs-components", response_model=RSComponentsSearchResponse, tags=["search"])
+def search_rs_components_products(payload: ProductSearchRequest):
+    keywords = payload.keywords.strip()
+    try:
+        results = cached_supplier_search(
+            "rs-components", keywords, payload.limit, rs_components_client.search_products
+        )
+    except RSComponentsConfigError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except (RSComponentsAuthError, RSComponentsApiError) as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    limited = results[: payload.limit]
+    return RSComponentsSearchResponse(results=limited, count=len(limited))
+
+
+@router.post("/search/element14", response_model=Element14SearchResponse, tags=["search"])
+def search_element14_products(payload: ProductSearchRequest):
+    keywords = payload.keywords.strip()
+    try:
+        results = cached_supplier_search(
+            "element14", keywords, payload.limit, element14_client.search_products
+        )
+    except Element14ConfigError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except Element14ApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    limited = results[: payload.limit]
+    return Element14SearchResponse(results=limited, count=len(limited))
+
+
+@router.post("/search/element14/raw", tags=["search"])
+def search_element14_raw(payload: ProductSearchRequest):
+    try:
+        return element14_client.fetch_raw(payload.keywords.strip(), payload.limit)
+    except Element14ConfigError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except Element14ApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+
+@router.post("/search/mouser", response_model=MouserSearchResponse, tags=["search"])
+def search_mouser_products(payload: ProductSearchRequest):
+    keywords = payload.keywords.strip()
+    try:
+        results = cached_supplier_search("mouser", keywords, payload.limit, mouser_client.search_products)
+    except MouserConfigError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc))
+    except MouserApiError as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    limited = results[: payload.limit]
+    return MouserSearchResponse(results=limited, count=len(limited))
+
+
+@router.post("/search/all", response_model=AggregatedSearchResponse, tags=["search"])
+def search_all_suppliers(payload: ProductSearchRequest, db: Session = Depends(get_db)):
+    keywords = payload.keywords.strip()
+    limit = payload.limit
+
+    cached_results = vector_cache_search(
+        keywords=keywords,
+        db=db,
+        limit=limit,
+        ttl_seconds=VECTOR_CACHE_SEARCH_ALL_TTL_SECONDS,
+        similarity_threshold=VECTOR_CACHE_SEARCH_ALL_SIMILARITY_THRESHOLD,
+    )
+    if cached_results:
+        logger.info(
+            "vector_cache_hit route=/search/all keywords=%r count=%d limit=%d",
+            keywords,
+            len(cached_results),
+            limit,
+        )
+        return AggregatedSearchResponse(
+            results=cached_results,
+            count=len(cached_results),
+            cache_hit=True,
+            errors=[],
+        )
+
+    aggregated_results: list[AggregatedSearchItem] = []
+    errors: list[str] = []
+
+    def fetch_digikey() -> list[AggregatedSearchItem]:
+        rows = cached_supplier_search("digikey", keywords, limit, digikey_client.search_products)
+        return [
+            AggregatedSearchItem(
+                provider="digikey",
+                title=str(item_value(item, "description", "")),
+                manufacturer=item_value(item, "manufacturer"),
+                manufacturer_part_number=item_value(item, "manufacturer_part_number"),
+                supplier_part_number=item_value(item, "digikey_part_number"),
+                unit_price=item_value(item, "unit_price"),
+                price_currency="USD",
+                in_stock_quantity=item_value(item, "in_stock_quantity"),
+                datasheet_url=item_value(item, "datasheet_url"),
+                product_url=item_value(item, "product_url"),
+                image_url=item_value(item, "image_url"),
+            )
+            for item in rows[:limit]
+        ]
+
+    def fetch_adafruit() -> list[AggregatedSearchItem]:
+        rows = cached_supplier_search("adafruit", keywords, limit, adafruit_client.search_products)
+        results: list[AggregatedSearchItem] = []
+        for item in rows[:limit]:
+            product_id = item_value(item, "product_id")
+            results.append(
+                AggregatedSearchItem(
+                    provider="adafruit",
+                    title=str(item_value(item, "product_name", "")),
+                    manufacturer=None,
+                    manufacturer_part_number=item_value(item, "manufacturer_part_number"),
+                    supplier_part_number=str(product_id) if product_id is not None else None,
+                    unit_price=item_value(item, "price"),
+                    price_currency="USD",
+                    in_stock_quantity=item_value(item, "in_stock_quantity"),
+                    datasheet_url=item_value(item, "datasheet_url"),
+                    product_url=item_value(item, "product_url"),
+                    image_url=item_value(item, "product_image"),
+                )
+            )
+        return results
+
+    def fetch_element14() -> list[AggregatedSearchItem]:
+        rows = cached_supplier_search("element14", keywords, limit, element14_client.search_products)
+        return [
+            AggregatedSearchItem(
+                provider="element14",
+                title=str(item_value(item, "product_name", "")),
+                manufacturer=item_value(item, "manufacturer_name"),
+                manufacturer_part_number=item_value(item, "manufacturer_part_number"),
+                supplier_part_number=item_value(item, "farnell_part_number"),
+                unit_price=item_value(item, "unit_price"),
+                price_currency=None,
+                in_stock_quantity=item_value(item, "in_stock_quantity"),
+                datasheet_url=item_value(item, "datasheet_url"),
+                product_url=item_value(item, "product_url"),
+                image_url=item_value(item, "image_url"),
+            )
+            for item in rows[:limit]
+        ]
+
+    def fetch_mouser() -> list[AggregatedSearchItem]:
+        rows = cached_supplier_search("mouser", keywords, limit, mouser_client.search_products)
+        return [
+            AggregatedSearchItem(
+                provider="mouser",
+                title=str(item_value(item, "description", "")),
+                manufacturer=item_value(item, "manufacturer"),
+                manufacturer_part_number=item_value(item, "manufacturer_part_number"),
+                supplier_part_number=item_value(item, "mouser_part_number"),
+                unit_price=item_value(item, "unit_price"),
+                price_currency=item_value(item, "price_currency"),
+                in_stock_quantity=item_value(item, "in_stock_quantity"),
+                datasheet_url=item_value(item, "datasheet_url"),
+                product_url=item_value(item, "product_url"),
+                image_url=item_value(item, "image_url"),
+            )
+            for item in rows[:limit]
+        ]
+
+    provider_tasks: dict[str, Callable[[], list[AggregatedSearchItem]]] = {
+        "digikey": fetch_digikey,
+        "adafruit": fetch_adafruit,
+        "element14": fetch_element14,
+        "mouser": fetch_mouser,
+    }
+
+    with ThreadPoolExecutor(max_workers=SUPPLIER_SEARCH_MAX_WORKERS) as executor:
+        futures = {executor.submit(task): provider for provider, task in provider_tasks.items()}
+        for future in as_completed(futures):
+            provider = futures[future]
+            try:
+                aggregated_results.extend(future.result())
+            except (DigiKeyConfigError, DigiKeyAuthError, DigiKeyApiError) as exc:
+                errors.append(f"digikey: {exc}")
+            except AdafruitApiError as exc:
+                errors.append(f"adafruit: {exc}")
+            except (Element14ConfigError, Element14ApiError) as exc:
+                errors.append(f"element14: {exc}")
+            except (MouserConfigError, MouserApiError) as exc:
+                errors.append(f"mouser: {exc}")
+
+    if len(aggregated_results) == 0 and len(errors) > 0:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="; ".join(errors),
+        )
+
+    aggregated_results.sort(
+        key=lambda item: (
+            item.unit_price is None,
+            item.unit_price if item.unit_price is not None else float("inf"),
+        )
+    )
+
+    if aggregated_results:
+        enrich_with_datasheet_details(aggregated_results)
+
+    if aggregated_results:
+        upsert_aggregated_embeddings(db, aggregated_results)
+
+    return AggregatedSearchResponse(
+        results=aggregated_results,
+        count=len(aggregated_results),
+        cache_hit=False,
+        errors=errors,
+    )

@@ -32,9 +32,10 @@ Cirqet/
 │   │   └── versions/
 │   │       └── 0001_create_waitlist.py
 │   ├── alembic.ini
-│   ├── requirements.txt
 │   ├── Dockerfile
 │   └── .env.example
+├── ingestion/        # Component ingestion pipeline (shared with backend)
+├── requirements.txt  # Single source of Python deps
 ├── docker-compose.yml
 └── .gitignore
 ```
@@ -57,6 +58,13 @@ cp frontend/.env.example frontend/.env
 ```env
 DATABASE_URL=postgresql://stanleyhoo1:your_password@db:5432/cirqet
 FRONTEND_ORIGIN=http://localhost:3000
+DIGIKEY_CLIENT_ID=your_client_id
+DIGIKEY_CLIENT_SECRET=your_client_secret
+DIGIKEY_TOKEN_URL=https://api.digikey.com/v1/oauth2/token
+DIGIKEY_PRODUCT_SEARCH_URL=https://api.digikey.com/products/v4/search/keyword
+DIGIKEY_SITE=US
+DIGIKEY_LANGUAGE=en
+DIGIKEY_CURRENCY=USD
 ```
 
 > Note: the hostname is `db` (the Compose service name), not `localhost`.
@@ -106,6 +114,13 @@ Edit `backend/.env`:
 ```env
 DATABASE_URL=postgresql://<user>:<password>@localhost:5432/cirqet
 FRONTEND_ORIGIN=http://localhost:3000
+DIGIKEY_CLIENT_ID=your_client_id
+DIGIKEY_CLIENT_SECRET=your_client_secret
+DIGIKEY_TOKEN_URL=https://api.digikey.com/v1/oauth2/token
+DIGIKEY_PRODUCT_SEARCH_URL=https://api.digikey.com/products/v4/search/keyword
+DIGIKEY_SITE=US
+DIGIKEY_LANGUAGE=en
+DIGIKEY_CURRENCY=USD
 ```
 
 `frontend/.env` can stay as-is for local dev (it defaults to `http://localhost:8000`).
@@ -131,20 +146,20 @@ CREATE DATABASE cirqet OWNER USERNAME;
 ### 3. Set up and run the backend
 
 ```bash
-cd backend
-
-# Create and activate a virtual environment
+# From the project root — create and activate a virtual environment
 python -m venv .venv
 source .venv/bin/activate       # Windows: .venv\Scripts\activate
 
-# Install dependencies
+# Install dependencies (single requirements.txt at the project root)
 pip install -r requirements.txt
 
 # Run database migrations
+cd backend
 alembic upgrade head
 
-# Start the API server (with hot reload)
-uvicorn app.main:app --reload
+# Start the API server (with hot reload).
+# PYTHONPATH includes the project root so the `ingestion` package is importable.
+PYTHONPATH=..:. uvicorn app.main:app --reload
 ```
 
 Backend available at `http://localhost:8000`  
@@ -190,12 +205,49 @@ Add an email to the waitlist.
 | `409` | Email already on waitlist |
 | `422` | Invalid email format |
 
+### `POST /search/products`
+Search DigiKey products by keyword.
+
+**Request body:**
+```json
+{
+  "keywords": "buck converter",
+  "limit": 10
+}
+```
+
+**Response body:**
+```json
+{
+  "count": 2,
+  "results": [
+    {
+      "manufacturer_part_number": "LM2596S-5.0/NOPB",
+      "digikey_part_number": "LM2596S-5.0/NOPB-ND",
+      "description": "SIMPLE SWITCHER Buck Regulator",
+      "unit_price": 2.34,
+      "in_stock_quantity": 1200,
+      "product_url": "https://www.digikey.com/en/products/detail/..."
+    }
+  ]
+}
+```
+
+**Responses:**
+
+| Status | Meaning |
+|--------|---------|
+| `200` | Search completed (may contain zero results) |
+| `422` | Invalid request (`keywords` too short or `limit` out of range) |
+| `502` | DigiKey auth/search upstream error |
+
 ---
 
 ## Development Notes
 
 - The Vite dev server proxies `/api/*` to `http://localhost:8000` (see `vite.config.ts`)
 - Emails are normalised to lowercase before storing
+- Product search uses server-to-server DigiKey API credentials from `backend/.env`
 - Alembic migrations live in `backend/alembic/versions/`
 - To generate a new migration after changing models:
   ```bash

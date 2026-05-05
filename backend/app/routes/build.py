@@ -1,0 +1,165 @@
+import asyncio
+import logging
+
+from fastapi import APIRouter, HTTPException, Request, status
+
+from app.schemas import (
+    BuildComponentsRequest,
+    BuildComponentsResponse,
+    ComponentBuild,
+    FindPartsRequest,
+    FindPartsResponse,
+    PartOption,
+)
+from app.services.claude import call_claude, call_claude_keywords, call_claude_optimize_build
+from ingestion import db as ingestion_db
+from ingestion.embed import generate_embedding
+
+router = APIRouter()
+logger = logging.getLogger(__name__)
+
+_FIND_PARTS_PER_SUPPLIER = 5
+_FIND_PARTS_MAX_CANDIDATES = 8
+_DB_SUPPLIERS = ["digikey", "mouser", "element14", "adafruit"]
+
+
+def _row_to_part_option(row: dict) -> PartOption:
+    return PartOption(
+        provider=row["supplier"],
+        title=row.get("description") or "",
+        manufacturer=row.get("manufacturer"),
+        manufacturer_part_number=row.get("mpn"),
+        supplier_part_number=row.get("supplier_pn"),
+        unit_price=float(row["unit_price"]) if row.get("unit_price") is not None else None,
+        min_order_qty=row.get("min_order_qty"),
+        price_currency="USD",
+        in_stock_quantity=row.get("stock_qty"),
+        datasheet_url=row.get("datasheet_url"),
+        product_url=None,
+        image_url=row.get("image_url"),
+    )
+
+
+@router.post("/build-components", response_model=BuildComponentsResponse, tags=["build"])
+def build_components(payload: BuildComponentsRequest):
+    constraints = {
+        k: v
+        for k, v in payload.model_dump().items()
+        if k != "description" and v
+    }
+    try:
+        result = call_claude(payload.description, constraints)
+    except Exception as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+    return BuildComponentsResponse(**result)
+
+
+@router.post("/find-parts", response_model=FindPartsResponse, tags=["build"])
+async def find_parts(request: Request, payload: FindPartsRequest):
+    components = [c.model_dump() for c in payload.components]
+    errors: list[str] = []
+
+    # Step 1: Generate search keywords for every component via Claude
+    try:
+        keywords_result = call_claude_keywords(components)
+        keywords_map: dict[int, str] = {
+            item["component_index"]: item["keywords"]
+            for item in keywords_result
+            if "component_index" in item and item.get("keywords")
+        }
+    except Exception as exc:
+        errors.append(f"Keyword generation failed: {exc}")
+        keywords_map = {}
+
+    # Step 2: For each component, embed the keyword and pull top-N per supplier from the DB
+    pool = request.app.state.pool
+
+    async def candidates_for(idx: int, comp: dict) -> list[PartOption]:
+        kw = keywords_map.get(idx) or comp["type"]
+        if len(kw.strip()) < 2:
+            kw = comp["type"]
+        logger.info(
+            "find_parts_search component=%d type=%r keywords=%r",
+            idx, comp["type"], kw,
+        )
+        try:
+            embedding = await generate_embedding(kw)
+            rows = await ingestion_db.search_parts_per_supplier(
+                pool,
+                embedding,
+                suppliers=_DB_SUPPLIERS,
+                per_supplier_limit=_FIND_PARTS_PER_SUPPLIER,
+            )
+        except Exception as exc:
+            errors.append(f"DB search failed for component {comp.get('type')!r}: {exc}")
+            return []
+        return [_row_to_part_option(r) for r in rows]
+
+    candidate_lists = await asyncio.gather(*(candidates_for(i, c) for i, c in enumerate(components)))
+    comp_results: dict[int, list[PartOption]] = {i: list(parts) for i, parts in enumerate(candidate_lists)}
+
+    # Sort each slot: in-stock first, then by price
+    for i in range(len(components)):
+        comp_results[i].sort(key=lambda r: (
+            (r.in_stock_quantity or 0) == 0,
+            r.unit_price is None,
+            r.unit_price if r.unit_price is not None else float("inf"),
+        ))
+        comp_results[i] = comp_results[i][:_FIND_PARTS_MAX_CANDIDATES]
+
+    # Step 3: Claude picks optimal selection + alternatives
+    candidates_as_dicts = [
+        [p.model_dump() for p in comp_results[i]]
+        for i in range(len(components))
+    ]
+    try:
+        selections = call_claude_optimize_build(components, candidates_as_dicts)
+        selection_map: dict[int, dict] = {
+            s["component_index"]: s for s in selections if "component_index" in s
+        }
+    except Exception as exc:
+        errors.append(f"Build optimization failed: {exc}")
+        selection_map = {}
+
+    # Step 4: Assemble build
+    build: list[ComponentBuild] = []
+    for i, comp in enumerate(components):
+        candidates = comp_results[i]
+        sel_info = selection_map.get(i)
+
+        if sel_info:
+            sel_idx = sel_info.get("selected_idx", 0)
+            alt_idxs = sel_info.get("alternative_idxs") or []
+            reason = sel_info.get("reason")
+            if sel_idx == -1 or not candidates:
+                selected = None
+                alternatives = []
+            elif isinstance(sel_idx, int) and 0 <= sel_idx < len(candidates):
+                selected = candidates[sel_idx]
+                alternatives = [
+                    candidates[j]
+                    for j in alt_idxs
+                    if isinstance(j, int) and 0 <= j < len(candidates) and j != sel_idx
+                ][:4]
+            else:
+                selected = candidates[0]
+                alternatives = candidates[1:5]
+        elif candidates:
+            selected = candidates[0]
+            alternatives = candidates[1:5]
+            reason = None
+        else:
+            selected = None
+            alternatives = []
+            reason = None
+
+        build.append(ComponentBuild(
+            component_type=comp["type"],
+            specs=comp.get("specs") or {},
+            required=comp.get("required", True),
+            selected=selected,
+            alternatives=alternatives,
+            selection_reason=reason,
+        ))
+
+    return FindPartsResponse(build=build, errors=errors)
