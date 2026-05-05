@@ -58,10 +58,24 @@ def get_table_rows(
     result_rows = db.execute(select(table).limit(page_size).offset(offset)).mappings().all()
     column_names = [column.name for column in table.columns]
 
+    safe_rows = []
+    for row in result_rows:
+        row_dict = dict(row)
+        for key, value in row_dict.items():
+            # Handle pgvector/numpy arrays
+            if hasattr(value, "tolist"):
+                value = value.tolist()
+            # Truncate large lists/vectors so we don't return 1536 floats per row
+            if isinstance(value, list) and len(value) > 10:
+                row_dict[key] = f"[{len(value)} items...]"
+            else:
+                row_dict[key] = value
+        safe_rows.append(row_dict)
+
     return {
         "table": table_name,
         "columns": column_names,
-        "rows": [dict(row) for row in result_rows],
+        "rows": safe_rows,
         "page": page,
         "page_size": page_size,
         "has_next": len(result_rows) == page_size,

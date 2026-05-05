@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import logging
 from typing import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -28,7 +29,7 @@ from ingestion.db import semantic_search_components
 from ingestion.embed import generate_embedding
 from ingestion.search import search_components
 from app.services.datasheet import enrich_with_datasheet_details
-from app.services.vectors import upsert_aggregated_embeddings
+from app.services.vectors import upsert_aggregated_embeddings, vector_cache_search
 from app.services.suppliers import (
     adafruit_client,
     digikey_client,
@@ -48,9 +49,14 @@ from app.services.suppliers import (
     RSComponentsAuthError,
     RSComponentsConfigError,
 )
-from app.config import SUPPLIER_SEARCH_MAX_WORKERS
+from app.config import (
+    SUPPLIER_SEARCH_MAX_WORKERS,
+    VECTOR_CACHE_SEARCH_ALL_SIMILARITY_THRESHOLD,
+    VECTOR_CACHE_SEARCH_ALL_TTL_SECONDS,
+)
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.post("/search/products", response_model=ProductSearchResponse, tags=["search"])
@@ -248,6 +254,27 @@ def search_all_suppliers(payload: ProductSearchRequest, db: Session = Depends(ge
     keywords = payload.keywords.strip()
     limit = payload.limit
 
+    cached_results = vector_cache_search(
+        keywords=keywords,
+        db=db,
+        limit=limit,
+        ttl_seconds=VECTOR_CACHE_SEARCH_ALL_TTL_SECONDS,
+        similarity_threshold=VECTOR_CACHE_SEARCH_ALL_SIMILARITY_THRESHOLD,
+    )
+    if cached_results:
+        logger.info(
+            "vector_cache_hit route=/search/all keywords=%r count=%d limit=%d",
+            keywords,
+            len(cached_results),
+            limit,
+        )
+        return AggregatedSearchResponse(
+            results=cached_results,
+            count=len(cached_results),
+            cache_hit=True,
+            errors=[],
+        )
+
     aggregated_results: list[AggregatedSearchItem] = []
     errors: list[str] = []
 
@@ -374,5 +401,6 @@ def search_all_suppliers(payload: ProductSearchRequest, db: Session = Depends(ge
     return AggregatedSearchResponse(
         results=aggregated_results,
         count=len(aggregated_results),
+        cache_hit=False,
         errors=errors,
     )

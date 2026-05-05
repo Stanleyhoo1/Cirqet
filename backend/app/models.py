@@ -27,6 +27,13 @@ class PartEmbedding(Base):
     source: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     embedding: Mapped[list[float]] = mapped_column(Vector(1536), nullable=False)
+    # Full JSON payload stored so cache hits don't need to re-fetch from APIs
+    raw_payload: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Timestamp of the last live API fetch — used for TTL-based cache expiry
+    cached_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
