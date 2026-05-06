@@ -7,7 +7,13 @@ import ComponentDetailModal, {
 } from '../components/parts/ComponentDetailModal'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
-import { appendSearchHistory } from '../lib/searchHistory'
+import {
+  appendSearchHistory,
+  clearSearchHistory,
+  getSearchHistory,
+  removeSearchHistoryAt,
+  type SearchHistoryEntry,
+} from '../lib/searchHistory'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import './search.css'
 import './explore.css'
@@ -332,11 +338,43 @@ export default function Explore() {
 
   const [selectedPart, setSelectedPart] = useState<PartDetail | null>(null)
 
+  // Recent-search dropdown (Google-style typeahead)
+  const [history, setHistory] = useState<SearchHistoryEntry[]>(() => getSearchHistory())
+  const [historyOpen, setHistoryOpen] = useState(false)
+
   const { addItem, items: cartItems } = useCart()
   const { isSaved, toggle: toggleSaved } = useSaved()
 
   const lastFetchedQ = useRef<string | null>(null)
   const restoredRef = useRef(false)
+  const historyWrapRef = useRef<HTMLDivElement | null>(null)
+
+  // Last 8 unique queries, optionally filtered by what the user is typing.
+  const visibleHistory = useMemo(() => {
+    const trimmed = query.trim().toLowerCase()
+    const seen = new Set<string>()
+    const out: SearchHistoryEntry[] = []
+    for (const entry of history) {
+      const key = entry.query.toLowerCase()
+      if (seen.has(key)) continue
+      if (trimmed && !key.includes(trimmed)) continue
+      seen.add(key)
+      out.push(entry)
+      if (out.length >= 8) break
+    }
+    return out
+  }, [history, query])
+
+  // Close the dropdown when clicking anywhere outside.
+  useEffect(() => {
+    if (!historyOpen) return
+    const handler = (e: MouseEvent) => {
+      if (!historyWrapRef.current) return
+      if (!historyWrapRef.current.contains(e.target as Node)) setHistoryOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [historyOpen])
 
   useEffect(() => {
     if (!hasSearched) return
@@ -391,6 +429,7 @@ export default function Explore() {
       const flat = flattenItems(items)
       resetFiltersForResults(flat)
       appendSearchHistory({ query: q, timestamp: Date.now(), resultCount: flat.length })
+      setHistory(getSearchHistory())
     } catch (e) {
       setRawResults([])
       setError(e instanceof Error ? e.message : 'Could not run search.')
@@ -433,11 +472,33 @@ export default function Explore() {
     e.preventDefault()
     const q = query.trim()
     if (!q) return
+    setHistoryOpen(false)
     setParams({ q }, { replace: true })
     if (q !== lastFetchedQ.current) {
       lastFetchedQ.current = q
       void runSearch(q)
     }
+  }
+
+  const pickHistory = (entry: SearchHistoryEntry) => {
+    setHistoryOpen(false)
+    setQuery(entry.query)
+    setParams({ q: entry.query }, { replace: true })
+    if (entry.query !== lastFetchedQ.current) {
+      lastFetchedQ.current = entry.query
+      void runSearch(entry.query)
+    }
+  }
+
+  const removeHistoryEntry = (timestamp: number) => {
+    removeSearchHistoryAt(timestamp)
+    setHistory((prev) => prev.filter((e) => e.timestamp !== timestamp))
+  }
+
+  const clearAllHistory = () => {
+    clearSearchHistory()
+    setHistory([])
+    setHistoryOpen(false)
   }
 
   const clearSearch = () => {
@@ -517,25 +578,80 @@ export default function Explore() {
   return (
     <DiscoveryLayout>
       <div className="search-page" style={{ padding: 0 }}>
-        <form className="search-bar" onSubmit={handleSubmit} role="search" aria-label="Component search">
-          <span className="search-bar-icon"><SearchSVG /></span>
-          <input
-            className="search-bar-input"
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder='Try: "low-noise rail-to-rail op-amp in SOIC-8"'
-            aria-label="Search query"
-          />
-          {hasSearched ? (
-            <button type="button" className="search-bar-clear" onClick={clearSearch} aria-label="Clear search">
-              Clear
+        <div className="search-bar-wrap" ref={historyWrapRef}>
+          <form className="search-bar" onSubmit={handleSubmit} role="search" aria-label="Component search">
+            <span className="search-bar-icon"><SearchSVG /></span>
+            <input
+              className="search-bar-input"
+              type="text"
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setHistoryOpen(true) }}
+              onFocus={() => setHistoryOpen(true)}
+              onKeyDown={(e) => { if (e.key === 'Escape') setHistoryOpen(false) }}
+              placeholder='Try: "low-noise rail-to-rail op-amp in SOIC-8"'
+              aria-label="Search query"
+              aria-autocomplete="list"
+              aria-expanded={historyOpen && visibleHistory.length > 0}
+            />
+            {hasSearched ? (
+              <button type="button" className="search-bar-clear" onClick={clearSearch} aria-label="Clear search">
+                Clear
+              </button>
+            ) : null}
+            <button type="submit" className="search-bar-submit" disabled={loading || !query.trim()}>
+              {loading ? 'Searching…' : 'Search'}
             </button>
+          </form>
+
+          {historyOpen && visibleHistory.length > 0 ? (
+            <ul className="search-history" role="listbox">
+              {visibleHistory.map((entry) => (
+                <li key={entry.timestamp}>
+                  <button
+                    type="button"
+                    className="search-history-row"
+                    onMouseDown={(e) => e.preventDefault() /* keep input focus */}
+                    onClick={() => pickHistory(entry)}
+                  >
+                    <span className="search-history-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                    </span>
+                    <span className="search-history-query">{entry.query}</span>
+                    <span className="search-history-meta">{entry.resultCount} hit{entry.resultCount === 1 ? '' : 's'}</span>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      className="search-history-remove"
+                      aria-label={`Remove "${entry.query}" from history`}
+                      title="Remove"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={(e) => { e.stopPropagation(); removeHistoryEntry(entry.timestamp) }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          removeHistoryEntry(entry.timestamp)
+                        }
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+                        <path d="M6 6 18 18M18 6 6 18" />
+                      </svg>
+                    </span>
+                  </button>
+                </li>
+              ))}
+              <div className="search-history-foot">
+                <button type="button" className="search-history-clear" onClick={clearAllHistory}>
+                  Clear all
+                </button>
+              </div>
+            </ul>
           ) : null}
-          <button type="submit" className="search-bar-submit" disabled={loading || !query.trim()}>
-            {loading ? 'Searching…' : 'Search'}
-          </button>
-        </form>
+        </div>
 
         {hasSearched ? (
           <div className="search-layout">

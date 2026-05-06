@@ -1,26 +1,14 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { FormEvent, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
-import {
-  getSearchHistory,
-  setSearchHistory,
-} from '../lib/searchHistory'
 import {
   exportUserData,
   useNotifications,
   useTheme,
   type ThemePref,
 } from '../lib/settings'
-import {
-  deleteSession as apiDeleteSession,
-  importLegacyHistory,
-  listSessions,
-  type ChatKind,
-  type ChatSessionSummary,
-} from '../lib/chat'
-import { Badge, EmptyState, Skeleton } from '../components/ui'
+import { Badge, EmptyState } from '../components/ui'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import './profile.css'
 
@@ -39,17 +27,6 @@ function formatDate(ts: number | string): string {
   return new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-function formatRelative(ts: number): string {
-  const diff = Date.now() - ts
-  const min = 60_000
-  const hour = 60 * min
-  const day = 24 * hour
-  if (diff < min) return 'just now'
-  if (diff < hour) return `${Math.floor(diff / min)}m ago`
-  if (diff < day) return `${Math.floor(diff / hour)}h ago`
-  if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`
-  return formatDate(ts)
-}
 
 
 /* -------------------------------------------------------------------------- */
@@ -84,7 +61,6 @@ export default function Profile() {
   const { user, updateProfile } = useAuth()
   const { addItem } = useCart()
   const { saved, remove: removeSaved } = useSaved()
-  const navigate = useNavigate()
 
   /* ---------------------------- Identity ---------------------------- */
   const [editing, setEditing] = useState(false)
@@ -111,76 +87,6 @@ export default function Profile() {
   }
 
   useDocumentMeta('Profile')
-
-  /* ---------------------------- Conversation history -------------------- */
-  const [activeKind, setActiveKind] = useState<ChatKind>('search')
-  const [sessions, setSessions] = useState<ChatSessionSummary[]>([])
-  const [nextCursor, setNextCursor] = useState<string | null>(null)
-  const [sessionsLoading, setSessionsLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [historyError, setHistoryError] = useState<string | null>(null)
-  const [importStatus, setImportStatus] = useState<string | null>(null)
-  const [importing, setImporting] = useState(false)
-  const legacyCount = useMemo(() => getSearchHistory().length, [])
-
-  const fetchSessions = useCallback(async (kind: ChatKind, cursor?: string) => {
-    if (cursor) setLoadingMore(true)
-    else setSessionsLoading(true)
-    setHistoryError(null)
-    try {
-      const res = await listSessions({ kind, cursor, limit: 30 })
-      setSessions((prev) => (cursor ? [...prev, ...res.sessions] : res.sessions))
-      setNextCursor(res.next_cursor)
-    } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : 'Could not load history.')
-    } finally {
-      setSessionsLoading(false)
-      setLoadingMore(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void fetchSessions(activeKind)
-  }, [activeKind, fetchSessions])
-
-  const handleDeleteSession = async (id: number) => {
-    setSessions((prev) => prev.filter((s) => s.id !== id))
-    try {
-      await apiDeleteSession(id)
-    } catch {
-      // refetch on failure to resync
-      void fetchSessions(activeKind)
-    }
-  }
-
-  const openSession = (s: ChatSessionSummary) => {
-    // Phase 2 wires the chat UI on /app/{kind}; this URL will load the session.
-    const route = s.kind === 'build' ? '/app/my-projects' : '/app/explore'
-    navigate(`${route}?session=${s.id}`)
-  }
-
-  const handleImportLegacy = async () => {
-    const entries = getSearchHistory()
-    if (entries.length === 0) {
-      setImportStatus('No legacy searches found in this browser.')
-      return
-    }
-    setImporting(true)
-    setImportStatus(null)
-    try {
-      const res = await importLegacyHistory(
-        entries.map((e) => ({ query: e.query, timestamp: e.timestamp, result_count: e.resultCount, kind: 'search' })),
-      )
-      setImportStatus(`Imported ${res.imported} entr${res.imported === 1 ? 'y' : 'ies'}.`)
-      // Wipe localStorage so the offer doesn't keep nagging.
-      setSearchHistory([])
-      void fetchSessions(activeKind)
-    } catch (err) {
-      setImportStatus(err instanceof Error ? `Import failed: ${err.message}` : 'Import failed.')
-    } finally {
-      setImporting(false)
-    }
-  }
 
   /* ---------------------------- Settings ---------------------------- */
   const [themePref, setThemePref] = useTheme()
@@ -261,146 +167,6 @@ export default function Profile() {
         </div>
       </section>
 
-      {/* ----- Conversation history ----- */}
-      <section className="profile-section" aria-labelledby="hist-title">
-        <div className="profile-section-head">
-          <div>
-            <h2 id="hist-title" className="profile-section-title">Conversation history</h2>
-            <p className="profile-section-sub">
-              Every search and project build, saved with results so you can resume any conversation.
-            </p>
-          </div>
-        </div>
-
-        <div className="profile-history-toolbar">
-          <div className="profile-filter-chips" role="tablist" aria-label="Conversation kind">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeKind === 'search'}
-              className={`profile-filter-chip${activeKind === 'search' ? ' is-active' : ''}`}
-              onClick={() => setActiveKind('search')}
-            >
-              Component Searches
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeKind === 'build'}
-              className={`profile-filter-chip${activeKind === 'build' ? ' is-active' : ''}`}
-              onClick={() => setActiveKind('build')}
-            >
-              Project Builds
-            </button>
-          </div>
-          {legacyCount > 0 ? (
-            <button
-              type="button"
-              className="profile-edit-btn"
-              onClick={handleImportLegacy}
-              disabled={importing}
-              title="Bring in old searches stored in this browser"
-            >
-              {importing ? 'Importing…' : `Import ${legacyCount} old search${legacyCount === 1 ? '' : 'es'}`}
-            </button>
-          ) : null}
-        </div>
-
-        {importStatus ? (
-          <p style={{ color: 'var(--color-muted)', fontSize: '0.85rem', margin: '0 0 12px' }}>
-            {importStatus}
-          </p>
-        ) : null}
-
-        {historyError ? (
-          <div className="auth-error" role="alert" style={{ marginBottom: 12 }}>{historyError}</div>
-        ) : null}
-
-        {sessionsLoading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="profile-history-row" style={{ cursor: 'default', pointerEvents: 'none' }}>
-                <div>
-                  <Skeleton width="55%" height={14} />
-                  <Skeleton width="80%" height={12} style={{ marginTop: 6 }} />
-                </div>
-                <Skeleton width={70} height={12} />
-                <Skeleton width={56} height={12} />
-                <Skeleton width={28} height={28} radius={6} />
-              </div>
-            ))}
-          </div>
-        ) : sessions.length === 0 ? (
-          <EmptyState
-            title={activeKind === 'search' ? 'No component searches yet' : 'No project builds yet'}
-            message={
-              activeKind === 'search'
-                ? 'Conversations from Component Search will show up here.'
-                : 'Conversations from Project Builder will show up here.'
-            }
-          />
-        ) : (
-          <>
-            <ul className="profile-history-list" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-              {sessions.map((s) => (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    className="profile-history-row"
-                    onClick={() => openSession(s)}
-                    aria-label={`Open ${s.title}`}
-                  >
-                    <div>
-                      <div className="profile-history-query">{s.title}</div>
-                      {s.preview ? (
-                        <div className="profile-history-tags" style={{ display: 'block' }}>
-                          <span style={{ color: 'var(--color-muted)', fontSize: '0.82rem' }}>{s.preview}</span>
-                        </div>
-                      ) : null}
-                    </div>
-                    <span className="profile-history-meta">
-                      {s.message_count} {s.message_count === 1 ? 'msg' : 'msgs'}
-                    </span>
-                    <span className="profile-history-meta">{formatRelative(new Date(s.updated_at).getTime())}</span>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      className="profile-history-trash"
-                      aria-label={`Delete conversation: ${s.title}`}
-                      title="Delete conversation"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        void handleDeleteSession(s.id)
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          void handleDeleteSession(s.id)
-                        }
-                      }}
-                    >
-                      <TrashIcon />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {nextCursor ? (
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
-                <button
-                  type="button"
-                  className="profile-edit-btn"
-                  onClick={() => fetchSessions(activeKind, nextCursor)}
-                  disabled={loadingMore}
-                >
-                  {loadingMore ? 'Loading…' : 'Load older'}
-                </button>
-              </div>
-            ) : null}
-          </>
-        )}
-      </section>
 
       {/* ----- Saved Parts ----- */}
       <section className="profile-section" aria-labelledby="saved-title">
