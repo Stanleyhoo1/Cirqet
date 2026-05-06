@@ -27,6 +27,7 @@ from app.services.cache import cached_supplier_search
 from app.services.claude import call_claude_recommend_parts
 from ingestion.db import semantic_search_components
 from ingestion.embed import generate_embedding
+from ingestion.query_expand import expand_query
 from ingestion.search import search_components
 from app.services.datasheet import enrich_with_datasheet_details
 from app.services.vectors import upsert_aggregated_embeddings, vector_cache_search
@@ -86,8 +87,14 @@ async def search_products(request: Request, payload: ProductSearchRequest):
 
 @router.post("/search/database", response_model=DatabaseSearchResponse, tags=["search"])
 async def search_database(request: Request, payload: DatabaseSearchRequest):
+    raw_query = payload.query.strip()
+    # Bridge "10k resistor" / "10000 ohm resistor": embed the expanded text so
+    # the embedding sees both variants. The trigram + strict filter use the
+    # same expansion via semantic_search_components.
+    expanded = expand_query(raw_query)
+    embed_text = expanded.expanded_text or raw_query
     try:
-        embedding = await generate_embedding(payload.query.strip())
+        embedding = await generate_embedding(embed_text)
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -106,7 +113,7 @@ async def search_database(request: Request, payload: DatabaseSearchRequest):
     rows = await semantic_search_components(
         request.app.state.pool,
         embedding,
-        query_text=payload.query.strip(),
+        query_text=raw_query,
         limit=payload.limit,
         category=payload.category,
         max_price=payload.max_price,

@@ -6,12 +6,45 @@ from pathlib import Path
 
 from ingestion.config import DATABASE_URL
 from ingestion.normalize import normalize_manufacturer, normalize_mpn
+from ingestion.query_expand import ExpandedQuery, expand_query
 
 _TOKEN_SPLIT = re.compile(r"[\s\-/_,;()\[\]]+")
+
+# Description fragments that mark a part as an assortment / variety pack.
+# When a query has a specific value, we score these results lower so a single
+# "10kΩ resistor" beats a 100-piece variety kit that happens to mention 10kΩ.
+_KIT_REGEX = r"(\m|^)(kit|kits|assortment|assortments|variety|sortiment|mixed[ -]?values?|\d+\s*values?)(\M|$)"
+_KIT_PENALTY = 0.4
 
 
 def _tokenize_query(query: str) -> list[str]:
     return [t for t in _TOKEN_SPLIT.split(query.strip().lower()) if len(t) >= 2]
+
+
+def _build_strict_token_filters(
+    token_groups: list[list[str]],
+    params: list,
+    columns: tuple[str, ...] = ("c.mpn", "c.description", "c.category"),
+) -> list[str]:
+    """Build a list of SQL filter fragments for strict ILIKE matching.
+
+    Each token_group becomes ONE fragment of the form
+        (col ILIKE $i OR col ILIKE $i OR ... col ILIKE $j OR ...)
+    where any variant within the group, matching any column, satisfies the
+    group. Groups must all match (caller AND-joins the fragments).
+    """
+    fragments: list[str] = []
+    for group in token_groups:
+        if not group:
+            continue
+        ors: list[str] = []
+        for variant in group:
+            params.append(f"%{variant}%")
+            idx = len(params)
+            for col in columns:
+                ors.append(f"{col} ILIKE ${idx}")
+        fragments.append("(" + " OR ".join(ors) + ")")
+    return fragments
 
 log = logging.getLogger(__name__)
 
@@ -267,8 +300,9 @@ async def semantic_search_components(
     UI can highlight which ones match).
     """
     if query_text:
+        expanded = expand_query(query_text)
         component_rows = await _hybrid_candidate_components(
-            pool, query_embedding, query_text,
+            pool, query_embedding, expanded,
             category=category, max_price=max_price, min_stock=min_stock, limit=limit,
         )
     else:
@@ -365,7 +399,7 @@ async def _semantic_only_candidate_components(
 async def _hybrid_candidate_components(
     pool: asyncpg.Pool,
     query_embedding: list[float],
-    query_text: str,
+    expanded: ExpandedQuery,
     *,
     category: str | None,
     max_price: float | None,
@@ -373,14 +407,14 @@ async def _hybrid_candidate_components(
     limit: int,
 ) -> list[dict]:
     rows = await _run_hybrid_candidates(
-        pool, query_embedding, query_text,
+        pool, query_embedding, expanded,
         category=category, max_price=max_price, min_stock=min_stock,
         limit=limit, strict=True,
     )
     if len(rows) >= limit:
         return rows
     fallback = await _run_hybrid_candidates(
-        pool, query_embedding, query_text,
+        pool, query_embedding, expanded,
         category=category, max_price=max_price, min_stock=min_stock,
         limit=limit, strict=False,
     )
@@ -397,7 +431,7 @@ async def _hybrid_candidate_components(
 async def _run_hybrid_candidates(
     pool: asyncpg.Pool,
     query_embedding: list[float],
-    query_text: str,
+    expanded: ExpandedQuery,
     *,
     category: str | None,
     max_price: float | None,
@@ -405,19 +439,16 @@ async def _run_hybrid_candidates(
     limit: int,
     strict: bool,
 ) -> list[dict]:
-    params: list = [str(query_embedding), query_text]
+    lex_text = expanded.expanded_text
+    params: list = [str(query_embedding), lex_text]
     component_filters: list[str] = []
     if category is not None:
         params.append(category)
         component_filters.append(f"c.category = ${len(params)}")
     if strict:
-        for tok in _tokenize_query(query_text):
-            params.append(f"%{tok}%")
-            idx = len(params)
-            component_filters.append(
-                f"(c.mpn ILIKE ${idx} OR c.description ILIKE ${idx} "
-                f"OR c.category ILIKE ${idx})"
-            )
+        component_filters.extend(
+            _build_strict_token_filters(expanded.token_groups, params)
+        )
     if max_price is not None or min_stock is not None:
         sub = ["sl.component_id = c.id"]
         if max_price is not None:
@@ -431,9 +462,15 @@ async def _run_hybrid_candidates(
         )
     extra_where = (" AND " + " AND ".join(component_filters)) if component_filters else ""
 
+    params.append(expanded.has_value_token)
+    kit_flag_idx = len(params)
     params.append(limit)
     limit_idx = len(params)
 
+    # The kit-penalty multiplies rrf_score by _KIT_PENALTY when (a) the query
+    # has a specific value and (b) the candidate's description looks like an
+    # assortment kit. Penalty applied AFTER the RRF combine but BEFORE the
+    # final LIMIT, so demoted kits can be displaced by other top-pool entries.
     sql = f"""
         WITH semantic AS (
             SELECT c.id,
@@ -461,7 +498,7 @@ async def _run_hybrid_candidates(
             LIMIT {_HYBRID_CANDIDATE_POOL}
         ),
         combined AS (
-            SELECT id, SUM(score) AS rrf_score
+            SELECT id, SUM(score) AS raw_score
             FROM (
                 SELECT id, 1.0 / ({_RRF_K} + rank) AS score FROM semantic
                 UNION ALL
@@ -470,17 +507,20 @@ async def _run_hybrid_candidates(
                 SELECT id, 1.0 / ({_RRF_K} + rank) AS score FROM lex_desc
             ) t
             GROUP BY id
-            ORDER BY rrf_score DESC
-            LIMIT ${limit_idx}
         )
         SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
                c.datasheet_url,
                COALESCE(s.dist, 1.0) AS distance,
-               combined.rrf_score
+               combined.raw_score *
+                 CASE WHEN ${kit_flag_idx}::boolean
+                        AND COALESCE(c.description, '') ~* '{_KIT_REGEX}'
+                      THEN {_KIT_PENALTY} ELSE 1.0
+                 END AS rrf_score
         FROM combined
         JOIN components c ON c.id = combined.id
         LEFT JOIN semantic s ON s.id = combined.id
-        ORDER BY combined.rrf_score DESC
+        ORDER BY rrf_score DESC
+        LIMIT ${limit_idx}
     """
     async with pool.acquire() as conn:
         rows = await conn.fetch(sql, *params)

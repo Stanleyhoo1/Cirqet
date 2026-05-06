@@ -47,8 +47,12 @@ async def search_components(
     if not query or not query.strip():
         return {"error": "query is required", "results": [], "count": 0}
 
+    raw_query = query.strip()
+    from ingestion.query_expand import expand_query  # local import: light, but avoids cycles
+    expanded = expand_query(raw_query)
+    embed_text = expanded.expanded_text or raw_query
     try:
-        embedding = await generate_embedding(query.strip())
+        embedding = await generate_embedding(embed_text)
     except Exception as exc:  # noqa: BLE001
         log.exception("Embedding generation failed in chat tool")
         return {"error": f"embedding failed: {exc}", "results": [], "count": 0}
@@ -57,7 +61,7 @@ async def search_components(
         rows = await semantic_search_components(
             pool,
             embedding,
-            query_text=query.strip(),
+            query_text=raw_query,
             limit=min(int(limit or 10), 25),
             max_price=max_price,
             min_stock=1 if in_stock_only else None,
