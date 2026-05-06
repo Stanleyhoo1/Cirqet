@@ -57,6 +57,10 @@ class SendMessageRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
 
 
+class RenameSessionRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
 class SendMessageResponse(BaseModel):
     """Returned by the non-streaming POST /messages endpoint.
     Lists every new message saved this turn (user + assistant + any tool turns)."""

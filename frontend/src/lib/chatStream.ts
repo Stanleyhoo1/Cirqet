@@ -85,12 +85,20 @@ async function streamSSE({ body, url, signal, onEvent }: StreamArgs): Promise<vo
 export function streamCreateSession(args: {
   kind: ChatKind
   message: string
+  /** Structured kickoff payload for /app/build forms. When present and
+   *  kind="build", the backend skips the LLM for the first turn and runs
+   *  build_bom directly with these args. */
+  build_payload?: Record<string, unknown>
   signal?: AbortSignal
   onEvent: (event: StreamEvent) => void
 }): Promise<void> {
   return streamSSE({
     url: '/api/chat/sessions',
-    body: { kind: args.kind, message: args.message },
+    body: {
+      kind: args.kind,
+      message: args.message,
+      ...(args.build_payload ? { build_payload: args.build_payload } : {}),
+    },
     signal: args.signal,
     onEvent: args.onEvent,
   })

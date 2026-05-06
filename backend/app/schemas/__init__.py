@@ -293,6 +293,11 @@ class FindPartsRequest(BaseModel):
     components: list[ComponentItem]
     urgency: Urgency = "standard"
     bulk_purchase: bool = False
+    # When set, the find-parts result is appended to this chat session as a
+    # synthetic `find_parts` tool turn so the chat view can render the same
+    # PartCards without a follow-up call. Optional — omit for the legacy
+    # standalone Builder flow that doesn't track a chat session.
+    session_id: int | None = None
 
 
 class FindPartsResponse(BaseModel):

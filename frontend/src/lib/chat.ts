@@ -103,6 +103,13 @@ export async function deleteSession(id: number): Promise<void> {
   await jsonRequest<void>(`/api/chat/sessions/${id}`, { method: 'DELETE' })
 }
 
+export async function renameSession(id: number, title: string): Promise<ChatSessionSummary> {
+  return jsonRequest<ChatSessionSummary>(`/api/chat/sessions/${id}/rename`, {
+    method: 'POST',
+    body: JSON.stringify({ title }),
+  })
+}
+
 export interface LegacyHistoryEntry {
   query: string
   timestamp: number

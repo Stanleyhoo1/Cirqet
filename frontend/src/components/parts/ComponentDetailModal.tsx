@@ -141,6 +141,12 @@ export default function ComponentDetailModal({ part, onClose }: ComponentDetailM
       description: part.description ?? undefined,
       supplier: l.supplier || '—',
       unitPrice: l.price ?? 0,
+      imageUrl: part.image_url ?? undefined,
+      manufacturer: part.manufacturer ?? undefined,
+      category: part.category ?? undefined,
+      datasheetUrl: part.datasheet_url ?? undefined,
+      productUrl: l.product_url ?? undefined,
+      mpn: part.mpn ?? undefined,
     })
     setAddedKeys((prev) => new Set(prev).add(key))
   }

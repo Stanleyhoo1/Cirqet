@@ -1,8 +1,15 @@
 import asyncio
+import json
 import logging
+import time
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_user
+from app.database import get_db
+from app.models import ChatMessage, ChatSession, User
 from app.schemas import (
     BuildComponentsRequest,
     BuildComponentsResponse,
@@ -60,8 +67,71 @@ def build_components(payload: BuildComponentsRequest):
     return BuildComponentsResponse(**result)
 
 
+def _persist_find_parts_to_session(
+    db: Session,
+    *,
+    user_id: int,
+    session_id: int,
+    payload: FindPartsRequest,
+    response: FindPartsResponse,
+) -> None:
+    """Append a synthetic `find_parts` tool turn to the chat session.
+
+    Same shape the build kickoff uses for `build_bom` (assistant message
+    with a `tool_calls` payload + a `tool` message keyed by `tool_call_id`),
+    so the chat thread renders it the same way without any special-casing.
+    Silently no-ops if the session doesn't belong to the caller — find-parts
+    itself already succeeded, no point in 4xxing the response.
+    """
+    sess = db.get(ChatSession, session_id)
+    if sess is None or sess.user_id != user_id:
+        return
+
+    tool_call_id = f"find_parts_{session_id}_{int(time.time() * 1000)}"
+    arguments = {
+        "components": [c.model_dump(exclude_none=True) for c in payload.components],
+        "urgency": payload.urgency,
+        "bulk_purchase": payload.bulk_purchase,
+    }
+    result_dict = response.model_dump()
+
+    db.add(ChatMessage(
+        session_id=session_id,
+        role="assistant",
+        content="",
+        payload={
+            "tool_calls": [{
+                "id": tool_call_id,
+                "type": "function",
+                "function": {
+                    "name": "find_parts",
+                    "arguments": json.dumps(arguments),
+                },
+            }],
+        },
+    ))
+    db.add(ChatMessage(
+        session_id=session_id,
+        role="tool",
+        content=json.dumps(result_dict)[:8000],
+        payload={
+            "tool_call_id": tool_call_id,
+            "name": "find_parts",
+            "arguments": arguments,
+            "result": result_dict,
+        },
+    ))
+    sess.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+
 @router.post("/find-parts", response_model=FindPartsResponse, tags=["build"])
-async def find_parts(request: Request, payload: FindPartsRequest):
+async def find_parts(
+    request: Request,
+    payload: FindPartsRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     components = [c.model_dump() for c in payload.components]
     errors: list[str] = []
 
@@ -189,4 +259,20 @@ async def find_parts(request: Request, payload: FindPartsRequest):
             selection_reason=reason,
         ))
 
-    return FindPartsResponse(build=build, errors=errors)
+    response = FindPartsResponse(build=build, errors=errors)
+
+    if payload.session_id is not None:
+        try:
+            _persist_find_parts_to_session(
+                db,
+                user_id=user.id,
+                session_id=payload.session_id,
+                payload=payload,
+                response=response,
+            )
+        except Exception:  # noqa: BLE001
+            logger.exception(
+                "find_parts: failed to persist to chat session %s", payload.session_id,
+            )
+
+    return response

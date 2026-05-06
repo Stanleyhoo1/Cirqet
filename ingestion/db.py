@@ -353,6 +353,109 @@ async def semantic_search_components(
     return results
 
 
+async def text_search_components(
+    pool: asyncpg.Pool,
+    keywords: list[str],
+    *,
+    limit: int = 10,
+    max_price: float | None = None,
+    min_stock: int | None = None,
+) -> list[dict]:
+    """Lightweight text-only component search.
+
+    Filters components whose mpn / manufacturer / description / category
+    ILIKE any of `keywords`, then ranks by trigram similarity against the
+    joined keyword string. No embeddings, no OpenAI call — used by the chat
+    `search_components` tool where the previous embedding step was the
+    primary source of latency / hangs.
+    """
+    cleaned = [k.strip() for k in keywords if isinstance(k, str) and k.strip()]
+    if not cleaned:
+        return []
+    joined = " ".join(cleaned)
+
+    params: list = [joined]
+    or_clauses: list[str] = []
+    for kw in cleaned:
+        params.append(f"%{kw}%")
+        idx = len(params)
+        or_clauses.append(
+            f"(c.description ILIKE ${idx} OR c.mpn ILIKE ${idx} "
+            f"OR c.manufacturer ILIKE ${idx} OR c.category ILIKE ${idx})"
+        )
+    where = ["(" + " OR ".join(or_clauses) + ")"]
+
+    if max_price is not None or min_stock is not None:
+        sub = ["sl.component_id = c.id"]
+        if max_price is not None:
+            params.append(max_price)
+            sub.append(f"sl.unit_price <= ${len(params)}")
+        if min_stock is not None:
+            params.append(min_stock)
+            sub.append(f"sl.stock_qty >= ${len(params)}")
+        where.append(
+            f"EXISTS (SELECT 1 FROM supplier_listings sl WHERE {' AND '.join(sub)})"
+        )
+
+    params.append(limit)
+    limit_idx = len(params)
+
+    sql = f"""
+        SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
+               c.datasheet_url,
+               GREATEST(
+                   similarity(COALESCE(c.description, ''), $1),
+                   similarity(COALESCE(c.mpn, ''), $1),
+                   similarity(COALESCE(c.manufacturer, ''), $1)
+               ) AS score
+        FROM components c
+        WHERE {' AND '.join(where)}
+        ORDER BY score DESC
+        LIMIT ${limit_idx}
+    """
+    async with pool.acquire() as conn:
+        component_rows = await conn.fetch(sql, *params)
+        if not component_rows:
+            return []
+        component_ids = [r["id"] for r in component_rows]
+        listing_rows = await conn.fetch(
+            "SELECT component_id, supplier, supplier_pn, unit_price, stock_qty, "
+            "min_order_qty, lead_time_days, image_url, product_url, last_synced_at "
+            "FROM supplier_listings WHERE component_id = ANY($1::uuid[])",
+            component_ids,
+        )
+        spec_rows = await conn.fetch(
+            "SELECT component_id, key, value FROM component_specs "
+            "WHERE component_id = ANY($1::uuid[])",
+            component_ids,
+        )
+
+    listings_by_cid: dict = {}
+    for r in listing_rows:
+        listings_by_cid.setdefault(r["component_id"], []).append(dict(r))
+
+    specs_by_cid: dict = {}
+    for r in spec_rows:
+        specs_by_cid.setdefault(r["component_id"], {})[r["key"]] = r["value"]
+
+    results = []
+    for c in component_rows:
+        d = dict(c)
+        cid = d["id"]
+        listings = listings_by_cid.get(cid, [])
+        listings.sort(key=lambda l: (
+            (l.get("stock_qty") or 0) <= 0,
+            l.get("unit_price") is None,
+            l.get("unit_price") if l.get("unit_price") is not None else float("inf"),
+        ))
+        d["id"] = str(cid)
+        d["listings"] = listings
+        d["image_url"] = next((l["image_url"] for l in listings if l.get("image_url")), None)
+        d["specs"] = specs_by_cid.get(cid, {})
+        results.append(d)
+    return results
+
+
 _RRF_K = 60
 _HYBRID_CANDIDATE_POOL = 200
 

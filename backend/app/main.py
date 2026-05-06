@@ -13,6 +13,15 @@ from ingestion import db as ingestion_db
 
 load_dotenv()
 
+# Show INFO-level app logs (timing, OpenAI durations, build_kickoff stages).
+# `force=True` because uvicorn configures the root logger first; without
+# this the app's loggers stay at WARNING.
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    force=True,
+)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

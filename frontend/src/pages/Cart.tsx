@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useCart } from '../cart/CartContext'
+import { useCart, type CartItem } from '../cart/CartContext'
 import { EmptyState } from '../components/ui'
+import ComponentDetailModal, { type PartDetail } from '../components/parts/ComponentDetailModal'
 import './cart.css'
 
 const fmt = (n: number) => `$${n.toFixed(2)}`
@@ -17,8 +18,32 @@ const TrashIcon = () => (
   </svg>
 )
 
+/** Build a `PartDetail` shape from what the cart line stores so the same
+ *  modal we use on search results can open from a cart row. */
+function cartItemToPartDetail(it: CartItem): PartDetail {
+  return {
+    id: it.partNo,
+    mpn: it.mpn ?? it.partNo,
+    manufacturer: it.manufacturer,
+    category: it.category,
+    description: it.description,
+    datasheet_url: it.datasheetUrl,
+    image_url: it.imageUrl,
+    listings: [
+      {
+        supplier: it.supplier,
+        supplier_pn: it.partNo,
+        price: it.unitPrice,
+        stock: null,
+        product_url: it.productUrl,
+      },
+    ],
+  }
+}
+
 export default function Cart() {
   const { items, updateItem, updateQty, removeItem, clearCart } = useCart()
+  const [selectedPart, setSelectedPart] = useState<PartDetail | null>(null)
 
   const allSelected = items.length > 0 && items.every((it) => it.selected)
   const someSelected = items.some((it) => it.selected) && !allSelected
@@ -77,14 +102,36 @@ export default function Cart() {
           </header>
 
           {items.map((it) => (
-            <article key={it.partNo} className="cart-line">
-              <label className="cart-line-check" aria-label={`Select ${it.partNo}`}>
+            <article
+              key={it.partNo}
+              className="cart-line"
+              onClick={() => setSelectedPart(cartItemToPartDetail(it))}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setSelectedPart(cartItemToPartDetail(it))
+                }
+              }}
+            >
+              <label
+                className="cart-line-check"
+                aria-label={`Select ${it.partNo}`}
+                onClick={(e) => e.stopPropagation()}
+              >
                 <input
                   type="checkbox"
                   checked={it.selected}
                   onChange={(e) => updateItem(it.partNo, { selected: e.target.checked })}
                 />
               </label>
+
+              <div className="cart-line-image" aria-hidden="true">
+                {it.imageUrl
+                  ? <img src={it.imageUrl} alt="" />
+                  : <span className="cart-line-image-placeholder">IC</span>}
+              </div>
 
               <div className="cart-line-info">
                 <div>
@@ -97,7 +144,7 @@ export default function Cart() {
 
               <span className="cart-line-unit">{fmt(it.unitPrice)}</span>
 
-              <div className="cart-stepper-wrap">
+              <div className="cart-stepper-wrap" onClick={(e) => e.stopPropagation()}>
                 <div className="cart-stepper" aria-label="Quantity">
                   <button
                     type="button"
@@ -134,7 +181,7 @@ export default function Cart() {
               <button
                 type="button"
                 className="cart-remove-btn"
-                onClick={() => removeItem(it.partNo)}
+                onClick={(e) => { e.stopPropagation(); removeItem(it.partNo) }}
                 aria-label={`Remove ${it.partNo}`}
                 title="Remove"
               >
@@ -184,6 +231,8 @@ export default function Cart() {
           </p>
         </aside>
       </div>
+
+      <ComponentDetailModal part={selectedPart} onClose={() => setSelectedPart(null)} />
     </div>
   )
 }

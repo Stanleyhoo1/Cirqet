@@ -7,9 +7,14 @@ turn at the end.
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
+import time
 from datetime import datetime, timezone
 from typing import AsyncIterator
+
+log = logging.getLogger(__name__)
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
@@ -27,9 +32,10 @@ from app.schemas.chat import (
     CreateSessionRequest,
     HistoryImportRequest,
     HistoryImportResponse,
+    RenameSessionRequest,
     SendMessageRequest,
 )
-from app.services import llm
+from app.services import chat_tools, llm
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -164,6 +170,20 @@ def delete_session(
     db.commit()
 
 
+@router.post("/sessions/{session_id}/rename", response_model=ChatSessionSummary)
+def rename_session(
+    session_id: int,
+    payload: RenameSessionRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    sess = _own_session_or_404(db, session_id, user.id)
+    sess.title = payload.title.strip() or sess.title
+    db.commit()
+    db.refresh(sess)
+    return _summarize_session(db, sess)
+
+
 # ---------------------------------------------------------------------------
 # SSE: create session + send message
 # ---------------------------------------------------------------------------
@@ -191,15 +211,28 @@ def _stream_response(
                 },
             })
 
+        # For new sessions, generate a short LLM title in parallel with the
+        # main stream — the placeholder we set up front (a truncated first-
+        # message) gets replaced once it resolves.
+        title_task: asyncio.Task[str] | None = None
+        if is_new_session and runner.new_messages:
+            title_task = asyncio.create_task(
+                llm.suggest_session_title(runner.new_messages[0]["content"])
+            )
+
         async for event in runner.events():
             yield _sse(event)
 
         # Stream finished — persist messages and emit final event.
         rows = _persist_turn_messages(db, sess.id, runner.new_messages)
         sess.updated_at = datetime.now(timezone.utc)
-        # Auto-update the title from the first user message if it's still default.
-        if is_new_session and runner.new_messages:
-            sess.title = llm.auto_title_from_message(runner.new_messages[0]["content"])
+        if title_task is not None:
+            try:
+                sess.title = await title_task
+            except Exception:  # noqa: BLE001
+                sess.title = llm.auto_title_from_message(
+                    runner.new_messages[0]["content"]
+                )
         db.commit()
         for r in rows:
             db.refresh(r)
@@ -231,11 +264,20 @@ async def create_session_streaming(
     )
     db.add(sess)
     # Commit the session row up-front so its ID is durable even if the
-    # client disconnects mid-stream (e.g. they hit "Continue refining"
-    # before the model finishes its closing chatter). Messages are
-    # batched into a second commit at the end of the stream.
+    # client disconnects mid-stream. Messages are batched into a second
+    # commit at the end of the stream.
     db.commit()
     db.refresh(sess)
+
+    # Builder kickoff: when build_payload is set, skip the LLM for the first
+    # turn and run build_bom directly. The chat then opens with the user's
+    # clean form text + the BOM cards, no model preamble.
+    if payload.kind == "build" and payload.build_payload:
+        return _build_kickoff_response(
+            db, sess, request,
+            display_message=payload.message,
+            bom_args=payload.build_payload,
+        )
 
     runner = llm.StreamRunner(
         pool=request.app.state.pool,
@@ -244,6 +286,165 @@ async def create_session_streaming(
         new_user_message=payload.message,
     )
     return _stream_response(db, sess, runner, is_new_session=True)
+
+
+def _build_kickoff_response(
+    db: Session,
+    sess: ChatSession,
+    request: Request,
+    *,
+    display_message: str,
+    bom_args: dict,
+) -> StreamingResponse:
+    """Run build_bom directly and stream a synthetic tool turn.
+
+    Persisted shape mirrors what an LLM-driven turn would produce so the
+    chat UI renders identically when the session is reloaded later:
+      1. user message  — the user-facing description + constraints
+      2. assistant message with tool_calls payload (empty content)
+      3. tool message with the BOM result
+    No final assistant text is added; the BOM cards stand alone.
+    """
+
+    async def gen() -> AsyncIterator[str]:
+        t0 = time.monotonic()
+        log.info("build_kickoff[sess=%s]: start", sess.id)
+        yield _sse({
+            "type": "session_created",
+            "session": {
+                "id": sess.id,
+                "kind": sess.kind,
+                "title": sess.title,
+                "created_at": sess.created_at.isoformat(),
+                "updated_at": sess.updated_at.isoformat(),
+            },
+        })
+
+        # Synthesize a tool_call id so the persisted assistant + tool rows
+        # link the same way an LLM-driven turn would.
+        tool_call_id = f"build_kickoff_{sess.id}"
+        bom_call_args = {
+            k: v
+            for k, v in {
+                "description": bom_args.get("description"),
+                "platform": bom_args.get("platform"),
+                "voltage": bom_args.get("voltage"),
+                "urgency": bom_args.get("urgency") or "standard",
+                "budget": bom_args.get("budget"),
+                "special_requirements": bom_args.get("special_requirements"),
+            }.items()
+            if v not in (None, "", [])
+        }
+        bom_call_args.setdefault("description", display_message)
+
+        yield _sse({
+            "type": "tool_call_start",
+            "name": "build_bom",
+            "arguments": bom_call_args,
+        })
+        log.info("build_kickoff[sess=%s]: emitted tool_call_start (+%.1fs)",
+                 sess.id, time.monotonic() - t0)
+
+        # Run BOM and title generation in parallel — title is just a few tokens
+        # so it usually finishes before the BOM. Falls back to the heuristic
+        # title if it errors / times out.
+        title_task = asyncio.create_task(
+            llm.suggest_session_title(display_message)
+        )
+
+        try:
+            result = await chat_tools.build_bom(
+                pool=request.app.state.pool, **bom_call_args,
+            )
+        except Exception as exc:  # noqa: BLE001
+            log.exception("build_kickoff[sess=%s]: build_bom raised after %.1fs",
+                          sess.id, time.monotonic() - t0)
+            err = f"BOM generation failed: {exc}"
+            yield _sse({"type": "error", "message": err})
+            new_messages = [
+                {"role": "user", "content": display_message},
+                {"role": "assistant", "content": err},
+            ]
+            rows = _persist_turn_messages(db, sess.id, new_messages)
+            sess.updated_at = datetime.now(timezone.utc)
+            try:
+                sess.title = await title_task
+            except Exception:  # noqa: BLE001
+                sess.title = llm.auto_title_from_message(display_message)
+            db.commit()
+            for r in rows:
+                db.refresh(r)
+            yield _sse({
+                "type": "persisted",
+                "messages": [_message_to_event(r) for r in rows],
+                "session_updated_at": sess.updated_at.isoformat(),
+                "session_title": sess.title,
+            })
+            return
+
+        comp_count = len(result.get("components") or []) if isinstance(result, dict) else 0
+        log.info(
+            "build_kickoff[sess=%s]: build_bom returned %d components in %.1fs — emitting tool_result",
+            sess.id, comp_count, time.monotonic() - t0,
+        )
+        yield _sse({
+            "type": "tool_result",
+            "name": "build_bom",
+            "result": result,
+        })
+        yield _sse({"type": "assistant_done"})
+        log.info("build_kickoff[sess=%s]: emitted tool_result + assistant_done (+%.1fs)",
+                 sess.id, time.monotonic() - t0)
+
+        tc_serialized = [{
+            "id": tool_call_id,
+            "type": "function",
+            "function": {
+                "name": "build_bom",
+                "arguments": json.dumps(bom_call_args),
+            },
+        }]
+        new_messages = [
+            {"role": "user", "content": display_message},
+            {
+                "role": "assistant",
+                "content": "",
+                "payload": {"tool_calls": tc_serialized},
+            },
+            {
+                "role": "tool",
+                "content": json.dumps(result)[:8000],
+                "payload": {
+                    "tool_call_id": tool_call_id,
+                    "name": "build_bom",
+                    "arguments": bom_call_args,
+                    "result": result,
+                },
+            },
+        ]
+        rows = _persist_turn_messages(db, sess.id, new_messages)
+        sess.updated_at = datetime.now(timezone.utc)
+        try:
+            sess.title = await title_task
+        except Exception:  # noqa: BLE001
+            sess.title = llm.auto_title_from_message(display_message)
+        db.commit()
+        for r in rows:
+            db.refresh(r)
+        yield _sse({
+            "type": "persisted",
+            "messages": [_message_to_event(r) for r in rows],
+            "session_updated_at": sess.updated_at.isoformat(),
+            "session_title": sess.title,
+        })
+        log.info("build_kickoff[sess=%s]: emitted persisted; total %.1fs",
+                 sess.id, time.monotonic() - t0)
+
+    return StreamingResponse(
+        gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/sessions/{session_id}/messages")

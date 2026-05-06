@@ -1,6 +1,23 @@
-import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react'
+import { FormEvent, ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { streamCreateSession, type StreamEvent } from '../lib/chatStream'
+import {
+  dismissStream,
+  getStreamByKey,
+  getStreamBySession,
+  startStream,
+  subscribe as subscribeStreams,
+  type ActiveStream,
+} from '../lib/chatStreamStore'
+import {
+  clearFindParts,
+  getFindPartsRun,
+  hydrateFindParts,
+  startFindParts,
+  subscribe as subscribeFindParts,
+  type ComponentBuild,
+  type ComponentItem,
+  type PartOption,
+} from '../lib/findPartsStore'
 import { useCart } from '../cart/CartContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import './builder.css'
@@ -147,9 +164,10 @@ const SKILL_ASSUMPTIONS: Record<Exclude<Skill, ''>, string> = {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Build a structured user message from the form state.                        */
+/* Compose what the user sees in the chat (their description + readable
+/* constraints) and the structured args we hand to the build_bom tool.        */
 /* -------------------------------------------------------------------------- */
-function composeBuildMessage(args: {
+interface BuildArgs {
   skill: Exclude<Skill, ''>
   description: string
   platform?: string
@@ -159,11 +177,19 @@ function composeBuildMessage(args: {
   formFactor?: string
   special: string[]
   bulkPurchase: boolean
-}): string {
+}
+
+interface ComposedBuild {
+  /** What the user sees as their first message in the chat. */
+  displayText: string
+  /** Structured args the backend hands to chat_tools.build_bom. */
+  bomPayload: Record<string, unknown>
+}
+
+function composeBuildMessage(args: BuildArgs): ComposedBuild {
   const lines: string[] = []
-  lines.push(SKILL_ASSUMPTIONS[args.skill])
-  lines.push('')
   lines.push(args.description.trim())
+
   const meta: string[] = []
   if (args.platform) meta.push(`Platform: ${args.platform}`)
   if (args.voltage) meta.push(`Power: ${args.voltage}`)
@@ -172,13 +198,35 @@ function composeBuildMessage(args: {
   if (args.formFactor?.trim()) meta.push(`Form factor: ${args.formFactor.trim()}`)
   if (args.special.length) meta.push(`Special: ${args.special.join(', ')}`)
   if (args.bulkPurchase) meta.push('Buying in bulk')
+  meta.push(`Skill level: ${args.skill}`)
   if (meta.length) {
     lines.push('')
     lines.push(meta.join(' · '))
   }
-  lines.push('')
-  lines.push('Please use the build_bom tool to generate the parts list.')
-  return lines.join('\n')
+  const displayText = lines.join('\n')
+
+  // The backend's build_bom tool combines the description with the skill
+  // assumption so the BOM accounts for it (e.g. include basic tools for a
+  // beginner). Keep the user-facing display free of LLM scaffolding.
+  const bomDescription = [SKILL_ASSUMPTIONS[args.skill], '', args.description.trim()]
+    .join('\n')
+
+  const special = args.special.slice()
+  if (args.bulkPurchase) special.push('Buying in bulk')
+
+  const bomPayload: Record<string, unknown> = {
+    description: bomDescription,
+    urgency: args.urgency,
+  }
+  if (args.platform) bomPayload.platform = args.platform
+  if (args.voltage) bomPayload.voltage = args.voltage
+  if (args.budget?.trim()) bomPayload.budget = args.budget.trim()
+  if (args.formFactor?.trim()) {
+    bomPayload.description = `${bomDescription}\n\nForm factor: ${args.formFactor.trim()}`
+  }
+  if (special.length) bomPayload.special_requirements = special
+
+  return { displayText, bomPayload }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -189,33 +237,13 @@ interface BomComponent {
   specs?: Record<string, unknown>
   quantity?: number
   role?: string | null
+  /** Why this part is needed for this specific project. */
+  reasoning?: string | null
   required?: boolean
 }
 
-interface PartOption {
-  provider: string
-  title: string
-  manufacturer?: string | null
-  manufacturer_part_number?: string | null
-  supplier_part_number?: string | null
-  unit_price?: number | null
-  min_order_qty?: number | null
-  price_currency?: string | null
-  in_stock_quantity?: number | null
-  product_url?: string | null
-  image_url?: string | null
-}
-
-interface ComponentBuild {
-  component_type: string
-  specs: Record<string, unknown>
-  required: boolean
-  role?: string | null
-  quantity: number
-  selected: PartOption | null
-  alternatives: PartOption[]
-  selection_reason?: string | null
-}
+// PartOption + ComponentBuild now live in findPartsStore.ts so the in-flight
+// fetch can survive a Builder unmount.
 
 type RunPhase = 'idle' | 'streaming' | 'done' | 'error'
 
@@ -228,6 +256,9 @@ const BUILDER_STATE_TTL_MS = 60 * 60 * 1000  // 1 hour
 
 interface BuilderCache {
   sessionId: number | null
+  /** When non-null, a build is in-flight in chatStreamStore. Used to
+   *  re-attach to the live stream after a tab switch. */
+  pendingStreamKey: number | null
   bom: BomComponent[] | null
   partsBuild: ComponentBuild[] | null
   partsErrors: string[]
@@ -266,23 +297,46 @@ export default function Builder() {
   const [bulkPurchase, setBulkPurchase] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
-  // Run state
+  // Run state — `phase`, `sessionId`, `bom` survive remounts via sessionStorage.
+  // While a build is in-flight, streaming text / tools come from chatStreamStore
+  // so navigating away and back keeps the request alive.
   const [phase, setPhase] = useState<RunPhase>('idle')
   const [sessionId, setSessionId] = useState<number | null>(null)
-  const [streamingText, setStreamingText] = useState('')
   const [bom, setBom] = useState<BomComponent[] | null>(null)
   const [runError, setRunError] = useState<string | null>(null)
-  const abortRef = useRef<AbortController | null>(null)
+  const [pendingStreamKey, setPendingStreamKey] = useState<number | null>(null)
   const resultRef = useRef<HTMLDivElement | null>(null)
+
+  // Subscribe to the in-flight build stream (if any). Look up by sessionId
+  // first (stable, survives the temp-key window) and fall back to the temp
+  // key for the brief moment before session_created arrives.
+  const buildStream: ActiveStream | null = useSyncExternalStore(
+    subscribeStreams,
+    () => {
+      if (sessionId != null) {
+        const s = getStreamBySession(sessionId)
+        if (s) return s
+      }
+      if (pendingStreamKey != null) return getStreamByKey(pendingStreamKey)
+      return null
+    },
+    () => null,
+  )
+
+  const streamingText = buildStream?.streamingText ?? ''
 
   // BOM editing
   const [newComponentInput, setNewComponentInput] = useState('')
 
-  // Find-parts state
-  const [findingParts, setFindingParts] = useState(false)
-  const [partsBuild, setPartsBuild] = useState<ComponentBuild[] | null>(null)
-  const [partsErrors, setPartsErrors] = useState<string[]>([])
-  const [findError, setFindError] = useState<string | null>(null)
+  // Find-parts run lives in a module-level store so that navigating away
+  // mid-request doesn't drop the work — the fetch keeps running and the
+  // result is waiting when the user comes back.
+  const findPartsRun = useSyncExternalStore(subscribeFindParts, getFindPartsRun, getFindPartsRun)
+  const findingParts = findPartsRun?.status === 'pending'
+  const partsBuild = findPartsRun?.build ?? null
+  const partsErrors = findPartsRun?.errors ?? []
+  const findError = findPartsRun?.error ?? null
+
   const [addedPartKeys, setAddedPartKeys] = useState<Set<string>>(new Set())
   const [revealAlts, setRevealAlts] = useState<Set<number>>(new Set())
   const partsRef = useRef<HTMLDivElement | null>(null)
@@ -290,7 +344,8 @@ export default function Builder() {
 
   // ---- Cross-tab persistence ----
   // Restore in-flight build state on first mount so navigating to another
-  // tab and back doesn't drop the BOM or supplier results.
+  // tab and back doesn't drop the BOM, supplier results, or an in-flight
+  // BOM stream.
   const restoredRef = useRef(false)
   useEffect(() => {
     if (restoredRef.current) return
@@ -303,25 +358,37 @@ export default function Builder() {
       setPhase('done')
     }
     if (cached.partsBuild && cached.partsBuild.length > 0) {
-      setPartsBuild(cached.partsBuild)
-      setPartsErrors(cached.partsErrors)
+      // Push the previous run into the store unless a fresh run is already
+      // pending — store wins over a stale cache.
+      hydrateFindParts(cached.partsBuild, cached.partsErrors)
+    }
+    if (cached.pendingStreamKey != null) {
+      // Re-attach to a stream that's still running in chatStreamStore.
+      const stream = getStreamByKey(cached.pendingStreamKey)
+        ?? (cached.sessionId != null ? getStreamBySession(cached.sessionId) : null)
+      if (stream && stream.status === 'pending') {
+        setPendingStreamKey(stream.key)
+        if (stream.sessionId != null) setSessionId(stream.sessionId)
+        setPhase('streaming')
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Save whenever the BOM, find-parts results, or session id change.
+  // Save whenever any persisted bit changes.
   useEffect(() => {
-    if (bom == null && partsBuild == null) return
+    if (bom == null && partsBuild == null && pendingStreamKey == null) return
     try {
       sessionStorage.setItem(BUILDER_STATE_KEY, JSON.stringify({
         sessionId,
+        pendingStreamKey,
         bom,
         partsBuild,
         partsErrors,
         timestamp: Date.now(),
       }))
     } catch { /* quota / private mode */ }
-  }, [sessionId, bom, partsBuild, partsErrors])
+  }, [sessionId, pendingStreamKey, bom, partsBuild, partsErrors])
 
   const showHobbyistFields = skill === 'hobbyist' || skill === 'engineer'
   const showEngineerFields = skill === 'engineer'
@@ -336,64 +403,58 @@ export default function Builder() {
   }
 
   /* ------------------------------ Submit ------------------------------- */
-  const runBuild = async (msg: string) => {
+  const runBuild = (composed: ComposedBuild) => {
     setPhase('streaming')
     setSessionId(null)
-    setStreamingText('')
     setBom(null)
     setRunError(null)
 
-    abortRef.current?.abort()
-    const ctrl = new AbortController()
-    abortRef.current = ctrl
-
-    try {
-      await streamCreateSession({
-        kind: 'build',
-        message: msg,
-        signal: ctrl.signal,
-        onEvent: (evt: StreamEvent) => {
-          switch (evt.type) {
-            case 'session_created':
-              setSessionId(evt.session.id)
-              break
-            case 'text':
-              setStreamingText((prev) => prev + evt.delta)
-              break
-            case 'tool_result':
-              if (
-                evt.name === 'build_bom' &&
-                evt.result &&
-                typeof evt.result === 'object'
-              ) {
-                const r = evt.result as { components?: BomComponent[] }
-                if (Array.isArray(r.components)) {
-                  setBom(r.components)
-                  // Unblock the UI as soon as the BOM is in hand. The backend
-                  // can keep persisting and streaming closing chatter; the user
-                  // doesn't have to wait for the `persisted` event to edit and
-                  // proceed.
-                  setPhase('done')
-                }
-              }
-              break
-            case 'persisted':
-              setPhase('done')
-              break
-            case 'error':
-              setRunError(evt.message)
-              setPhase('error')
-              break
-          }
-        },
-      })
-      setPhase((p) => (p === 'streaming' ? 'done' : p))
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') return
-      setRunError(err instanceof Error ? err.message : 'Build failed.')
-      setPhase('error')
-    }
+    const key = startStream({
+      kind: 'build',
+      message: composed.displayText,
+      build_payload: composed.bomPayload,
+    })
+    setPendingStreamKey(key)
   }
+
+  /* -------- React to stream events: extract BOM, finalize phase -------- */
+  useEffect(() => {
+    if (!buildStream) return
+
+    // Capture sessionId as soon as session_created assigns one.
+    if (buildStream.sessionId != null && sessionId !== buildStream.sessionId) {
+      setSessionId(buildStream.sessionId)
+    }
+
+    // Pull the BOM out of the build_bom tool result the moment it arrives —
+    // we don't have to wait for `persisted`. Only set once.
+    if (bom == null) {
+      const bomResult = buildStream.streamingTools.find(
+        (t) => t.kind === 'result' && t.name === 'build_bom',
+      )
+      if (bomResult && bomResult.result && typeof bomResult.result === 'object') {
+        const r = bomResult.result as { components?: BomComponent[] }
+        if (Array.isArray(r.components)) {
+          setBom(r.components)
+          setPhase('done')
+        }
+      }
+    }
+
+    if (buildStream.status === 'error') {
+      setRunError(buildStream.error ?? 'Build failed.')
+      setPhase('error')
+      dismissStream(buildStream.key)
+      setPendingStreamKey(null)
+    } else if (buildStream.status === 'done') {
+      setPhase('done')
+      // Don't dismiss here — the user may click "Continue chatting" and we
+      // want the Chat page to consume the same stream entry (its
+      // `persisted` event carries the full assistant turn). Just stop
+      // tracking the key locally so this Builder doesn't keep re-syncing.
+      setPendingStreamKey(null)
+    }
+  }, [buildStream, bom, sessionId])
 
   const submitForm = async () => {
     setFormError(null)
@@ -405,13 +466,13 @@ export default function Builder() {
       setFormError('Describe your project in at least 20 characters.')
       return
     }
-    const msg = composeBuildMessage({
+    const composed = composeBuildMessage({
       skill: skill as Exclude<Skill, ''>,
       description, platform, voltage, budget, urgency, formFactor,
       special: Array.from(special),
       bulkPurchase,
     })
-    await runBuild(msg)
+    runBuild(composed)
   }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -420,15 +481,22 @@ export default function Builder() {
   }
 
   const resetRun = () => {
-    abortRef.current?.abort()
+    // Find the live stream entry by either tracker — the user may click
+    // "Build another" after the stream finished (pendingStreamKey already
+    // cleared), in which case the entry is still findable by sessionId.
+    let stream: ActiveStream | null = null
+    if (pendingStreamKey != null) stream = getStreamByKey(pendingStreamKey)
+    if (!stream && sessionId != null) stream = getStreamBySession(sessionId)
+    if (stream) {
+      if (stream.status === 'pending') stream.abortController.abort()
+      dismissStream(stream.key)
+    }
+    setPendingStreamKey(null)
     setPhase('idle')
     setSessionId(null)
-    setStreamingText('')
     setBom(null)
     setRunError(null)
-    setPartsBuild(null)
-    setPartsErrors([])
-    setFindError(null)
+    clearFindParts()                  // resets the store + aborts any in-flight fetch
     setAddedPartKeys(new Set())
     setRevealAlts(new Set())
     clearBuilderCache()
@@ -460,51 +528,34 @@ export default function Builder() {
   }
 
   /* ------------------------------ Find parts --------------------------- */
-  const handleFindParts = async () => {
+  const handleFindParts = () => {
     if (!bom || bom.length === 0) return
-    setFindingParts(true)
-    setFindError(null)
-    setPartsBuild(null)
-    setPartsErrors([])
-    try {
-      const components = bom.map((c) => ({
-        type: c.type ?? '',
-        specs: c.specs ?? {},
-        required: c.required ?? true,
-        quantity: c.quantity ?? 1,
-        role: c.role ?? null,
-      }))
-      const res = await fetch('/api/find-parts', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          components,
-          urgency,
-          bulk_purchase: bulkPurchase,
-        }),
-      })
-      if (!res.ok) {
-        let detail = `Find parts failed (${res.status})`
-        try {
-          const body = await res.json()
-          if (typeof body?.detail === 'string') detail = body.detail
-        } catch { /* ignore */ }
-        throw new Error(detail)
-      }
-      const data = (await res.json()) as { build: ComponentBuild[]; errors: string[] }
-      setPartsBuild(Array.isArray(data.build) ? data.build : [])
-      setPartsErrors(Array.isArray(data.errors) ? data.errors : [])
-      // Scroll to the parts section so the user sees the results.
+    const components: ComponentItem[] = bom.map((c) => ({
+      type: c.type ?? '',
+      specs: c.specs ?? {},
+      required: c.required ?? true,
+      quantity: c.quantity ?? 1,
+      role: c.role ?? null,
+    }))
+    startFindParts({
+      components,
+      urgency,
+      bulkPurchase,
+      sessionId,
+    })
+  }
+
+  // When the find-parts run finishes, scroll the result section into view.
+  const lastSeenStatusRef = useRef<string | null>(null)
+  useEffect(() => {
+    const status = findPartsRun?.status ?? null
+    if (status === 'done' && lastSeenStatusRef.current !== 'done') {
       window.setTimeout(() => {
         partsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }, 60)
-    } catch (err) {
-      setFindError(err instanceof Error ? err.message : 'Could not find parts.')
-    } finally {
-      setFindingParts(false)
     }
-  }
+    lastSeenStatusRef.current = status
+  }, [findPartsRun?.status])
 
   /* ------------------------------ Cart integration --------------------- */
   const partKey = (p: PartOption) =>
@@ -519,6 +570,11 @@ export default function Builder() {
       supplier: p.provider,
       unitPrice: p.unit_price ?? 0,
       quantity: slot.quantity || 1,
+      imageUrl: p.image_url ?? undefined,
+      manufacturer: p.manufacturer ?? undefined,
+      mpn: p.manufacturer_part_number ?? undefined,
+      datasheetUrl: p.datasheet_url ?? undefined,
+      productUrl: p.product_url ?? undefined,
     })
     setAddedPartKeys((prev) => new Set(prev).add(key))
   }
@@ -546,8 +602,9 @@ export default function Builder() {
     }
   }, [phase])
 
-  /* ------------------------- Cleanup on unmount -------------------------- */
-  useEffect(() => () => abortRef.current?.abort(), [])
+  /* The build stream lives in chatStreamStore so navigating away mid-build
+   * keeps it running. No unmount cleanup needed — `resetRun` is the explicit
+   * cancel path. */
 
   /* ------------------------- Project-idea prefill ------------------------ */
   const prefillConsumed = useRef(false)
@@ -564,7 +621,7 @@ export default function Builder() {
 
     if (prefill.autoSubmit && prefill.description && prefill.skill) {
       const t = window.setTimeout(() => {
-        const msg = composeBuildMessage({
+        const composed = composeBuildMessage({
           skill: prefill.skill!,
           description: prefill.description!,
           platform: prefill.platform,
@@ -573,7 +630,7 @@ export default function Builder() {
           special: [],
           bulkPurchase: false,
         })
-        void runBuild(msg)
+        runBuild(composed)
       }, 30)
       return () => window.clearTimeout(t)
     }
@@ -800,6 +857,9 @@ export default function Builder() {
                     <div>
                       <div className="builder-component-type">{c.type || '—'}</div>
                       {c.role ? <div className="builder-component-meta">{c.role}</div> : null}
+                      {c.reasoning ? (
+                        <p className="builder-component-reasoning">{c.reasoning}</p>
+                      ) : null}
                     </div>
                     <label className="builder-component-qty">
                       qty

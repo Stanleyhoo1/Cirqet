@@ -8,6 +8,15 @@ export type CartItem = {
   unitPrice: number
   quantity: number
   selected: boolean
+  // Optional metadata so the cart can render an image and open the same
+  // ComponentDetailModal that the search results use.
+  imageUrl?: string
+  manufacturer?: string
+  category?: string
+  datasheetUrl?: string
+  productUrl?: string
+  /** Manufacturer part number, when distinct from the supplier `partNo`. */
+  mpn?: string
 }
 
 type CartContextValue = {
@@ -81,6 +90,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         unitPrice: part.unitPrice,
         quantity: qty,
         selected: true,
+        imageUrl: part.imageUrl,
+        manufacturer: part.manufacturer,
+        category: part.category,
+        datasheetUrl: part.datasheetUrl,
+        productUrl: part.productUrl,
+        mpn: part.mpn,
       }]
     })
   }

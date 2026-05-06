@@ -6,24 +6,31 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react'
 import {
   deleteSession as apiDeleteSession,
   getSession,
   listSessions,
+  renameSession as apiRenameSession,
   type ChatKind,
   type ChatMessage,
   type ChatSessionFull,
   type ChatSessionSummary,
 } from '../lib/chat'
 import {
-  streamCreateSession,
-  streamSendMessage,
-  type StreamEvent,
-} from '../lib/chatStream'
+  dismissStream,
+  getStreamBySession,
+  startStream,
+  subscribe as subscribeStreams,
+} from '../lib/chatStreamStore'
 import ComponentDetailModal, {
   type PartDetail,
 } from '../components/parts/ComponentDetailModal'
+import { Badge } from '../components/ui'
+import { useCart } from '../cart/CartContext'
+import { useSaved } from '../lib/saved'
+import '../pages/search.css'
 import './chat.css'
 
 
@@ -55,9 +62,303 @@ const PlusSVG = () => (
   </svg>
 )
 
+const PencilSVG = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M14 4l6 6-12 12H2v-6z" />
+    <path d="M12.5 5.5 18 11" />
+  </svg>
+)
+
 /* ------------------------------------------------------------------------ */
 /* Tool result rendering                                                     */
 /* ------------------------------------------------------------------------ */
+const PlusSmallSVG = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+)
+
+const CheckSmallSVG = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12l4 4L19 7" />
+  </svg>
+)
+
+const BookmarkSVG = ({ filled }: { filled?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 4h12v17l-6-4-6 4z" />
+  </svg>
+)
+
+function fmtPrice(p: number | null | undefined): string {
+  if (p == null || !Number.isFinite(p)) return '—'
+  return `$${p.toFixed(2)}`
+}
+
+/** Render a single search-result-card-style block for one component row.
+ *  Used both for the recommended pick and the alternatives list. */
+function ChatSearchResultCard({
+  row,
+  onSelect,
+  recommended = false,
+}: {
+  row: Record<string, unknown>
+  onSelect: (part: PartDetail) => void
+  recommended?: boolean
+}) {
+  const { addItem, items: cartItems } = useCart()
+  const { isSaved, toggle: toggleSaved } = useSaved()
+
+  const partNo = (row.mpn as string) || (row.id as string) || '—'
+  const manufacturer = (row.manufacturer as string) || ''
+  const description = (row.description as string) || undefined
+  const category = (row.category as string) || undefined
+  const imageUrl = (row.image_url as string) || undefined
+  const datasheetUrl = (row.datasheet_url as string) || undefined
+  const best = (row.best as Record<string, unknown> | null) ?? null
+  const supplier = (best?.supplier as string) || '—'
+  const price = (best?.price as number | null | undefined) ?? null
+  const stockQty = (best?.stock as number | null | undefined) ?? null
+  const productUrl = (best?.product_url as string) || undefined
+
+  const stockBadge =
+    stockQty == null ? null
+      : stockQty <= 0 ? <Badge variant="red">Out</Badge>
+      : stockQty < 10 ? <Badge variant="orange">Low</Badge>
+      : <Badge variant="blue">In Stock</Badge>
+
+  const added = cartItems.some((it) => it.partNo === partNo)
+  const saved = isSaved(partNo)
+
+  return (
+    <article
+      className={`search-result-card${recommended ? ' is-recommended' : ''}`}
+      onClick={() => onSelect(row as PartDetail)}
+      style={{ cursor: 'pointer' }}
+    >
+      <div className="search-result-image">
+        {imageUrl ? <img src={imageUrl} alt="" /> : <span className="search-result-image-placeholder">IC</span>}
+      </div>
+
+      <div className="search-result-body">
+        <div className="search-result-row1">
+          <span className="search-result-name">{partNo}</span>
+          {stockBadge}
+          {recommended ? <Badge variant="blue">Recommended</Badge> : null}
+          <span className="search-result-supplier">{supplier}</span>
+        </div>
+
+        {description ? <p className="search-result-desc">{description}</p> : null}
+
+        <div className="search-result-meta">
+          <span className="search-result-price">{fmtPrice(price)}</span>
+          {stockQty != null && stockQty > 0 ? (
+            <span className="search-result-stockcount">{stockQty.toLocaleString()} in stock</span>
+          ) : null}
+          {category ? <Badge variant="dim">{category}</Badge> : null}
+          {manufacturer ? <span className="search-result-stockcount">{manufacturer}</span> : null}
+        </div>
+      </div>
+
+      <div className="search-result-actions" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className={`search-result-add${added ? ' is-added' : ''}`}
+          onClick={() =>
+            addItem({
+              partNo,
+              name: partNo,
+              description,
+              supplier,
+              unitPrice: price ?? 0,
+              imageUrl,
+              category,
+              datasheetUrl,
+              productUrl,
+              manufacturer: manufacturer || undefined,
+              mpn: (row.mpn as string) || undefined,
+            })
+          }
+          aria-label={added ? `${partNo} added to cart` : `Add ${partNo} to cart`}
+        >
+          {added ? <CheckSmallSVG /> : <PlusSmallSVG />}
+          <span>{added ? 'Added' : 'Add'}</span>
+        </button>
+        <button
+          type="button"
+          className={`search-result-save${saved ? ' is-saved' : ''}`}
+          onClick={() =>
+            toggleSaved({
+              partNo,
+              name: partNo,
+              description,
+              supplier,
+              unitPrice: price,
+              stock: stockQty == null ? 'unknown' : stockQty <= 0 ? 'out' : stockQty < 10 ? 'low' : 'in_stock',
+              category,
+              imageUrl,
+              productUrl,
+              savedAt: Date.now(),
+            })
+          }
+          aria-pressed={saved}
+          aria-label={saved ? `Remove ${partNo} from saved` : `Save ${partNo}`}
+          title={saved ? 'Saved' : 'Save'}
+        >
+          <BookmarkSVG filled={saved} />
+        </button>
+      </div>
+    </article>
+  )
+}
+
+function ChatSearchResults({
+  rows,
+  onSelectPart,
+}: {
+  rows: Array<Record<string, unknown>>
+  onSelectPart: (part: PartDetail) => void
+}) {
+  const [showAlts, setShowAlts] = useState(false)
+  if (rows.length === 0) {
+    return (
+      <div className="chat-tool-results">
+        <div className="chat-tool-results-summary">No matches found.</div>
+      </div>
+    )
+  }
+  // 1 recommended + up to 5 alternatives
+  const recommended = rows[0]
+  const alternatives = rows.slice(1, 6)
+  return (
+    <div className="chat-tool-results">
+      <div className="chat-search-results-list">
+        <ChatSearchResultCard row={recommended} onSelect={onSelectPart} recommended />
+        {alternatives.length > 0 ? (
+          <button
+            type="button"
+            className="chat-search-alts-toggle"
+            onClick={() => setShowAlts((s) => !s)}
+          >
+            {showAlts
+              ? 'Hide alternatives'
+              : `Show ${alternatives.length} alternative${alternatives.length === 1 ? '' : 's'}`}
+          </button>
+        ) : null}
+        {showAlts
+          ? alternatives.map((row, i) => (
+              <ChatSearchResultCard key={`${row.id ?? i}`} row={row} onSelect={onSelectPart} />
+            ))
+          : null}
+      </div>
+    </div>
+  )
+}
+
+/** Project-Builder find-parts shapes. Mirrors backend FindPartsResponse so we
+ *  don't have to adapt at every render site. */
+interface PartOption {
+  provider: string
+  title: string
+  manufacturer?: string | null
+  manufacturer_part_number?: string | null
+  supplier_part_number?: string | null
+  unit_price?: number | null
+  in_stock_quantity?: number | null
+  product_url?: string | null
+  image_url?: string | null
+  datasheet_url?: string | null
+}
+
+interface FindPartsBuildSlot {
+  component_type: string
+  role?: string | null
+  quantity: number
+  required: boolean
+  selected: PartOption | null
+  alternatives: PartOption[]
+  selection_reason?: string | null
+}
+
+/** Adapt a `PartOption` from the find-parts response into the row shape
+ *  `ChatSearchResultCard` expects. Lets us reuse the same visual without
+ *  duplicating all the cart/save plumbing. */
+function partOptionToRow(p: PartOption): Record<string, unknown> {
+  const partNo = p.manufacturer_part_number || p.supplier_part_number || p.title
+  return {
+    id: partNo,
+    mpn: p.manufacturer_part_number || p.supplier_part_number || partNo,
+    manufacturer: p.manufacturer ?? '',
+    description: p.title,
+    image_url: p.image_url ?? undefined,
+    datasheet_url: p.datasheet_url ?? undefined,
+    best: {
+      supplier: p.provider,
+      supplier_pn: p.supplier_part_number ?? null,
+      price: p.unit_price ?? null,
+      stock: p.in_stock_quantity ?? null,
+      product_url: p.product_url ?? null,
+    },
+  }
+}
+
+function FindPartsSlot({
+  slot,
+  onSelectPart,
+}: {
+  slot: FindPartsBuildSlot
+  onSelectPart: (part: PartDetail) => void
+}) {
+  const [showAlts, setShowAlts] = useState(false)
+  const alts = slot.alternatives ?? []
+  return (
+    <div className="chat-find-parts-slot">
+      <div className="chat-find-parts-slot-head">
+        <span className="chat-find-parts-slot-type">
+          {slot.component_type} × {slot.quantity}
+        </span>
+        {slot.role ? <span className="chat-find-parts-slot-role">{slot.role}</span> : null}
+      </div>
+      {slot.selection_reason ? (
+        <p className="chat-find-parts-slot-reason">{slot.selection_reason}</p>
+      ) : null}
+
+      {slot.selected ? (
+        <ChatSearchResultCard
+          row={partOptionToRow(slot.selected)}
+          onSelect={onSelectPart}
+          recommended
+        />
+      ) : (
+        <div className="chat-find-parts-no-match">
+          No supplier match was selected for this component.
+        </div>
+      )}
+
+      {alts.length > 0 ? (
+        <button
+          type="button"
+          className="chat-search-alts-toggle"
+          onClick={() => setShowAlts((s) => !s)}
+        >
+          {showAlts
+            ? 'Hide alternatives'
+            : `Show ${alts.length} alternative${alts.length === 1 ? '' : 's'}`}
+        </button>
+      ) : null}
+      {showAlts
+        ? alts.map((alt, i) => (
+            <ChatSearchResultCard
+              key={`${slot.component_type}-alt-${i}`}
+              row={partOptionToRow(alt)}
+              onSelect={onSelectPart}
+            />
+          ))
+        : null}
+    </div>
+  )
+}
+
 function ToolResultCards({
   name,
   result,
@@ -70,54 +371,105 @@ function ToolResultCards({
   if (name === 'search_components' && result && typeof result === 'object') {
     const r = result as { results?: Array<Record<string, unknown>>; count?: number }
     const results = Array.isArray(r.results) ? r.results : []
-    return (
-      <div className="chat-tool-results">
-        <div className="chat-tool-results-summary">{results.length} part{results.length === 1 ? '' : 's'} found</div>
-        {results.slice(0, 6).map((row, i) => {
-          const best = (row.best as Record<string, unknown> | null) ?? null
-          const price = best?.price as number | null | undefined
-          return (
-            <button
-              key={`${row.id ?? i}`}
-              type="button"
-              className="chat-tool-card"
-              onClick={() => onSelectPart(row as PartDetail)}
-            >
-              <div>
-                <div className="chat-tool-card-title">{(row.mpn as string) || (row.id as string) || '—'}</div>
-                <div className="chat-tool-card-meta">
-                  {(row.manufacturer as string) || ''}
-                  {best?.supplier ? ` · ${best.supplier}` : ''}
-                  {row.category ? ` · ${row.category}` : ''}
-                </div>
-              </div>
-              <div className="chat-tool-card-price">{price != null ? `$${price.toFixed(2)}` : '—'}</div>
-            </button>
-          )
-        })}
-      </div>
-    )
+    return <ChatSearchResults rows={results} onSelectPart={onSelectPart} />
   }
 
   if (name === 'build_bom' && result && typeof result === 'object') {
-    const r = result as { components?: Array<Record<string, unknown>>; count?: number }
+    const r = result as {
+      components?: Array<Record<string, unknown>>
+      count?: number
+      error?: string
+    }
     const comps = Array.isArray(r.components) ? r.components : []
     return (
       <div className="chat-tool-results">
-        <div className="chat-tool-results-summary">{comps.length} component{comps.length === 1 ? '' : 's'} in BOM</div>
-        <div className="chat-bom-list">
+        {r.error ? (
+          <div className="chat-tool-error" role="alert">
+            BOM generation failed: {r.error}
+          </div>
+        ) : null}
+        <div className="chat-tool-results-summary">
+          {comps.length} component{comps.length === 1 ? '' : 's'} in BOM
+        </div>
+        <div className="chat-bom-cards">
           {comps.map((c, i) => (
-            <div key={i} className="chat-bom-item">
-              <div className="chat-bom-item-type">{(c.type as string) || '—'}</div>
-              <div className="chat-bom-item-qty">qty {c.quantity as number || 1}</div>
-            </div>
+            <BomComponentBlock key={i} component={c} onSelectPart={onSelectPart} />
           ))}
         </div>
       </div>
     )
   }
 
+  if (name === 'find_parts' && result && typeof result === 'object') {
+    const r = result as { build?: FindPartsBuildSlot[]; errors?: string[] }
+    const slots = Array.isArray(r.build) ? r.build : []
+    return (
+      <div className="chat-tool-results">
+        <div className="chat-tool-results-summary">
+          Sourced parts ({slots.length})
+        </div>
+        <div className="chat-find-parts-list">
+          {slots.map((slot, i) => (
+            <FindPartsSlot key={`${slot.component_type}-${i}`} slot={slot} onSelectPart={onSelectPart} />
+          ))}
+        </div>
+        {r.errors && r.errors.length > 0 ? (
+          <div className="chat-tool-error" role="alert">
+            <strong>Some components had issues:</strong>
+            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+              {r.errors.map((e, i) => <li key={i}>{e}</li>)}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+
   return null
+}
+
+/* ------------------------------------------------------------------------ */
+/* BOM component card — generic type/role/reasoning summary.                 */
+/* Sourcing data is a separate `find_parts` tool turn rendered below this    */
+/* one; this card is the project-plan recap, not a sourcing target.          */
+/* ------------------------------------------------------------------------ */
+function BomComponentBlock({
+  component,
+}: {
+  component: Record<string, unknown>
+  onSelectPart: (part: PartDetail) => void
+}) {
+  const type = (component.type as string) || '—'
+  const role = component.role as string | undefined
+  const qty = (component.quantity as number) || 1
+  const required = component.required !== false
+  const reasoning = component.reasoning as string | undefined
+  const specs = (component.specs as Record<string, unknown> | undefined) || {}
+  const specEntries = Object.entries(specs).slice(0, 4)
+
+  return (
+    <article className="chat-bom-card">
+      <div className="chat-bom-card-body">
+        <div className="chat-bom-card-row1">
+          <span className="chat-bom-card-title">{type}</span>
+          {!required ? <span className="chat-bom-card-tag">optional</span> : null}
+          <span className="chat-bom-card-qty">qty {qty}</span>
+        </div>
+        {role ? <p className="chat-bom-card-role">{role}</p> : null}
+        {specEntries.length > 0 ? (
+          <ul className="chat-bom-card-specs">
+            {specEntries.map(([k, v]) => (
+              <li key={k}>
+                <span className="chat-bom-card-spec-key">{k}</span>
+                <span className="chat-bom-card-spec-val">{String(v)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {reasoning ? <p className="chat-bom-card-reasoning">{reasoning}</p> : null}
+      </div>
+    </article>
+  )
 }
 
 /* ------------------------------------------------------------------------ */
@@ -160,15 +512,20 @@ export default function Chat({
   const [activeSession, setActiveSession] = useState<ChatSessionFull | null>(null)
   const [loadingThread, setLoadingThread] = useState(false)
 
-  // Streaming state
-  const [streamingText, setStreamingText] = useState('')
-  const [streamingTools, setStreamingTools] = useState<
-    Array<{ kind: 'call' | 'result'; name: string; arguments?: Record<string, unknown>; result?: unknown }>
-  >([])
+  // Streaming state lives in a module-level store so navigating away mid-reply
+  // doesn't kill the in-flight request. Subscribe to whatever stream targets
+  // the currently active session.
+  const activeStream = useSyncExternalStore(
+    subscribeStreams,
+    () => (activeSessionId != null ? getStreamBySession(activeSessionId) : null),
+    () => null,
+  )
+  const sending = activeStream?.status === 'pending'
+  const streamingText = activeStream?.streamingText ?? ''
+  const streamingTools = activeStream?.streamingTools ?? []
+
   const [composerValue, setComposerValue] = useState('')
-  const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const abortRef = useRef<AbortController | null>(null)
 
   const threadRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
@@ -203,8 +560,6 @@ export default function Chat({
   useEffect(() => {
     if (activeSessionId == null) {
       setActiveSession(null)
-      setStreamingText('')
-      setStreamingTools([])
       return
     }
     if (activeSession?.id === activeSessionId) return
@@ -223,132 +578,76 @@ export default function Chat({
     el.scrollTop = el.scrollHeight
   }, [activeSession?.messages.length, streamingText, streamingTools.length])
 
-  /* -------- Sending: shared event handler -------- */
-  const handleStreamEvent = useCallback((evt: StreamEvent, optimisticUserMsg: string) => {
-    switch (evt.type) {
-      case 'session_created':
-        // Immediately switch to the new session with one optimistic user message.
-        setActiveSession({
-          id: evt.session.id,
-          kind: evt.session.kind,
-          title: evt.session.title,
-          created_at: evt.session.created_at,
-          updated_at: evt.session.updated_at,
-          messages: [{
-            id: -1,
-            role: 'user',
-            content: optimisticUserMsg,
-            created_at: new Date().toISOString(),
-          }],
-        })
-        // Insert the new session into the sidebar.
-        setSessions((prev) => [
-          {
-            id: evt.session.id,
-            kind: evt.session.kind,
-            title: evt.session.title,
-            created_at: evt.session.created_at,
-            updated_at: evt.session.updated_at,
-            message_count: 1,
-            preview: optimisticUserMsg.slice(0, 160),
-          },
-          ...prev,
-        ])
-        onSessionCreated(evt.session.id)
-        break
-
-      case 'text':
-        setStreamingText((prev) => prev + evt.delta)
-        break
-
-      case 'tool_call_start':
-        setStreamingTools((prev) => [
-          ...prev,
-          { kind: 'call', name: evt.name, arguments: evt.arguments },
-        ])
-        break
-
-      case 'tool_result':
-        setStreamingTools((prev) => [
-          ...prev,
-          { kind: 'result', name: evt.name, result: evt.result },
-        ])
-        break
-
-      case 'assistant_done':
-        // Wait for `persisted` to swap in the canonical messages.
-        break
-
-      case 'persisted':
-        // Replace the streaming buffer with the real persisted messages.
-        setActiveSession((prev) => prev ? {
-          ...prev,
-          title: evt.session_title,
-          updated_at: evt.session_updated_at,
-          // Keep prior persisted messages, append the new ones.
-          messages: [...prev.messages.filter((m) => m.id !== -1), ...evt.messages],
-        } : prev)
-        // Refresh sidebar timestamp/title for this session.
-        setSessions((prev) => prev.map((s) =>
-          s.id === activeSession?.id || s.id === (activeSession?.id ?? -999)
-            ? { ...s, title: evt.session_title, updated_at: evt.session_updated_at, message_count: s.message_count + evt.messages.length }
-            : s,
-        ))
-        setStreamingText('')
-        setStreamingTools([])
-        break
-
-      case 'error':
-        setError(evt.message)
-        break
-    }
-  }, [activeSession?.id, onSessionCreated])
-
+  /* -------- Sending -------- */
   const sendMessage = useCallback(async (msg: string) => {
     const trimmed = msg.trim()
     if (!trimmed || sending) return
-
     setError(null)
-    setSending(true)
-    setStreamingText('')
-    setStreamingTools([])
-    abortRef.current?.abort()
-    const ctrl = new AbortController()
-    abortRef.current = ctrl
-
-    try {
-      if (activeSession) {
-        // Optimistic user bubble
-        setActiveSession((prev) => prev ? {
-          ...prev,
-          messages: [...prev.messages, {
-            id: -1,
-            role: 'user',
-            content: trimmed,
-            created_at: new Date().toISOString(),
-          }],
-        } : prev)
-        await streamSendMessage({
-          sessionId: activeSession.id,
-          message: trimmed,
-          signal: ctrl.signal,
-          onEvent: (e) => handleStreamEvent(e, trimmed),
-        })
-      } else {
-        await streamCreateSession({
-          kind,
-          message: trimmed,
-          signal: ctrl.signal,
-          onEvent: (e) => handleStreamEvent(e, trimmed),
-        })
-      }
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') return
-      setError(err instanceof Error ? err.message : 'Stream failed.')
-    } finally {
-      setSending(false)
+    if (activeSession) {
+      startStream({ kind, message: trimmed, sessionId: activeSession.id })
+    } else {
+      startStream({ kind, message: trimmed })
     }
-  }, [activeSession, handleStreamEvent, kind, sending])
+  }, [activeSession, kind, sending])
+
+  /* -------- Stream completion: merge final messages + dismiss entry -------- */
+  useEffect(() => {
+    if (!activeStream) return
+    if (activeStream.status === 'error') {
+      setError(activeStream.error ?? 'Stream failed.')
+      dismissStream(activeStream.key)
+      return
+    }
+    if (activeStream.status !== 'done') return
+
+    if (activeStream.finalMessages && activeStream.finalMessages.length > 0) {
+      const finalMsgs = activeStream.finalMessages
+      const newTitle = activeStream.finalSessionTitle
+      const newUpdated = activeStream.finalSessionUpdatedAt
+      setActiveSession((prev) => {
+        if (!prev) return prev
+        // Skip the merge if these messages already arrived via a fresh
+        // getSession (happens when the stream finishes while the user is
+        // viewing a different session, then they come back).
+        const existingIds = new Set(prev.messages.map((m) => m.id))
+        const toAdd = finalMsgs.filter((m) => !existingIds.has(m.id))
+        if (toAdd.length === 0) {
+          return {
+            ...prev,
+            title: newTitle ?? prev.title,
+            updated_at: newUpdated ?? prev.updated_at,
+          }
+        }
+        return {
+          ...prev,
+          title: newTitle ?? prev.title,
+          updated_at: newUpdated ?? prev.updated_at,
+          messages: [...prev.messages.filter((m) => m.id !== -1), ...toAdd],
+        }
+      })
+      const sid = activeStream.sessionId
+      if (sid != null) {
+        setSessions((prev) => prev.map((s) =>
+          s.id === sid
+            ? { ...s, title: newTitle ?? s.title, updated_at: newUpdated ?? s.updated_at, message_count: s.message_count + finalMsgs.length }
+            : s,
+        ))
+      }
+    }
+    dismissStream(activeStream.key)
+  }, [activeStream])
+
+  /* -------- Session created from a stream we started while sessionId was
+   *           null: surface the new id via the route callback so the URL
+   *           reflects the live session, and seed the sidebar. -------- */
+  const announcedSessionRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (!activeStream || activeStream.sessionId == null) return
+    if (announcedSessionRef.current === activeStream.sessionId) return
+    if (activeSession?.id === activeStream.sessionId) return
+    announcedSessionRef.current = activeStream.sessionId
+    onSessionCreated(activeStream.sessionId)
+  }, [activeStream?.sessionId, activeSession?.id, onSessionCreated])
 
   const handleComposerSubmit = useCallback(async () => {
     const v = composerValue
@@ -381,21 +680,60 @@ export default function Chat({
     }
   }
 
+  const handleRenameSession = async (id: number, title: string) => {
+    const cleaned = title.trim()
+    if (!cleaned) return
+    // Optimistic update so the rename feels instant.
+    setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title: cleaned } : s)))
+    setActiveSession((prev) => (prev && prev.id === id ? { ...prev, title: cleaned } : prev))
+    try {
+      const updated = await apiRenameSession(id, cleaned)
+      // Backend may have applied additional cleanup; resync.
+      setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title: updated.title } : s)))
+      setActiveSession((prev) => (prev && prev.id === id ? { ...prev, title: updated.title } : prev))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not rename conversation.')
+      void loadSidebar()
+    }
+  }
+
   const handleNewSession = () => {
     setActiveSession(null)
-    setStreamingText('')
-    setStreamingTools([])
     onSessionDeleted() // drops ?session= from URL
   }
 
   /* -------- Derived: messages to render -------- */
   const renderedMessages = useMemo(() => {
     if (!activeSession) return []
-    // Hide bare "tool" rows from the user-facing thread; their data is
-    // instead rendered as cards under the assistant message that triggered
-    // them. We also hide the assistant tool_calls scaffolding row.
-    return activeSession.messages.filter((m) => m.role === 'user' || (m.role === 'assistant' && m.content))
-  }, [activeSession])
+    // Hide bare "tool" rows from the user-facing thread; their data renders
+    // inside the assistant message that triggered them. Keep assistant rows
+    // that have any text content OR a tool_calls payload (so the kickoff
+    // BOM cards still render even when the assistant said nothing textual).
+    const list = activeSession.messages.filter((m) => {
+      if (m.role === 'user') return true
+      if (m.role !== 'assistant') return false
+      if (m.content) return true
+      const calls = (m.payload && typeof m.payload === 'object'
+        ? (m.payload as Record<string, unknown>).tool_calls
+        : null)
+      return Array.isArray(calls) && calls.length > 0
+    })
+    // Optimistic user message from an in-flight stream — survives
+    // re-mounts because the store outlives the component.
+    if (
+      activeStream &&
+      activeStream.sessionId === activeSession.id &&
+      activeStream.status === 'pending'
+    ) {
+      list.push({
+        id: -1,
+        role: 'user',
+        content: activeStream.optimisticUserMessage,
+        created_at: new Date().toISOString(),
+      } as ChatMessage)
+    }
+    return list
+  }, [activeSession, activeStream])
 
   /* -------- Tool result cards from PERSISTED tool messages -------- */
   const persistedToolByCallId = useMemo(() => {
@@ -432,27 +770,14 @@ export default function Chat({
         ) : (
           <ul className="chat-sidebar-list">
             {sessions.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  className={`chat-session-row${activeSession?.id === s.id ? ' is-active' : ''}`}
-                  onClick={() => handleSelectSession(s)}
-                >
-                  <div className="chat-session-row-title">{s.title}</div>
-                  <div className="chat-session-row-meta">
-                    <span>{s.message_count} msg</span>
-                    <span>{formatRelative(s.updated_at)}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="chat-session-row-delete"
-                    onClick={(e) => { e.stopPropagation(); void handleDeleteSession(s.id) }}
-                    aria-label="Delete conversation"
-                  >
-                    <TrashSVG />
-                  </button>
-                </button>
-              </li>
+              <SessionRow
+                key={s.id}
+                session={s}
+                isActive={activeSession?.id === s.id}
+                onSelect={() => handleSelectSession(s)}
+                onDelete={() => handleDeleteSession(s.id)}
+                onRename={(newTitle) => handleRenameSession(s.id, newTitle)}
+              />
             ))}
             {nextCursor ? (
               <button type="button" className="chat-load-more" onClick={() => loadSidebar(nextCursor)}>
@@ -527,7 +852,9 @@ export default function Chat({
                       if (t.kind === 'call') {
                         return (
                           <div key={`call-${i}`} className="chat-tool-indicator" style={{ marginBottom: 8 }}>
-                            {t.name === 'build_bom' ? 'Generating BOM…' : 'Searching components…'}
+                            {t.name === 'build_bom' ? 'Generating BOM…'
+                              : t.name === 'find_parts' ? 'Sourcing parts…'
+                              : 'Searching components…'}
                           </div>
                         )
                       }
@@ -541,9 +868,15 @@ export default function Chat({
                         </div>
                       )
                     })}
-                    <span className={streamingText ? 'chat-bubble-streaming' : ''}>
-                      {streamingText || (streamingTools.length === 0 ? '…' : '')}
-                    </span>
+                    {streamingText ? (
+                      <span className="chat-bubble-streaming">{streamingText}</span>
+                    ) : streamingTools.length === 0 ? (
+                      <span className="chat-thinking" aria-label="Thinking">
+                        <span className="chat-thinking-dot" />
+                        <span className="chat-thinking-dot" />
+                        <span className="chat-thinking-dot" />
+                      </span>
+                    ) : null}
                   </div>
                 </div>
               ) : null}
@@ -618,5 +951,120 @@ function MessageRow({
         {msg.content || (triggeredCalls.length === 0 ? '…' : '')}
       </div>
     </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Session row — sidebar item with inline rename                             */
+/* ------------------------------------------------------------------------ */
+function SessionRow({
+  session,
+  isActive,
+  onSelect,
+  onDelete,
+  onRename,
+}: {
+  session: ChatSessionSummary
+  isActive: boolean
+  onSelect: () => void
+  onDelete: () => void
+  onRename: (title: string) => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(session.title)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!editing) return
+    setDraft(session.title)
+    const t = window.setTimeout(() => {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }, 0)
+    return () => window.clearTimeout(t)
+  }, [editing, session.title])
+
+  const commit = () => {
+    const trimmed = draft.trim()
+    if (trimmed && trimmed !== session.title) {
+      onRename(trimmed)
+    }
+    setEditing(false)
+  }
+
+  const cancel = () => {
+    setDraft(session.title)
+    setEditing(false)
+  }
+
+  return (
+    <li>
+      <div
+        role="button"
+        tabIndex={0}
+        className={`chat-session-row${isActive ? ' is-active' : ''}`}
+        onClick={editing ? undefined : onSelect}
+        onKeyDown={(e) => {
+          if (editing) return
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onSelect()
+          }
+        }}
+      >
+        {editing ? (
+          <input
+            ref={inputRef}
+            className="chat-session-rename-input"
+            value={draft}
+            maxLength={200}
+            onChange={(e) => setDraft(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                commit()
+              } else if (e.key === 'Escape') {
+                e.preventDefault()
+                cancel()
+              }
+            }}
+            onBlur={commit}
+          />
+        ) : (
+          <div
+            className="chat-session-row-title"
+            title={session.title}
+            onDoubleClick={(e) => { e.stopPropagation(); setEditing(true) }}
+          >
+            {session.title}
+          </div>
+        )}
+        <div className="chat-session-row-meta">
+          <span>{session.message_count} msg</span>
+          <span>{formatRelative(session.updated_at)}</span>
+        </div>
+        <div className="chat-session-row-actions">
+          <button
+            type="button"
+            className="chat-session-row-action"
+            onClick={(e) => { e.stopPropagation(); setEditing(true) }}
+            aria-label="Rename conversation"
+            title="Rename"
+          >
+            <PencilSVG />
+          </button>
+          <button
+            type="button"
+            className="chat-session-row-action chat-session-row-action--delete"
+            onClick={(e) => { e.stopPropagation(); onDelete() }}
+            aria-label="Delete conversation"
+            title="Delete"
+          >
+            <TrashSVG />
+          </button>
+        </div>
+      </div>
+    </li>
   )
 }

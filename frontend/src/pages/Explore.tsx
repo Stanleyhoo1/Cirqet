@@ -823,8 +823,15 @@ export default function Explore() {
                             addItem({
                               partNo: c.partNo,
                               name: c.name || c.partNo,
+                              description: c.description,
                               supplier: c.supplier,
                               unitPrice: c.price ?? 0,
+                              imageUrl: c.imageUrl,
+                              category: c.category,
+                              datasheetUrl: c.datasheetUrl,
+                              productUrl: c.productUrl,
+                              manufacturer: c.raw.manufacturer ?? undefined,
+                              mpn: c.raw.mpn ?? undefined,
                             })
                           }
                           aria-label={added ? `${c.partNo} added to cart` : `Add ${c.partNo} to cart`}
