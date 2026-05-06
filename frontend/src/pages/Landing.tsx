@@ -102,7 +102,7 @@ export default function Landing() {
   const handleSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const q = query.trim()
-    navigate(q ? `/app/search?q=${encodeURIComponent(q)}` : '/app/search')
+    navigate(q ? `/app/explore?q=${encodeURIComponent(q)}` : '/app/explore')
   }
 
   return (

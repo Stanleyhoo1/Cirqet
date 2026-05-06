@@ -1,13 +1,11 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
 import {
   getSearchHistory,
-  removeSearchHistoryAt,
   setSearchHistory,
-  type SearchHistoryEntry,
 } from '../lib/searchHistory'
 import {
   exportUserData,
@@ -15,6 +13,13 @@ import {
   useTheme,
   type ThemePref,
 } from '../lib/settings'
+import {
+  deleteSession as apiDeleteSession,
+  importLegacyHistory,
+  listSessions,
+  type ChatKind,
+  type ChatSessionSummary,
+} from '../lib/chat'
 import { Badge, EmptyState, Skeleton } from '../components/ui'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import './profile.css'
@@ -46,19 +51,6 @@ function formatRelative(ts: number): string {
   return formatDate(ts)
 }
 
-function deriveTags(query: string): string[] {
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const w of query.split(/\s+/)) {
-    const t = w.toLowerCase().replace(/[^a-z0-9-]/g, '')
-    if (t.length >= 3 && !seen.has(t)) {
-      seen.add(t)
-      out.push(t)
-      if (out.length >= 4) break
-    }
-  }
-  return out
-}
 
 /* -------------------------------------------------------------------------- */
 /* Icons                                                                       */
@@ -87,7 +79,6 @@ const DownloadIcon = () => (
 /* -------------------------------------------------------------------------- */
 /* Component                                                                   */
 /* -------------------------------------------------------------------------- */
-type DateFilter = 'all' | '7d' | '30d'
 
 export default function Profile() {
   const { user, updateProfile } = useAuth()
@@ -121,44 +112,74 @@ export default function Profile() {
 
   useDocumentMeta('Profile')
 
-  /* ---------------------------- Past requests ---------------------------- */
-  const [history, setHistoryState] = useState<SearchHistoryEntry[]>([])
-  const [historyLoading, setHistoryLoading] = useState(true)
-  useEffect(() => {
-    // Defer one tick so the skeleton briefly shows.
-    const t = window.setTimeout(() => {
-      setHistoryState(getSearchHistory())
-      setHistoryLoading(false)
-    }, 120)
-    return () => window.clearTimeout(t)
+  /* ---------------------------- Conversation history -------------------- */
+  const [activeKind, setActiveKind] = useState<ChatKind>('search')
+  const [sessions, setSessions] = useState<ChatSessionSummary[]>([])
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [sessionsLoading, setSessionsLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [historyError, setHistoryError] = useState<string | null>(null)
+  const [importStatus, setImportStatus] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
+  const legacyCount = useMemo(() => getSearchHistory().length, [])
+
+  const fetchSessions = useCallback(async (kind: ChatKind, cursor?: string) => {
+    if (cursor) setLoadingMore(true)
+    else setSessionsLoading(true)
+    setHistoryError(null)
+    try {
+      const res = await listSessions({ kind, cursor, limit: 30 })
+      setSessions((prev) => (cursor ? [...prev, ...res.sessions] : res.sessions))
+      setNextCursor(res.next_cursor)
+    } catch (err) {
+      setHistoryError(err instanceof Error ? err.message : 'Could not load history.')
+    } finally {
+      setSessionsLoading(false)
+      setLoadingMore(false)
+    }
   }, [])
-  const [historyQuery, setHistoryQuery] = useState('')
-  const [dateFilter, setDateFilter] = useState<DateFilter>('all')
 
-  const visibleHistory = useMemo(() => {
-    const now = Date.now()
-    const day = 86_400_000
-    const cutoff = dateFilter === '7d' ? now - 7 * day : dateFilter === '30d' ? now - 30 * day : 0
-    const q = historyQuery.trim().toLowerCase()
-    return history.filter((e) => {
-      if (cutoff && e.timestamp < cutoff) return false
-      if (q && !e.query.toLowerCase().includes(q)) return false
-      return true
-    })
-  }, [history, historyQuery, dateFilter])
+  useEffect(() => {
+    void fetchSessions(activeKind)
+  }, [activeKind, fetchSessions])
 
-  const deleteHistoryEntry = (timestamp: number) => {
-    removeSearchHistoryAt(timestamp)
-    setHistoryState((prev) => prev.filter((e) => e.timestamp !== timestamp))
+  const handleDeleteSession = async (id: number) => {
+    setSessions((prev) => prev.filter((s) => s.id !== id))
+    try {
+      await apiDeleteSession(id)
+    } catch {
+      // refetch on failure to resync
+      void fetchSessions(activeKind)
+    }
   }
 
-  const replaySearch = (entry: SearchHistoryEntry) => {
-    navigate(`/app/search?q=${encodeURIComponent(entry.query)}`)
+  const openSession = (s: ChatSessionSummary) => {
+    // Phase 2 wires the chat UI on /app/{kind}; this URL will load the session.
+    const route = s.kind === 'build' ? '/app/my-projects' : '/app/explore'
+    navigate(`${route}?session=${s.id}`)
   }
 
-  const clearAllHistory = () => {
-    setSearchHistory([])
-    setHistoryState([])
+  const handleImportLegacy = async () => {
+    const entries = getSearchHistory()
+    if (entries.length === 0) {
+      setImportStatus('No legacy searches found in this browser.')
+      return
+    }
+    setImporting(true)
+    setImportStatus(null)
+    try {
+      const res = await importLegacyHistory(
+        entries.map((e) => ({ query: e.query, timestamp: e.timestamp, result_count: e.resultCount, kind: 'search' })),
+      )
+      setImportStatus(`Imported ${res.imported} entr${res.imported === 1 ? 'y' : 'ies'}.`)
+      // Wipe localStorage so the offer doesn't keep nagging.
+      setSearchHistory([])
+      void fetchSessions(activeKind)
+    } catch (err) {
+      setImportStatus(err instanceof Error ? `Import failed: ${err.message}` : 'Import failed.')
+    } finally {
+      setImporting(false)
+    }
   }
 
   /* ---------------------------- Settings ---------------------------- */
@@ -240,55 +261,68 @@ export default function Profile() {
         </div>
       </section>
 
-      {/* ----- Past Requests ----- */}
+      {/* ----- Conversation history ----- */}
       <section className="profile-section" aria-labelledby="hist-title">
         <div className="profile-section-head">
           <div>
-            <h2 id="hist-title" className="profile-section-title">Past Requests</h2>
+            <h2 id="hist-title" className="profile-section-title">Conversation history</h2>
             <p className="profile-section-sub">
-              Every search you've run. Click a row to re-run it.
+              Every search and project build, saved with results so you can resume any conversation.
             </p>
           </div>
-          {history.length > 0 ? (
-            <button type="button" className="profile-edit-btn" onClick={clearAllHistory}>
-              Clear all
+        </div>
+
+        <div className="profile-history-toolbar">
+          <div className="profile-filter-chips" role="tablist" aria-label="Conversation kind">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeKind === 'search'}
+              className={`profile-filter-chip${activeKind === 'search' ? ' is-active' : ''}`}
+              onClick={() => setActiveKind('search')}
+            >
+              Component Searches
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeKind === 'build'}
+              className={`profile-filter-chip${activeKind === 'build' ? ' is-active' : ''}`}
+              onClick={() => setActiveKind('build')}
+            >
+              Project Builds
+            </button>
+          </div>
+          {legacyCount > 0 ? (
+            <button
+              type="button"
+              className="profile-edit-btn"
+              onClick={handleImportLegacy}
+              disabled={importing}
+              title="Bring in old searches stored in this browser"
+            >
+              {importing ? 'Importing…' : `Import ${legacyCount} old search${legacyCount === 1 ? '' : 'es'}`}
             </button>
           ) : null}
         </div>
 
-        <div className="profile-history-toolbar">
-          <input
-            type="search"
-            className="profile-search-input"
-            placeholder="Filter by query…"
-            value={historyQuery}
-            onChange={(e) => setHistoryQuery(e.target.value)}
-          />
-          <div className="profile-filter-chips" role="group" aria-label="Date range">
-            {(['all', '7d', '30d'] as DateFilter[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`profile-filter-chip${dateFilter === f ? ' is-active' : ''}`}
-                onClick={() => setDateFilter(f)}
-                aria-pressed={dateFilter === f}
-              >
-                {f === 'all' ? 'All time' : f === '7d' ? 'Last 7 days' : 'Last 30 days'}
-              </button>
-            ))}
-          </div>
-        </div>
+        {importStatus ? (
+          <p style={{ color: 'var(--color-muted)', fontSize: '0.85rem', margin: '0 0 12px' }}>
+            {importStatus}
+          </p>
+        ) : null}
 
-        {historyLoading ? (
+        {historyError ? (
+          <div className="auth-error" role="alert" style={{ marginBottom: 12 }}>{historyError}</div>
+        ) : null}
+
+        {sessionsLoading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="profile-history-row" style={{ cursor: 'default', pointerEvents: 'none' }}>
                 <div>
                   <Skeleton width="55%" height={14} />
-                  <div style={{ marginTop: 6, display: 'flex', gap: 6 }}>
-                    <Skeleton width={42} height={14} radius={999} />
-                    <Skeleton width={56} height={14} radius={999} />
-                  </div>
+                  <Skeleton width="80%" height={12} style={{ marginTop: 6 }} />
                 </div>
                 <Skeleton width={70} height={12} />
                 <Skeleton width={56} height={12} />
@@ -296,54 +330,53 @@ export default function Profile() {
               </div>
             ))}
           </div>
-        ) : visibleHistory.length === 0 ? (
+        ) : sessions.length === 0 ? (
           <EmptyState
-            title={history.length === 0 ? 'No searches yet' : 'Nothing matches'}
+            title={activeKind === 'search' ? 'No component searches yet' : 'No project builds yet'}
             message={
-              history.length === 0
-                ? 'Searches you run from /app/search will show up here.'
-                : 'Try clearing the filter or expanding the date range.'
+              activeKind === 'search'
+                ? 'Conversations from Component Search will show up here.'
+                : 'Conversations from Project Builder will show up here.'
             }
           />
         ) : (
-          <ul className="profile-history-list" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            {visibleHistory.map((entry) => {
-              const tags = entry.tags && entry.tags.length ? entry.tags : deriveTags(entry.query)
-              return (
-                <li key={entry.timestamp}>
+          <>
+            <ul className="profile-history-list" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {sessions.map((s) => (
+                <li key={s.id}>
                   <button
                     type="button"
                     className="profile-history-row"
-                    onClick={() => replaySearch(entry)}
-                    aria-label={`Re-run search "${entry.query}"`}
+                    onClick={() => openSession(s)}
+                    aria-label={`Open ${s.title}`}
                   >
                     <div>
-                      <div className="profile-history-query">{entry.query}</div>
-                      {tags.length > 0 ? (
-                        <div className="profile-history-tags">
-                          {tags.map((t) => (
-                            <span key={t} className="profile-history-tag">{t}</span>
-                          ))}
+                      <div className="profile-history-query">{s.title}</div>
+                      {s.preview ? (
+                        <div className="profile-history-tags" style={{ display: 'block' }}>
+                          <span style={{ color: 'var(--color-muted)', fontSize: '0.82rem' }}>{s.preview}</span>
                         </div>
                       ) : null}
                     </div>
-                    <span className="profile-history-meta">{entry.resultCount} results</span>
-                    <span className="profile-history-meta">{formatRelative(entry.timestamp)}</span>
+                    <span className="profile-history-meta">
+                      {s.message_count} {s.message_count === 1 ? 'msg' : 'msgs'}
+                    </span>
+                    <span className="profile-history-meta">{formatRelative(new Date(s.updated_at).getTime())}</span>
                     <span
                       role="button"
                       tabIndex={0}
                       className="profile-history-trash"
-                      aria-label={`Delete search "${entry.query}"`}
-                      title="Delete from history"
+                      aria-label={`Delete conversation: ${s.title}`}
+                      title="Delete conversation"
                       onClick={(e) => {
                         e.stopPropagation()
-                        deleteHistoryEntry(entry.timestamp)
+                        void handleDeleteSession(s.id)
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault()
                           e.stopPropagation()
-                          deleteHistoryEntry(entry.timestamp)
+                          void handleDeleteSession(s.id)
                         }
                       }}
                     >
@@ -351,9 +384,21 @@ export default function Profile() {
                     </span>
                   </button>
                 </li>
-              )
-            })}
-          </ul>
+              ))}
+            </ul>
+            {nextCursor ? (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="profile-edit-btn"
+                  onClick={() => fetchSessions(activeKind, nextCursor)}
+                  disabled={loadingMore}
+                >
+                  {loadingMore ? 'Loading…' : 'Load older'}
+                </button>
+              </div>
+            ) : null}
+          </>
         )}
       </section>
 

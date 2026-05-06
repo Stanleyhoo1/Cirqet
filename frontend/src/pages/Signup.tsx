@@ -44,7 +44,7 @@ export default function Signup() {
     setSubmitting(true)
     try {
       await signUp({ name: name.trim(), email, password })
-      navigate('/app/search', { replace: true })
+      navigate('/app/explore', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed.')
     } finally {

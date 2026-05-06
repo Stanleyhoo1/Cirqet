@@ -106,6 +106,7 @@ async def search_database(request: Request, payload: DatabaseSearchRequest):
     rows = await semantic_search_components(
         request.app.state.pool,
         embedding,
+        query_text=payload.query.strip(),
         limit=payload.limit,
         category=payload.category,
         max_price=payload.max_price,

@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import './commandPalette.css'
 
 const QUICK_LINKS: { label: string; to: string; hint: string }[] = [
-  { label: 'Search parts',   to: '/app/search',   hint: 'Component lookup' },
-  { label: 'Project ideas',  to: '/app/projects', hint: 'Browse starter projects' },
-  { label: 'Top parts',      to: '/app/parts',    hint: 'Most selected components' },
-  { label: 'Explore',        to: '/app/explore',  hint: 'By brand or theme' },
-  { label: 'Cart',           to: '/app/cart',     hint: 'Review and checkout' },
-  { label: 'Profile',        to: '/app/profile',  hint: 'Account & settings' },
+  { label: 'Explore',         to: '/app/explore',     hint: 'Search parts or browse by brand/theme' },
+  { label: 'Project Builder', to: '/app/build',       hint: 'Generate a parts list' },
+  { label: 'My Projects',     to: '/app/my-projects', hint: 'Resume saved builds' },
+  { label: 'Project Ideas',   to: '/app/projects',    hint: 'Browse starter projects' },
+  { label: 'Cart',            to: '/app/cart',        hint: 'Review and checkout' },
+  { label: 'Profile',         to: '/app/profile',     hint: 'Account & settings' },
 ]
 
 export interface CommandPaletteProps {
@@ -69,7 +69,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       return
     }
     onClose()
-    navigate(q ? `/app/search?q=${encodeURIComponent(q)}` : '/app/search')
+    navigate(q ? `/app/explore?q=${encodeURIComponent(q)}` : '/app/explore')
   }
 
   if (!open) return null

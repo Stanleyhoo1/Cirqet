@@ -1,5 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE IF NOT EXISTS components (
     id                 UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -19,6 +20,11 @@ CREATE TABLE IF NOT EXISTS components (
 ALTER TABLE components ADD COLUMN IF NOT EXISTS mpn_norm TEXT;
 ALTER TABLE components ADD COLUMN IF NOT EXISTS manufacturer_norm TEXT;
 CREATE INDEX IF NOT EXISTS components_norm_idx ON components (mpn_norm, manufacturer_norm);
+
+CREATE INDEX IF NOT EXISTS components_mpn_trgm_idx
+    ON components USING gin (mpn gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS components_description_trgm_idx
+    ON components USING gin (description gin_trgm_ops);
 
 CREATE TABLE IF NOT EXISTS supplier_listings (
     id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

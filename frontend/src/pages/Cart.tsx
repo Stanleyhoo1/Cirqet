@@ -44,10 +44,10 @@ export default function Cart() {
       <div className="cart-page-shell">
         <EmptyState
           title="Your cart is empty"
-          message="Find parts in Search or pick from the leaderboard, then add them here."
+          message="Find parts in Explore, then add them here."
         />
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
-          <Link to="/app/search" className="ui-btn ui-btn--primary ui-btn--md">
+          <Link to="/app/explore" className="ui-btn ui-btn--primary ui-btn--md">
             Browse parts
           </Link>
         </div>

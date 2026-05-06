@@ -1,10 +1,17 @@
 import asyncio
 import logging
+import re
 import asyncpg
 from pathlib import Path
 
 from ingestion.config import DATABASE_URL
 from ingestion.normalize import normalize_manufacturer, normalize_mpn
+
+_TOKEN_SPLIT = re.compile(r"[\s\-/_,;()\[\]]+")
+
+
+def _tokenize_query(query: str) -> list[str]:
+    return [t for t in _TOKEN_SPLIT.split(query.strip().lower()) if len(t) >= 2]
 
 log = logging.getLogger(__name__)
 
@@ -240,25 +247,96 @@ async def semantic_search_components(
     pool: asyncpg.Pool,
     query_embedding: list[float],
     *,
+    query_text: str | None = None,
     limit: int = 10,
     category: str | None = None,
     max_price: float | None = None,
     min_stock: int | None = None,
 ) -> list[dict]:
-    """Top-N components by embedding distance, with all supplier listings attached.
+    """Top-N components ranked by hybrid (semantic + lexical) score.
+
+    When `query_text` is provided, candidates are scored via Reciprocal Rank
+    Fusion across the embedding distance and trigram distance on mpn and
+    description, with a token-AND filter so part-number / value queries land
+    on the literal match rather than a semantic neighbor. When `query_text`
+    is omitted, falls back to pure embedding ranking.
 
     `max_price` / `min_stock` apply at the listing level — a component is kept
     if it has at least one listing satisfying the constraint. The returned
     `listings` array contains every supplier listing for that component (the
     UI can highlight which ones match).
     """
+    if query_text:
+        component_rows = await _hybrid_candidate_components(
+            pool, query_embedding, query_text,
+            category=category, max_price=max_price, min_stock=min_stock, limit=limit,
+        )
+    else:
+        component_rows = await _semantic_only_candidate_components(
+            pool, query_embedding,
+            category=category, max_price=max_price, min_stock=min_stock, limit=limit,
+        )
+
+    async with pool.acquire() as conn:
+        if not component_rows:
+            return []
+        component_ids = [r["id"] for r in component_rows]
+        listing_rows = await conn.fetch(
+            "SELECT component_id, supplier, supplier_pn, unit_price, stock_qty, "
+            "min_order_qty, lead_time_days, image_url, product_url, last_synced_at "
+            "FROM supplier_listings WHERE component_id = ANY($1::uuid[])",
+            component_ids,
+        )
+        spec_rows = await conn.fetch(
+            "SELECT component_id, key, value FROM component_specs "
+            "WHERE component_id = ANY($1::uuid[])",
+            component_ids,
+        )
+
+    listings_by_cid: dict = {}
+    for r in listing_rows:
+        listings_by_cid.setdefault(r["component_id"], []).append(dict(r))
+
+    specs_by_cid: dict = {}
+    for r in spec_rows:
+        specs_by_cid.setdefault(r["component_id"], {})[r["key"]] = r["value"]
+
+    results = []
+    for c in component_rows:
+        d = dict(c)
+        cid = d["id"]
+        listings = listings_by_cid.get(cid, [])
+        listings.sort(key=lambda l: (
+            (l.get("stock_qty") or 0) <= 0,
+            l.get("unit_price") is None,
+            l.get("unit_price") if l.get("unit_price") is not None else float("inf"),
+        ))
+        d["id"] = str(cid)
+        d["listings"] = listings
+        d["image_url"] = next((l["image_url"] for l in listings if l.get("image_url")), None)
+        d["specs"] = specs_by_cid.get(cid, {})
+        results.append(d)
+    return results
+
+
+_RRF_K = 60
+_HYBRID_CANDIDATE_POOL = 200
+
+
+async def _semantic_only_candidate_components(
+    pool: asyncpg.Pool,
+    query_embedding: list[float],
+    *,
+    category: str | None,
+    max_price: float | None,
+    min_stock: int | None,
+    limit: int,
+) -> list[dict]:
     where = ["c.embedding IS NOT NULL"]
     params: list = [str(query_embedding)]
-
     if category is not None:
         params.append(category)
         where.append(f"c.category = ${len(params)}")
-
     if max_price is not None or min_stock is not None:
         sub = ["sl.component_id = c.id"]
         if max_price is not None:
@@ -270,9 +348,8 @@ async def semantic_search_components(
         where.append(
             f"EXISTS (SELECT 1 FROM supplier_listings sl WHERE {' AND '.join(sub)})"
         )
-
     params.append(limit)
-    component_sql = f"""
+    sql = f"""
         SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
                c.datasheet_url, c.embedding <=> $1::vector AS distance
         FROM components c
@@ -280,47 +357,151 @@ async def semantic_search_components(
         ORDER BY c.embedding <=> $1::vector
         LIMIT ${len(params)}
     """
-
     async with pool.acquire() as conn:
-        component_rows = await conn.fetch(component_sql, *params)
-        if not component_rows:
-            return []
-        component_ids = [r["id"] for r in component_rows]
-        listing_rows = await conn.fetch(
-            "SELECT component_id, supplier, supplier_pn, unit_price, stock_qty, "
-            "min_order_qty, lead_time_days, image_url, product_url, last_synced_at "
-            "FROM supplier_listings WHERE component_id = ANY($1::uuid[])",
-            component_ids,
+        rows = await conn.fetch(sql, *params)
+    return [dict(r) for r in rows]
+
+
+async def _hybrid_candidate_components(
+    pool: asyncpg.Pool,
+    query_embedding: list[float],
+    query_text: str,
+    *,
+    category: str | None,
+    max_price: float | None,
+    min_stock: int | None,
+    limit: int,
+) -> list[dict]:
+    rows = await _run_hybrid_candidates(
+        pool, query_embedding, query_text,
+        category=category, max_price=max_price, min_stock=min_stock,
+        limit=limit, strict=True,
+    )
+    if len(rows) >= limit:
+        return rows
+    fallback = await _run_hybrid_candidates(
+        pool, query_embedding, query_text,
+        category=category, max_price=max_price, min_stock=min_stock,
+        limit=limit, strict=False,
+    )
+    seen = {r["id"] for r in rows}
+    for r in fallback:
+        if r["id"] in seen:
+            continue
+        rows.append(r)
+        if len(rows) >= limit:
+            break
+    return rows
+
+
+async def _run_hybrid_candidates(
+    pool: asyncpg.Pool,
+    query_embedding: list[float],
+    query_text: str,
+    *,
+    category: str | None,
+    max_price: float | None,
+    min_stock: int | None,
+    limit: int,
+    strict: bool,
+) -> list[dict]:
+    params: list = [str(query_embedding), query_text]
+    component_filters: list[str] = []
+    if category is not None:
+        params.append(category)
+        component_filters.append(f"c.category = ${len(params)}")
+    if strict:
+        for tok in _tokenize_query(query_text):
+            params.append(f"%{tok}%")
+            idx = len(params)
+            component_filters.append(
+                f"(c.mpn ILIKE ${idx} OR c.description ILIKE ${idx} "
+                f"OR c.category ILIKE ${idx})"
+            )
+    if max_price is not None or min_stock is not None:
+        sub = ["sl.component_id = c.id"]
+        if max_price is not None:
+            params.append(max_price)
+            sub.append(f"sl.unit_price <= ${len(params)}")
+        if min_stock is not None:
+            params.append(min_stock)
+            sub.append(f"sl.stock_qty >= ${len(params)}")
+        component_filters.append(
+            f"EXISTS (SELECT 1 FROM supplier_listings sl WHERE {' AND '.join(sub)})"
         )
+    extra_where = (" AND " + " AND ".join(component_filters)) if component_filters else ""
 
-    listings_by_cid: dict = {}
-    for r in listing_rows:
-        listings_by_cid.setdefault(r["component_id"], []).append(dict(r))
+    params.append(limit)
+    limit_idx = len(params)
 
-    results = []
-    for c in component_rows:
-        d = dict(c)
-        listings = listings_by_cid.get(d["id"], [])
-        listings.sort(key=lambda l: (
-            (l.get("stock_qty") or 0) <= 0,
-            l.get("unit_price") is None,
-            l.get("unit_price") if l.get("unit_price") is not None else float("inf"),
-        ))
-        d["id"] = str(d["id"])
-        d["listings"] = listings
-        d["image_url"] = next((l["image_url"] for l in listings if l.get("image_url")), None)
-        results.append(d)
-    return results
+    sql = f"""
+        WITH semantic AS (
+            SELECT c.id,
+                   ROW_NUMBER() OVER (ORDER BY c.embedding <=> $1::vector) AS rank,
+                   c.embedding <=> $1::vector AS dist
+            FROM components c
+            WHERE c.embedding IS NOT NULL {extra_where}
+            ORDER BY c.embedding <=> $1::vector
+            LIMIT {_HYBRID_CANDIDATE_POOL}
+        ),
+        lex_mpn AS (
+            SELECT c.id,
+                   ROW_NUMBER() OVER (ORDER BY c.mpn <-> $2) AS rank
+            FROM components c
+            WHERE c.mpn IS NOT NULL {extra_where}
+            ORDER BY c.mpn <-> $2
+            LIMIT {_HYBRID_CANDIDATE_POOL}
+        ),
+        lex_desc AS (
+            SELECT c.id,
+                   ROW_NUMBER() OVER (ORDER BY c.description <-> $2) AS rank
+            FROM components c
+            WHERE c.description IS NOT NULL {extra_where}
+            ORDER BY c.description <-> $2
+            LIMIT {_HYBRID_CANDIDATE_POOL}
+        ),
+        combined AS (
+            SELECT id, SUM(score) AS rrf_score
+            FROM (
+                SELECT id, 1.0 / ({_RRF_K} + rank) AS score FROM semantic
+                UNION ALL
+                SELECT id, 1.0 / ({_RRF_K} + rank) AS score FROM lex_mpn
+                UNION ALL
+                SELECT id, 1.0 / ({_RRF_K} + rank) AS score FROM lex_desc
+            ) t
+            GROUP BY id
+            ORDER BY rrf_score DESC
+            LIMIT ${limit_idx}
+        )
+        SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
+               c.datasheet_url,
+               COALESCE(s.dist, 1.0) AS distance,
+               combined.rrf_score
+        FROM combined
+        JOIN components c ON c.id = combined.id
+        LEFT JOIN semantic s ON s.id = combined.id
+        ORDER BY combined.rrf_score DESC
+    """
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(sql, *params)
+    return [dict(r) for r in rows]
 
 
 async def filtered_search(
     pool: asyncpg.Pool,
     query_embedding: list[float],
+    query_text: str | None = None,
     category: str | None = None,
     max_price: float | None = None,
     min_stock: int | None = None,
     limit: int = 10,
 ) -> list[dict]:
+    if query_text:
+        return await _hybrid_filtered_search(
+            pool, query_embedding, query_text,
+            category=category, max_price=max_price, min_stock=min_stock, limit=limit,
+        )
+
     conditions: list[str] = []
     params: list = [str(query_embedding)]
 
@@ -339,6 +520,147 @@ async def filtered_search(
     params.append(limit)
     where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
     sql = f"{_SEARCH_SELECT}{where}\nORDER BY c.embedding <=> $1::vector LIMIT ${len(params)}"
+
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(sql, *params)
+    return [dict(r) for r in rows]
+
+
+async def _hybrid_filtered_search(
+    pool: asyncpg.Pool,
+    query_embedding: list[float],
+    query_text: str,
+    *,
+    category: str | None,
+    max_price: float | None,
+    min_stock: int | None,
+    limit: int,
+) -> list[dict]:
+    """Hybrid semantic + lexical search with token-AND filter and RRF fusion.
+
+    Strategy mirrors how DigiKey/Mouser handle queries like "10k 0805":
+      1. Tokenize the query and require every token to appear (case-insensitive
+         substring) in mpn, description, or category. This filter drops rows
+         that aren't actually about the requested thing — so "10k 0805"
+         excludes 0.10A fuses that happen to also be in 0805 packages.
+      2. Within the filtered set, rank candidates by three signals:
+            - semantic: c.embedding <=> query_embedding
+            - mpn trigram distance: c.mpn <-> query_text
+            - description trigram distance: c.description <-> query_text
+      3. Combine via Reciprocal Rank Fusion (1/(K+rank) summed).
+      4. If the strict filter returns fewer than `limit` rows, fall back to
+         RRF without the token filter so vague semantic queries still work.
+    """
+    rows = await _run_hybrid_query(
+        pool, query_embedding, query_text,
+        category=category, max_price=max_price, min_stock=min_stock,
+        limit=limit, strict=True,
+    )
+    if len(rows) >= limit:
+        return rows
+    fallback = await _run_hybrid_query(
+        pool, query_embedding, query_text,
+        category=category, max_price=max_price, min_stock=min_stock,
+        limit=limit, strict=False,
+    )
+    seen = {r["id"] for r in rows}
+    for r in fallback:
+        if r["id"] in seen:
+            continue
+        rows.append(r)
+        if len(rows) >= limit:
+            break
+    return rows
+
+
+async def _run_hybrid_query(
+    pool: asyncpg.Pool,
+    query_embedding: list[float],
+    query_text: str,
+    *,
+    category: str | None,
+    max_price: float | None,
+    min_stock: int | None,
+    limit: int,
+    strict: bool,
+) -> list[dict]:
+    params: list = [str(query_embedding), query_text]
+    component_filters: list[str] = []
+    if category is not None:
+        params.append(category)
+        component_filters.append(f"c.category = ${len(params)}")
+
+    if strict:
+        for tok in _tokenize_query(query_text):
+            params.append(f"%{tok}%")
+            idx = len(params)
+            component_filters.append(
+                f"(c.mpn ILIKE ${idx} OR c.description ILIKE ${idx} "
+                f"OR c.category ILIKE ${idx})"
+            )
+
+    extra_where = (" AND " + " AND ".join(component_filters)) if component_filters else ""
+
+    listing_conditions: list[str] = []
+    if max_price is not None:
+        params.append(max_price)
+        listing_conditions.append(f"sl.unit_price <= ${len(params)}")
+    if min_stock is not None:
+        params.append(min_stock)
+        listing_conditions.append(f"sl.stock_qty >= ${len(params)}")
+    listing_where = ("WHERE " + " AND ".join(listing_conditions)) if listing_conditions else ""
+
+    params.append(limit)
+    limit_idx = len(params)
+
+    sql = f"""
+        WITH semantic AS (
+            SELECT c.id,
+                   ROW_NUMBER() OVER (ORDER BY c.embedding <=> $1::vector) AS rank
+            FROM components c
+            WHERE c.embedding IS NOT NULL {extra_where}
+            ORDER BY c.embedding <=> $1::vector
+            LIMIT {_HYBRID_CANDIDATE_POOL}
+        ),
+        lex_mpn AS (
+            SELECT c.id,
+                   ROW_NUMBER() OVER (ORDER BY c.mpn <-> $2) AS rank
+            FROM components c
+            WHERE c.mpn IS NOT NULL {extra_where}
+            ORDER BY c.mpn <-> $2
+            LIMIT {_HYBRID_CANDIDATE_POOL}
+        ),
+        lex_desc AS (
+            SELECT c.id,
+                   ROW_NUMBER() OVER (ORDER BY c.description <-> $2) AS rank
+            FROM components c
+            WHERE c.description IS NOT NULL {extra_where}
+            ORDER BY c.description <-> $2
+            LIMIT {_HYBRID_CANDIDATE_POOL}
+        ),
+        combined AS (
+            SELECT id, SUM(score) AS rrf_score
+            FROM (
+                SELECT id, 1.0 / ({_RRF_K} + rank) AS score FROM semantic
+                UNION ALL
+                SELECT id, 1.0 / ({_RRF_K} + rank) AS score FROM lex_mpn
+                UNION ALL
+                SELECT id, 1.0 / ({_RRF_K} + rank) AS score FROM lex_desc
+            ) t
+            GROUP BY id
+            ORDER BY rrf_score DESC
+            LIMIT {_HYBRID_CANDIDATE_POOL}
+        )
+        SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
+               sl.unit_price, sl.stock_qty, sl.supplier, sl.supplier_pn, sl.min_order_qty,
+               combined.rrf_score
+        FROM combined
+        JOIN components c ON c.id = combined.id
+        JOIN supplier_listings sl ON sl.component_id = c.id
+        {listing_where}
+        ORDER BY combined.rrf_score DESC, sl.stock_qty DESC NULLS LAST, sl.unit_price ASC NULLS LAST
+        LIMIT ${limit_idx}
+    """
 
     async with pool.acquire() as conn:
         rows = await conn.fetch(sql, *params)

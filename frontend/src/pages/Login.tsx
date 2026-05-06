@@ -21,7 +21,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const safeReturn = returnPath && returnPath.startsWith('/') ? returnPath : '/app/search'
+  const safeReturn = returnPath && returnPath.startsWith('/') ? returnPath : '/app/explore'
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()

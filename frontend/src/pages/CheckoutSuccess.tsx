@@ -28,7 +28,7 @@ export default function CheckoutSuccess() {
       <p className="checkout-success-ref" aria-label="Order reference">{ref}</p>
 
       <div className="checkout-success-actions">
-        <Link to="/app/search" className="ui-btn ui-btn--primary ui-btn--md">Continue browsing</Link>
+        <Link to="/app/explore" className="ui-btn ui-btn--primary ui-btn--md">Continue browsing</Link>
         <Link to="/app/cart" className="ui-btn ui-btn--ghost ui-btn--md">Back to cart</Link>
       </div>
     </div>

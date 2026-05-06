@@ -1,0 +1,80 @@
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+ChatKind = Literal["search", "build"]
+MessageRole = Literal["user", "assistant", "tool", "system"]
+
+
+class ChatMessageOut(BaseModel):
+    id: int
+    role: MessageRole
+    content: str
+    payload: dict[str, Any] | None = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class ChatSessionSummary(BaseModel):
+    """Lightweight session shape used in the sidebar / Profile list."""
+    id: int
+    kind: ChatKind
+    title: str
+    created_at: datetime
+    updated_at: datetime
+    message_count: int = 0
+    preview: str | None = None  # first user message, trimmed
+
+    model_config = {"from_attributes": True}
+
+
+class ChatSessionFull(BaseModel):
+    id: int
+    kind: ChatKind
+    title: str
+    created_at: datetime
+    updated_at: datetime
+    messages: list[ChatMessageOut]
+
+    model_config = {"from_attributes": True}
+
+
+class ChatSessionListResponse(BaseModel):
+    sessions: list[ChatSessionSummary]
+    next_cursor: str | None = None  # ISO timestamp of the oldest item in the page
+
+
+class CreateSessionRequest(BaseModel):
+    kind: ChatKind
+    message: str = Field(min_length=1, max_length=8000)
+    # Optional structured kickoff for /app/build forms.
+    build_payload: dict[str, Any] | None = None
+
+
+class SendMessageRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=8000)
+
+
+class SendMessageResponse(BaseModel):
+    """Returned by the non-streaming POST /messages endpoint.
+    Lists every new message saved this turn (user + assistant + any tool turns)."""
+    new_messages: list[ChatMessageOut]
+
+
+# ---------------- Import legacy localStorage history ----------------------
+class HistoryImportEntry(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    timestamp: int  # unix ms
+    result_count: int = 0
+    kind: ChatKind = "search"
+
+
+class HistoryImportRequest(BaseModel):
+    entries: list[HistoryImportEntry] = Field(default_factory=list, max_length=200)
+
+
+class HistoryImportResponse(BaseModel):
+    imported: int
+    skipped: int

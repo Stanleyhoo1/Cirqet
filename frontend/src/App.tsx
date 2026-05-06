@@ -7,10 +7,9 @@ import AppLayout from './layouts/AppLayout'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
-import Search from './pages/Search'
 import Builder from './pages/Builder'
+import MyProjects from './pages/MyProjects'
 import Projects from './pages/Projects'
-import Parts from './pages/Parts'
 import Explore from './pages/Explore'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
@@ -25,6 +24,12 @@ function PublicFade({ children }: { children: ReactNode }) {
       {children}
     </div>
   )
+}
+
+/** Preserve ?q= when redirecting legacy /app/search → /app/explore. */
+function SearchRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={`/app/explore${search}`} replace />
 }
 
 export default function App() {
@@ -45,11 +50,12 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<Navigate to="/app/search" replace />} />
-          <Route path="search" element={<Search />} />
+          <Route index element={<Navigate to="/app/explore" replace />} />
+          <Route path="search" element={<SearchRedirect />} />
+          <Route path="parts" element={<Navigate to="/app/explore" replace />} />
           <Route path="build" element={<Builder />} />
+          <Route path="my-projects" element={<MyProjects />} />
           <Route path="projects" element={<Projects />} />
-          <Route path="parts" element={<Parts />} />
           <Route path="explore" element={<Explore />} />
           <Route path="cart" element={<Cart />} />
           <Route path="checkout" element={<Checkout />} />

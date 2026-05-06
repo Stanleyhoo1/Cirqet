@@ -11,6 +11,7 @@ async def search_components(
     return await db.filtered_search(
         pool,
         query_embedding=embedding,
+        query_text=user_query,
         category=filters.get("category"),
         max_price=filters.get("max_price"),
         min_stock=filters.get("min_stock"),
