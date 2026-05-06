@@ -16,6 +16,8 @@ from app.services.suppliers.rs_components import (
     RSComponentsClient,
     RSComponentsConfigError,
 )
+from app.services.suppliers.lcsc import LCSCApiError, LCSCClient
+from app.services.suppliers.tme import TMEApiError, TMEClient, TMEConfigError
 
 # Singleton clients — instantiated once at import time.
 digikey_client = DigiKeyClient()
@@ -23,6 +25,8 @@ adafruit_client = AdafruitClient()
 rs_components_client = RSComponentsClient()
 element14_client = Element14Client()
 mouser_client = MouserClient()
+lcsc_client = LCSCClient()
+tme_client = TMEClient()
 
 
 def item_value(item: Any, key: str, default: Any = None) -> Any:
@@ -93,6 +97,36 @@ def row_to_part_option(provider: str, row: Any) -> PartOption:
             product_url=item_value(row, "product_url"),
             image_url=item_value(row, "product_image"),
         )
+    if provider == "lcsc":
+        return PartOption(
+            provider="lcsc",
+            title=str(item_value(row, "description", "")),
+            manufacturer=item_value(row, "manufacturer"),
+            manufacturer_part_number=item_value(row, "manufacturer_part_number"),
+            supplier_part_number=item_value(row, "lcsc_part_number"),
+            unit_price=item_value(row, "unit_price"),
+            min_order_qty=item_value(row, "min_order_qty"),
+            price_currency="USD",
+            in_stock_quantity=item_value(row, "in_stock_quantity"),
+            datasheet_url=item_value(row, "datasheet_url"),
+            product_url=item_value(row, "product_url"),
+            image_url=item_value(row, "image_url"),
+        )
+    if provider == "tme":
+        return PartOption(
+            provider="tme",
+            title=str(item_value(row, "description", "")),
+            manufacturer=item_value(row, "manufacturer"),
+            manufacturer_part_number=item_value(row, "manufacturer_part_number"),
+            supplier_part_number=item_value(row, "tme_part_number"),
+            unit_price=item_value(row, "unit_price"),
+            min_order_qty=item_value(row, "min_order_qty"),
+            price_currency="USD",
+            in_stock_quantity=item_value(row, "in_stock_quantity"),
+            datasheet_url=item_value(row, "datasheet_url"),
+            product_url=item_value(row, "product_url"),
+            image_url=item_value(row, "image_url"),
+        )
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -102,6 +136,8 @@ __all__ = [
     "rs_components_client",
     "element14_client",
     "mouser_client",
+    "lcsc_client",
+    "tme_client",
     "item_value",
     "row_to_part_option",
     "AdafruitApiError",
@@ -115,4 +151,7 @@ __all__ = [
     "RSComponentsApiError",
     "RSComponentsAuthError",
     "RSComponentsConfigError",
+    "LCSCApiError",
+    "TMEApiError",
+    "TMEConfigError",
 ]

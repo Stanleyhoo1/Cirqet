@@ -12,3 +12,7 @@ ELEMENT14_API_KEY = os.environ["ELEMENT14_API_KEY"]
 ELEMENT14_STORE_ID = os.environ.get("ELEMENT14_STORE_ID", "uk.farnell.com")
 POLOLU_API_KEY = os.environ["POLOLU_API_KEY"]
 OPENAI_API_KEY = os.environ["OPENAI_API_KEY"]
+
+# TME
+TME_TOKEN = os.environ.get("TME_TOKEN", "")
+TME_APP_SECRET = os.environ.get("TME_APP_SECRET", "")

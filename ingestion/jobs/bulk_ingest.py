@@ -3,7 +3,7 @@ import asyncio
 import logging
 
 from ingestion import db
-from ingestion.sources import adafruit, digikey, element14, mouser, pololu, seeed, sparkfun
+from ingestion.sources import adafruit, digikey, element14, lcsc, mouser, pololu, seeed, sparkfun, tme
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
@@ -275,6 +275,31 @@ async def ingest_adafruit_catalog(pool, target: int | None = None) -> None:
     log.info("adafruit done — %d", total)
 
 
+async def ingest_lcsc_keyword(pool, keyword: str, target: int = 300) -> None:
+    # LCSC pagination via query params doesn't work, so we only fetch the first page manually.
+    # This prevents the generic loop from wasting time retrying on duplicate pages.
+    try:
+        batch = await lcsc.search_by_keyword(keyword, 0, 50)
+        total = 0
+        for raw in batch:
+            normalized = lcsc.normalize(raw)
+            if normalized.get("mpn") and normalized.get("manufacturer"):
+                await db.save_component(pool, normalized)
+                total += 1
+        log.info("lcsc keyword=%s done — %d", keyword, total)
+        await asyncio.sleep(2.0)
+    except Exception:
+        log.exception("lcsc keyword=%s failed", keyword)
+
+
+async def ingest_tme_keyword(pool, keyword: str, target: int = 300) -> None:
+    await _ingest_keyword_source(
+        pool, "tme", tme, keyword, target, category_filters=[], page_size=20,
+        per_page_sleep=1.0,
+    )
+
+
+
 _SUPPLIER_PLANS = {
     "digikey": [
         ("category", "59"),
@@ -331,6 +356,40 @@ _SUPPLIER_PLANS = {
     "sparkfun": [("catalog", "all")],
     "seeed": [("catalog", "all")],
     "pololu": [("catalog", "all")],
+    "lcsc": [
+        ("keyword", "capacitor"),
+        ("keyword", "resistor"),
+        ("keyword", "inductor"),
+        ("keyword", "diode"),
+        ("keyword", "transistor"),
+        ("keyword", "mosfet"),
+        ("keyword", "led"),
+        ("keyword", "crystal"),
+        ("keyword", "oscillator"),
+        ("keyword", "connector"),
+        ("keyword", "switch"),
+        ("keyword", "relay"),
+        ("keyword", "sensor"),
+        ("keyword", "microcontroller"),
+        ("keyword", "voltage regulator"),
+    ],
+    "tme": [
+        ("keyword", "capacitor"),
+        ("keyword", "resistor"),
+        ("keyword", "inductor"),
+        ("keyword", "diode"),
+        ("keyword", "transistor"),
+        ("keyword", "mosfet"),
+        ("keyword", "led"),
+        ("keyword", "crystal"),
+        ("keyword", "oscillator"),
+        ("keyword", "connector"),
+        ("keyword", "switch"),
+        ("keyword", "relay"),
+        ("keyword", "sensor"),
+        ("keyword", "microcontroller"),
+        ("keyword", "voltage regulator"),
+    ],
 }
 
 
@@ -342,7 +401,7 @@ async def run(
     pool = await db.get_pool()
     try:
         for supplier in suppliers:
-            if keywords_override and supplier in ("mouser", "element14", "digikey"):
+            if keywords_override and supplier in ("mouser", "element14", "digikey", "lcsc", "tme"):
                 plan = [("keyword", k) for k in keywords_override]
             else:
                 plan = _SUPPLIER_PLANS.get(supplier)
@@ -367,10 +426,15 @@ async def run(
                         await ingest_seeed_catalog(pool, target=None)
                     elif supplier == "pololu" and kind == "catalog":
                         await ingest_pololu_catalog(pool, target=None)
+                    elif supplier == "lcsc" and kind == "keyword":
+                        await ingest_lcsc_keyword(pool, value, target=target)
+                    elif supplier == "tme" and kind == "keyword":
+                        await ingest_tme_keyword(pool, value, target=target)
                 except Exception:
                     log.exception("supplier=%s %s=%s failed; continuing", supplier, kind, value)
     finally:
         await pool.close()
+        await lcsc.close()
 
 
 def main() -> None:
