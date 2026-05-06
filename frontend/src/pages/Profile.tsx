@@ -1,21 +1,14 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { FormEvent, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
-import {
-  getSearchHistory,
-  removeSearchHistoryAt,
-  setSearchHistory,
-  type SearchHistoryEntry,
-} from '../lib/searchHistory'
 import {
   exportUserData,
   useNotifications,
   useTheme,
   type ThemePref,
 } from '../lib/settings'
-import { Badge, EmptyState, Skeleton } from '../components/ui'
+import { Badge, EmptyState } from '../components/ui'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import './profile.css'
 
@@ -34,31 +27,7 @@ function formatDate(ts: number | string): string {
   return new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-function formatRelative(ts: number): string {
-  const diff = Date.now() - ts
-  const min = 60_000
-  const hour = 60 * min
-  const day = 24 * hour
-  if (diff < min) return 'just now'
-  if (diff < hour) return `${Math.floor(diff / min)}m ago`
-  if (diff < day) return `${Math.floor(diff / hour)}h ago`
-  if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`
-  return formatDate(ts)
-}
 
-function deriveTags(query: string): string[] {
-  const seen = new Set<string>()
-  const out: string[] = []
-  for (const w of query.split(/\s+/)) {
-    const t = w.toLowerCase().replace(/[^a-z0-9-]/g, '')
-    if (t.length >= 3 && !seen.has(t)) {
-      seen.add(t)
-      out.push(t)
-      if (out.length >= 4) break
-    }
-  }
-  return out
-}
 
 /* -------------------------------------------------------------------------- */
 /* Icons                                                                       */
@@ -87,13 +56,11 @@ const DownloadIcon = () => (
 /* -------------------------------------------------------------------------- */
 /* Component                                                                   */
 /* -------------------------------------------------------------------------- */
-type DateFilter = 'all' | '7d' | '30d'
 
 export default function Profile() {
   const { user, updateProfile } = useAuth()
   const { addItem } = useCart()
   const { saved, remove: removeSaved } = useSaved()
-  const navigate = useNavigate()
 
   /* ---------------------------- Identity ---------------------------- */
   const [editing, setEditing] = useState(false)
@@ -120,46 +87,6 @@ export default function Profile() {
   }
 
   useDocumentMeta('Profile')
-
-  /* ---------------------------- Past requests ---------------------------- */
-  const [history, setHistoryState] = useState<SearchHistoryEntry[]>([])
-  const [historyLoading, setHistoryLoading] = useState(true)
-  useEffect(() => {
-    // Defer one tick so the skeleton briefly shows.
-    const t = window.setTimeout(() => {
-      setHistoryState(getSearchHistory())
-      setHistoryLoading(false)
-    }, 120)
-    return () => window.clearTimeout(t)
-  }, [])
-  const [historyQuery, setHistoryQuery] = useState('')
-  const [dateFilter, setDateFilter] = useState<DateFilter>('all')
-
-  const visibleHistory = useMemo(() => {
-    const now = Date.now()
-    const day = 86_400_000
-    const cutoff = dateFilter === '7d' ? now - 7 * day : dateFilter === '30d' ? now - 30 * day : 0
-    const q = historyQuery.trim().toLowerCase()
-    return history.filter((e) => {
-      if (cutoff && e.timestamp < cutoff) return false
-      if (q && !e.query.toLowerCase().includes(q)) return false
-      return true
-    })
-  }, [history, historyQuery, dateFilter])
-
-  const deleteHistoryEntry = (timestamp: number) => {
-    removeSearchHistoryAt(timestamp)
-    setHistoryState((prev) => prev.filter((e) => e.timestamp !== timestamp))
-  }
-
-  const replaySearch = (entry: SearchHistoryEntry) => {
-    navigate(`/app/search?q=${encodeURIComponent(entry.query)}`)
-  }
-
-  const clearAllHistory = () => {
-    setSearchHistory([])
-    setHistoryState([])
-  }
 
   /* ---------------------------- Settings ---------------------------- */
   const [themePref, setThemePref] = useTheme()
@@ -240,122 +167,6 @@ export default function Profile() {
         </div>
       </section>
 
-      {/* ----- Past Requests ----- */}
-      <section className="profile-section" aria-labelledby="hist-title">
-        <div className="profile-section-head">
-          <div>
-            <h2 id="hist-title" className="profile-section-title">Past Requests</h2>
-            <p className="profile-section-sub">
-              Every search you've run. Click a row to re-run it.
-            </p>
-          </div>
-          {history.length > 0 ? (
-            <button type="button" className="profile-edit-btn" onClick={clearAllHistory}>
-              Clear all
-            </button>
-          ) : null}
-        </div>
-
-        <div className="profile-history-toolbar">
-          <input
-            type="search"
-            className="profile-search-input"
-            placeholder="Filter by query…"
-            value={historyQuery}
-            onChange={(e) => setHistoryQuery(e.target.value)}
-          />
-          <div className="profile-filter-chips" role="group" aria-label="Date range">
-            {(['all', '7d', '30d'] as DateFilter[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`profile-filter-chip${dateFilter === f ? ' is-active' : ''}`}
-                onClick={() => setDateFilter(f)}
-                aria-pressed={dateFilter === f}
-              >
-                {f === 'all' ? 'All time' : f === '7d' ? 'Last 7 days' : 'Last 30 days'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {historyLoading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="profile-history-row" style={{ cursor: 'default', pointerEvents: 'none' }}>
-                <div>
-                  <Skeleton width="55%" height={14} />
-                  <div style={{ marginTop: 6, display: 'flex', gap: 6 }}>
-                    <Skeleton width={42} height={14} radius={999} />
-                    <Skeleton width={56} height={14} radius={999} />
-                  </div>
-                </div>
-                <Skeleton width={70} height={12} />
-                <Skeleton width={56} height={12} />
-                <Skeleton width={28} height={28} radius={6} />
-              </div>
-            ))}
-          </div>
-        ) : visibleHistory.length === 0 ? (
-          <EmptyState
-            title={history.length === 0 ? 'No searches yet' : 'Nothing matches'}
-            message={
-              history.length === 0
-                ? 'Searches you run from /app/search will show up here.'
-                : 'Try clearing the filter or expanding the date range.'
-            }
-          />
-        ) : (
-          <ul className="profile-history-list" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            {visibleHistory.map((entry) => {
-              const tags = entry.tags && entry.tags.length ? entry.tags : deriveTags(entry.query)
-              return (
-                <li key={entry.timestamp}>
-                  <button
-                    type="button"
-                    className="profile-history-row"
-                    onClick={() => replaySearch(entry)}
-                    aria-label={`Re-run search "${entry.query}"`}
-                  >
-                    <div>
-                      <div className="profile-history-query">{entry.query}</div>
-                      {tags.length > 0 ? (
-                        <div className="profile-history-tags">
-                          {tags.map((t) => (
-                            <span key={t} className="profile-history-tag">{t}</span>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                    <span className="profile-history-meta">{entry.resultCount} results</span>
-                    <span className="profile-history-meta">{formatRelative(entry.timestamp)}</span>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      className="profile-history-trash"
-                      aria-label={`Delete search "${entry.query}"`}
-                      title="Delete from history"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        deleteHistoryEntry(entry.timestamp)
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          deleteHistoryEntry(entry.timestamp)
-                        }
-                      }}
-                    >
-                      <TrashIcon />
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
 
       {/* ----- Saved Parts ----- */}
       <section className="profile-section" aria-labelledby="saved-title">

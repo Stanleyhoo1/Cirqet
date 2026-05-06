@@ -1,0 +1,291 @@
+/* ==========================================================================
+   Component detail modal — opened by clicking a search-result card
+   ========================================================================== */
+
+.cmp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 9, 15, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  animation: cmp-fade 140ms ease-out;
+}
+
+@keyframes cmp-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.cmp-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 201;
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: cmp-pop 180ms ease-out;
+  font-family: var(--font-body);
+}
+
+@keyframes cmp-pop {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.cmp-modal-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+.cmp-modal-eyebrow {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-muted);
+  margin: 0 0 4px;
+}
+.cmp-modal-title {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 1.1rem;
+  color: var(--color-text);
+  margin: 0;
+  word-break: break-word;
+}
+.cmp-modal-sub {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.cmp-modal-close {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cmp-modal-close:hover { color: var(--color-text); border-color: #2a3046; }
+.cmp-modal-close svg { width: 14px; height: 14px; }
+
+.cmp-modal-body {
+  padding: 18px 22px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cmp-modal-image-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.cmp-modal-image {
+  width: 96px;
+  height: 96px;
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cmp-modal-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.cmp-modal-image-placeholder {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  color: var(--color-muted);
+}
+
+.cmp-modal-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.cmp-modal-section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--color-muted);
+  margin: 0 0 8px;
+}
+
+.cmp-modal-datasheet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  text-decoration: none;
+  width: fit-content;
+}
+.cmp-modal-datasheet:hover { border-color: var(--color-blue); color: var(--color-blue); }
+
+/* Specs grid (filtered + prioritised) */
+.cmp-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  margin: 0;
+}
+.cmp-spec-row {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  column-gap: 10px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border);
+  min-width: 0;
+}
+.cmp-spec-row:last-child { border-bottom: none; }
+.cmp-spec-label {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.cmp-spec-value {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  color: var(--color-text);
+  word-break: break-word;
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .cmp-specs { grid-template-columns: 1fr; }
+}
+
+/* Suppliers — ONE grid container so header cells + row cells share columns. */
+.cmp-suppliers {
+  display: grid;
+  grid-template-columns: minmax(90px, max-content) minmax(120px, 1fr) 80px 70px 80px 80px;
+  gap: 10px 14px;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.86rem;
+}
+
+.cmp-cell { min-width: 0; }
+
+/* Header cells */
+.cmp-th {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+.cmp-th-right { text-align: right; }
+
+/* Data cells */
+.cmp-supplier-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+.cmp-supplier-pn {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--color-muted);
+  word-break: break-word;
+}
+.cmp-supplier-price {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--color-text);
+  text-align: right;
+}
+.cmp-supplier-stock {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--color-muted);
+  text-align: right;
+}
+
+.cmp-supplier-add {
+  background: var(--color-blue);
+  color: #fff;
+  border: none;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+  width: 100%;
+}
+.cmp-supplier-add:hover { background: var(--color-blue-hover); }
+.cmp-supplier-add.is-added { background: var(--tint-blue); color: var(--color-blue); }
+
+.cmp-supplier-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  text-decoration: none;
+  white-space: nowrap;
+  width: 100%;
+  box-sizing: border-box;
+}
+.cmp-supplier-link:hover { border-color: var(--color-blue); color: var(--color-blue); }
+.cmp-supplier-link[aria-disabled='true'] {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .cmp-suppliers {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 6px;
+  }
+  /* Hide stock + per-row "view supplier" and let Add/Part# stack. */
+  .cmp-suppliers .cmp-th:nth-child(3),
+  .cmp-suppliers .cmp-th:nth-child(4),
+  .cmp-suppliers .cmp-th:nth-child(5),
+  .cmp-suppliers .cmp-th:nth-child(6) { display: none; }
+}

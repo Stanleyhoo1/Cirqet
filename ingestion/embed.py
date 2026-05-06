@@ -10,7 +10,13 @@ from ingestion.config import OPENAI_API_KEY
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger(__name__)
 
-_client = openai.AsyncOpenAI(api_key=OPENAI_API_KEY, max_retries=8)
+# 15s per-request timeout so a flaky OpenAI call can't wedge the chat stream.
+# 2 retries is plenty for transient blips; 8 made worst-case waits ~80 minutes.
+_client = openai.AsyncOpenAI(
+    api_key=OPENAI_API_KEY,
+    timeout=15.0,
+    max_retries=2,
+)
 _EMBED_MODEL = "text-embedding-3-small"
 _BATCH_SIZE = 200
 _BATCH_SLEEP = 35.0

@@ -293,8 +293,27 @@ class FindPartsRequest(BaseModel):
     components: list[ComponentItem]
     urgency: Urgency = "standard"
     bulk_purchase: bool = False
+    # When set, the find-parts result is appended to this chat session as a
+    # synthetic `find_parts` tool turn so the chat view can render the same
+    # PartCards without a follow-up call. Optional — omit for the legacy
+    # standalone Builder flow that doesn't track a chat session.
+    session_id: int | None = None
+
+
+class CompatibilityIssue(BaseModel):
+    severity: str  # "error" | "warn" | "info"
+    components: list[int] = Field(default_factory=list)
+    message: str
+
+
+class CompatibilityReport(BaseModel):
+    summary: str = ""
+    issues: list[CompatibilityIssue] = Field(default_factory=list)
 
 
 class FindPartsResponse(BaseModel):
     build: list[ComponentBuild]
     errors: list[str] = Field(default_factory=list)
+    # LLM-generated review of the selected parts as a system. Advisory: hints
+    # at voltage / protocol / current clashes, never blocks the response.
+    compatibility: CompatibilityReport | None = None

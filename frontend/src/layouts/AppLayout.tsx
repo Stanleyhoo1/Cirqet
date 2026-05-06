@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
-import Topbar from './Topbar'
-import BottomBar from './BottomBar'
 import CommandPalette from '../components/CommandPalette'
 import { titleForPath } from './navigation'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
@@ -44,15 +42,12 @@ export default function AppLayout() {
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
 
       <div className="app-main-region">
-        <Topbar onOpenPalette={() => setPaletteOpen(true)} />
         <main className="app-content">
           <div key={location.pathname} className="route-fade">
             <Outlet />
           </div>
         </main>
       </div>
-
-      <BottomBar />
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>

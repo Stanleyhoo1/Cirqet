@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import { SearchIcon, BuilderIcon, IdeaIcon, TrophyIcon, CompassIcon, CartIcon } from './icons'
+import { BuilderIcon, MyProjectsIcon, IdeaIcon, CompassIcon, CartIcon } from './icons'
 
 export type NavItem = {
   to: string
@@ -9,20 +9,18 @@ export type NavItem = {
 }
 
 export const navItems: NavItem[] = [
-  { to: '/app/search', label: 'Component Search', icon: SearchIcon() },
-  { to: '/app/build', label: 'Project Builder', icon: BuilderIcon() },
-  { to: '/app/projects', label: 'Project Ideas', icon: IdeaIcon() },
-  { to: '/app/parts', label: 'Top Parts', icon: TrophyIcon() },
   { to: '/app/explore', label: 'Explore', icon: CompassIcon() },
+  { to: '/app/build', label: 'Project Builder', icon: BuilderIcon() },
+  { to: '/app/my-projects', label: 'My Projects', icon: MyProjectsIcon() },
+  { to: '/app/projects', label: 'Project Ideas', icon: IdeaIcon() },
   { to: '/app/cart', label: 'Cart', icon: CartIcon(), showCartBadge: true },
 ]
 
 export const ROUTE_TITLES: Record<string, string> = {
-  '/app/search': 'Component Search',
-  '/app/build': 'Project Builder',
-  '/app/projects': 'Project Ideas',
-  '/app/parts': 'Top Parts',
   '/app/explore': 'Explore',
+  '/app/build': 'Project Builder',
+  '/app/my-projects': 'My Projects',
+  '/app/projects': 'Project Ideas',
   '/app/cart': 'Shopping Cart',
   '/app/checkout': 'Checkout',
   '/app/checkout/success': 'Order placed',

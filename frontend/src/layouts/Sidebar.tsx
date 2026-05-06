@@ -30,7 +30,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   return (
     <aside className={`app-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="Primary navigation">
       <div className="app-sidebar-header">
-        <NavLink to="/app/search" className="app-sidebar-brand" aria-label="CirqetAI home">
+        <NavLink to="/app/explore" className="app-sidebar-brand" aria-label="CirqetAI home">
           <img className="app-sidebar-brand-icon" src="/Circut_Logo.png" alt="" aria-hidden="true" />
           <span className="app-sidebar-brand-text">cirqet<span className="brand-ai">AI</span></span>
         </NavLink>

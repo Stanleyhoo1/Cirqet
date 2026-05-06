@@ -1210,133 +1210,7 @@ button, input, select, textarea {
 
 /* Search page styles live in src/pages/search.css. */
 
-/* =====================
-   Chat Sidebar
-   ===================== */
-.chat-sidebar {
-  width: 240px;
-  position: fixed;
-  top: 48px;
-  left: 0;
-  bottom: 0;
-  background: var(--bg-surface);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition: width 0.25s ease, border-color 0.25s ease;
-  z-index: 100;
-}
-
-body.sidebar-collapsed .chat-sidebar {
-  width: 0;
-  border-right-color: transparent;
-}
-
-.sidebar-brand-row {
-  padding: 14px 14px 10px;
-  border-bottom: 1px solid var(--border-subtle);
-  flex-shrink: 0;
-}
-
-.brand-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.history-symbol {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  background: none;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-.history-symbol:hover { background: var(--bg-raised); color: var(--text); }
-.history-symbol svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-
-.chat-sidebar-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px 8px;
-  flex-shrink: 0;
-}
-
-.chat-sidebar-title {
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.sidebar-toggle {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  font-size: 0.75rem;
-  font-family: var(--font);
-  color: var(--text-muted);
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: var(--radius-sm);
-  transition: background 0.15s, color 0.15s;
-}
-.sidebar-toggle:hover { background: var(--bg-raised); color: var(--text); }
-.sidebar-toggle svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.chat-history-list {
-  list-style: none;
-  padding: 4px 8px;
-  flex-shrink: 0;
-  overflow-y: auto;
-}
-
-.chat-item { border-radius: var(--radius-sm); }
-
-.chat-item-button {
-  width: 100%;
-  text-align: left;
-  background: none;
-  border: none;
-  font-family: var(--font);
-  font-size: 0.82rem;
-  color: var(--text-subtle);
-  cursor: pointer;
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  transition: background 0.15s, color 0.15s;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.chat-item-button:hover { background: var(--bg-raised); color: var(--text); }
-.chat-item.active .chat-item-button { background: rgba(99,102,241,0.1); color: var(--accent-light); }
+/* Chat sidebar styles live in src/chat/chat.css. */
 
 /* Sidebar reopen button (shown when collapsed) */
 [data-sidebar-reopen] {
@@ -2139,7 +2013,6 @@ body.sidebar-collapsed .search-main {
 }
 
 @media (max-width: 768px) {
-  .chat-sidebar { width: 0; border-right-color: transparent; }
   .search-top-links { gap: 0; }
 }
 
