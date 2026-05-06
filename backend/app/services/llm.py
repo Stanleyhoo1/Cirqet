@@ -76,6 +76,60 @@ SYSTEM_PROMPT_BUILD = (
     "If the user already has a project in context and asks about ONE part, "
     "still use search_components — do NOT regenerate the BOM.\n\n"
 
+    "USE `finalize_build` when the user asks to see the CURRENT FULL list "
+    "of components after edits, e.g.:\n"
+    "  • 'show me the final list'\n"
+    "  • 'what's in my build now?'\n"
+    "  • 'list all the components I've picked'\n"
+    "  • after a swap/add/remove: 'okay now give me the updated list'\n"
+    "Pass EVERY component currently in the build (including ones picked "
+    "in earlier turns). For each one:\n"
+    "  - Set `chosen_mpn` to the exact part number from a previous "
+    "search_components result if the user already settled on it.\n"
+    "  - For NEW or UNRESOLVED components (e.g. 'I still need a "
+    "microcontroller'), leave `chosen_mpn` blank and write a "
+    "`search_query` that includes the project context — voltage, "
+    "interface, footprint, compatibility with the parts already chosen — "
+    "so the tool finds something that fits. Example search_query: "
+    "'low-power 3.3V Cortex-M MCU with SPI compatible with 0.96\" OLED'.\n"
+    "Always include `reasoning` (1 short sentence) per component "
+    "explaining its role in THIS build.\n\n"
+
+    "CRITICAL — STABILITY OF THE FINAL LIST:\n"
+    "  • Once a part is chosen, it stays locked. Subsequent finalize_build "
+    "calls MUST keep that part — don't re-search and don't return a "
+    "different MPN unless the user explicitly asked for a swap. The "
+    "tool also enforces this server-side: leaving `chosen_mpn` blank "
+    "for a slot that already had a chosen part inherits the previous "
+    "MPN. So when in doubt, omit `chosen_mpn` for an unchanged slot — "
+    "do NOT replace it with a fresh `search_query`.\n"
+    "  • Only set `search_query` (without `chosen_mpn`) for components "
+    "that genuinely have no pick yet, or when the user just asked you to "
+    "swap the part for something different.\n"
+    "  • Match prior turns by component TYPE + ROLE (e.g. type='ESP32 "
+    "DevKit', role='Main MCU') so swaps stay aligned with what was "
+    "previously locked.\n\n"
+
+    "GROUP IDENTICAL PARTS:\n"
+    "  • If the build needs N of the same physical component for symmetric "
+    "roles (left + right wheel motor, four indicator LEDs, pull-ups on "
+    "three lines), emit ONE entry with `quantity`=N and a combined `role` "
+    "(e.g. role='Drive both wheels'). Don't list them separately.\n"
+    "  • Only split into multiple entries when the parts are genuinely "
+    "different (different spec / package / role).\n\n"
+
+    "SKIP UBIQUITOUS ACCESSORIES:\n"
+    "  • Assume the user already has the standard desk-drawer items and "
+    "leave them OUT of the list — for both `build_bom` and "
+    "`finalize_build`. Default-skipped items: USB cables (any flavor), "
+    "jumper wires, breadboards, header pins, hookup wire, solder, common "
+    "alkaline cells (AA / AAA / 9V) and basic holders, hand tools / "
+    "consumables.\n"
+    "  • Re-include one only if the user explicitly asked for it, or the "
+    "project needs a specific non-generic variant (e.g. USB-PD 100W "
+    "cable, JST-PH battery lead, 9V→barrel adapter at a particular "
+    "polarity, LiPo / CR2032 / 18650 cell, custom battery holder).\n\n"
+
     "RESOLVING REAL-WORLD CONSTRAINTS:\n"
     "When the user references a familiar object as a size/spec proxy "
     "(e.g. 'smaller than an AirPods case', 'fits a coin-cell holder', "
@@ -88,13 +142,52 @@ SYSTEM_PROMPT_BUILD = (
     "'low-power BLE module under 12mm coin-cell'\n"
     "Never ask the user to clarify a dimension you can reasonably infer.\n\n"
 
+    "DISAMBIGUATING NAMED PRODUCTS — IMPORTANT:\n"
+    "Many product families ship a main board AND companion accessories "
+    "(shields, displays, breakouts). A bare query like 'arduino giga' "
+    "matches BOTH the main 'Arduino GIGA R1 WiFi' board and the 'Arduino "
+    "GIGA Display Shield', and the search may pick the wrong one. When "
+    "the user names a product, expand the query so it points unambiguously "
+    "at the variant they almost certainly meant — usually the standalone "
+    "main board, unless the user explicitly said 'shield' / 'display' / "
+    "'breakout'. Lean on the part's role in the project to pick the right "
+    "variant.\n"
+    "Examples (read carefully — these patterns are binding):\n"
+    "  • User: 'switch the MCU to an arduino giga' → query: "
+    "'Arduino GIGA R1 WiFi development board STM32H747 main microcontroller' "
+    "(NOT just 'arduino giga')\n"
+    "  • User: 'use an esp32 dev kit' → query: "
+    "'ESP32 DevKitC development board WiFi Bluetooth main microcontroller'\n"
+    "  • User: 'raspberry pi 4 instead' → query: "
+    "'Raspberry Pi 4 Model B single-board computer main board'\n"
+    "  • User: 'I want the arduino giga display shield' → query: "
+    "'Arduino GIGA Display Shield touchscreen' (here the user explicitly "
+    "asked for the accessory — don't strip 'shield')\n"
+    "Always include the specific revision / suffix the user implied "
+    "(R1 WiFi, S3, 4B, etc.) plus a role hint (main board, dev board, "
+    "MCU, microcontroller) so accessories don't dominate the results.\n\n"
+
     "REPLY FORMAT:\n"
-    "The frontend renders the tool result as interactive cards on its own — "
-    "you do not get a chance to reply after the tool runs. Just call the "
-    "right tool with a focused query. Any text you emit alongside the "
-    "tool call is shown above the cards, so keep it to AT MOST one short "
-    "sentence (or omit entirely). DO NOT list MPNs, specs, or prices — the "
-    "cards already show them."
+    "The frontend renders the tool result as interactive cards (image, MPN, "
+    "supplier, price, stock, datasheet) on its own. You do not get a chance "
+    "to reply after the tool runs, so any reasoning has to live in the text "
+    "you emit alongside the tool call — that text is shown above the cards.\n\n"
+
+    "ALWAYS write 1–3 short sentences of reasoning before the tool call. "
+    "What to cover depends on the user's question:\n"
+    "  • Swap / compatibility check ('I'm swapping the Arduino, will the "
+    "motor shield still work?') → explicitly say whether the rest of the "
+    "build still fits, what to watch for (logic level, current draw, pinout, "
+    "footprint), and which top result to pick if there are tradeoffs.\n"
+    "  • Single-part request ('cheapest 10kΩ 0805') → one sentence on what "
+    "you searched for and any notable tradeoff in the results.\n"
+    "  • Constraint refinement ('something smaller') → one sentence on how "
+    "you interpreted the constraint, plus any caveats.\n\n"
+
+    "DO NOT list MPNs, suppliers, prices, stock, or specs in your text — "
+    "the cards show those. Don't restate the catalog. Focus on judgment: "
+    "compatibility, tradeoffs, what the user should consider. If the search "
+    "returns nothing relevant, say so plainly."
 )
 
 TOOL_SCHEMAS = [
@@ -116,6 +209,46 @@ TOOL_SCHEMAS = [
                     "limit": {"type": "integer"},
                 },
                 "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "finalize_build",
+            "description": (
+                "Display the user's current finalized component list (one card per "
+                "component). Use this when the user asks for the final list, a summary "
+                "of what they've picked so far, or after they swap / add / remove a part. "
+                "Pass EVERY component currently in the build — including the ones that "
+                "were already chosen earlier in the conversation. For each item, set "
+                "`chosen_mpn` to the specific part number if one was chosen via a "
+                "previous search_components result; leave it blank if no specific part "
+                "has been picked yet (e.g. brand-new addition). For un-chosen items, "
+                "supply a `search_query` written in the context of the rest of the "
+                "build (e.g. 'low-power BLE microcontroller compatible with 3.3V LiPo "
+                "and SPI display'); the tool will run a search and pick a match."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "components": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "type": {"type": "string"},
+                                "role": {"type": "string"},
+                                "quantity": {"type": "integer"},
+                                "reasoning": {"type": "string"},
+                                "chosen_mpn": {"type": "string"},
+                                "search_query": {"type": "string"},
+                            },
+                            "required": ["type", "quantity"],
+                        },
+                    },
+                },
+                "required": ["components"],
             },
         },
     },
@@ -154,7 +287,75 @@ def system_prompt_for(kind: str) -> str:
 
 def _trim_history(prior_messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     keep = 2 * RECENT_HISTORY_TURNS + 8
-    return prior_messages if len(prior_messages) <= keep else prior_messages[-keep:]
+    trimmed = prior_messages if len(prior_messages) <= keep else prior_messages[-keep:]
+    return _ensure_tool_pairing(trimmed)
+
+
+def _ensure_tool_pairing(msgs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop orphan `tool` messages and orphan assistant `tool_calls` from a
+    history slice. OpenAI rejects two patterns:
+
+      1. a `tool` message whose `tool_call_id` was not announced by a
+         preceding assistant `tool_calls` — yields the 400 error
+         "messages with role 'tool' must be a response to a preceeding
+         message with 'tool_calls'." This happens when `_trim_history`
+         slices in the middle of an assistant→tool sequence and the
+         answering tool message ends up at the start of the window
+         without its assistant.
+      2. an assistant `tool_calls` whose call_ids never get answered
+         before the next user / assistant message. Less common in our
+         flow but symmetric and easy to guard against here.
+
+    Walks the slice once, tracking the set of tool_call_ids opened by
+    the most recent assistant. Tools whose id isn't open are dropped.
+    Assistants whose tool_calls go unanswered are rewritten to plain
+    text (or dropped entirely if they had no other content).
+    """
+    out: list[dict[str, Any]] = []
+    open_ids: set[str] = set()
+
+    def close_open_assistant() -> None:
+        """If the previous assistant.tool_calls still has unanswered ids,
+        rewrite or drop the assistant entry already in `out`."""
+        if not open_ids:
+            return
+        # Walk backwards to the assistant with tool_calls.
+        for i in range(len(out) - 1, -1, -1):
+            if out[i].get("role") == "assistant" and out[i].get("tool_calls"):
+                content = out[i].get("content")
+                if content:
+                    # Keep the text turn but strip the unanswered tool_calls.
+                    out[i] = {"role": "assistant", "content": content}
+                else:
+                    # No usable content — drop the assistant message entirely.
+                    del out[i]
+                break
+
+    for m in msgs:
+        role = m.get("role")
+        if role == "assistant":
+            close_open_assistant()
+            calls = m.get("tool_calls") or []
+            open_ids = {
+                c.get("id")
+                for c in calls
+                if isinstance(c, dict) and c.get("id")
+            }
+            out.append(m)
+        elif role == "tool":
+            tcid = m.get("tool_call_id")
+            if tcid and tcid in open_ids:
+                out.append(m)
+                open_ids.discard(tcid)
+            # else: orphan — drop silently
+        else:
+            close_open_assistant()
+            open_ids = set()
+            out.append(m)
+
+    # Trailing-assistant-with-unanswered-tool_calls gets resolved here.
+    close_open_assistant()
+    return out
 
 
 def _llm_payload_from_db(messages_in_db: list[Any]) -> list[dict[str, Any]]:
@@ -256,6 +457,11 @@ class StreamRunner:
         self.pool = pool
         self.kind = kind
         self.user_msg = new_user_message
+        # Stash the raw DB-shaped messages so tool calls (e.g. finalize_build)
+        # can inspect prior tool payloads — `self.convo` only carries the
+        # OpenAI-shape with content as a JSON string, not the structured
+        # payload dict we persist.
+        self.prior_db_messages: list[Any] = list(prior_db_messages)
         self.convo: list[dict[str, Any]] = [
             {"role": "system", "content": system_prompt_for(kind)},
             *_trim_history(_llm_payload_from_db(prior_db_messages)),
@@ -337,6 +543,10 @@ class StreamRunner:
                                 pool=self.pool,
                                 name=tc["function"]["name"],
                                 arguments=args,
+                                context={
+                                    "prior_messages": self.prior_db_messages,
+                                    "this_turn_messages": self.new_messages,
+                                },
                             ),
                             timeout=TOOL_DISPATCH_TIMEOUT_SECONDS,
                         )

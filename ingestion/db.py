@@ -353,6 +353,38 @@ async def semantic_search_components(
     return results
 
 
+# Words that mark a row as an add-on / companion product. When the user's
+# query DOESN'T mention any of these, candidates whose description matches
+# this regex get demoted so the main board / standalone module wins. The
+# Arduino Giga case motivated this: a query "arduino giga" was returning
+# "Arduino GIGA Display Shield" above "Arduino GIGA R1 WiFi" because the
+# shield row has a higher trigram similarity to the short query string.
+# Postgres flavor (uses \m / \M word-boundary escapes — these are PG-only,
+# not valid in Python's `re`). Inlined into the SQL ORDER BY clause.
+# `display` is included because catalog rows like "Arduino Giga Display"
+# (which is the Giga Display Shield product) don't always carry the
+# "shield" word; without demoting them, a bare "arduino giga" query
+# tied them with the main R1 WiFi board.
+_ACCESSORY_REGEX = (
+    r"(\m|^)(shield|breakout[ -]?board|breakout|expansion[ -]?board|"
+    r"daughter[ -]?board|add[ -]?on|cape|hat|carrier[ -]?board|display)\M"
+)
+# Python flavor (uses \b for word boundaries). Used by
+# `_query_asks_for_accessory` to decide whether to apply the penalty.
+_ACCESSORY_REGEX_PY = re.compile(
+    r"\b(shield|breakout[ -]?board|breakout|expansion[ -]?board|"
+    r"daughter[ -]?board|add[ -]?on|cape|hat|carrier[ -]?board|display)\b",
+    re.IGNORECASE,
+)
+
+
+def _query_asks_for_accessory(keywords: list[str]) -> bool:
+    """True if any keyword itself matches the accessory regex — in that
+    case we must NOT demote accessory rows (the user is explicitly looking
+    for one)."""
+    return any(_ACCESSORY_REGEX_PY.search(kw) for kw in keywords)
+
+
 async def text_search_components(
     pool: asyncpg.Pool,
     keywords: list[str],
@@ -364,10 +396,16 @@ async def text_search_components(
     """Lightweight text-only component search.
 
     Filters components whose mpn / manufacturer / description / category
-    ILIKE any of `keywords`, then ranks by trigram similarity against the
-    joined keyword string. No embeddings, no OpenAI call — used by the chat
-    `search_components` tool where the previous embedding step was the
-    primary source of latency / hangs.
+    ILIKE any of `keywords`, then ranks by:
+      1. number of keywords matched (more is better — favors specific
+         multi-word queries like 'arduino giga r1 wifi' over partial
+         matches),
+      2. accessory penalty (rows that look like shields / breakout boards
+         drop below standalone parts unless the query explicitly asked
+         for an accessory),
+      3. trigram similarity to the joined query string.
+    No embeddings, no OpenAI call — used by the chat `search_components`
+    tool where the previous embedding step was the main source of hangs.
     """
     cleaned = [k.strip() for k in keywords if isinstance(k, str) and k.strip()]
     if not cleaned:
@@ -376,13 +414,16 @@ async def text_search_components(
 
     params: list = [joined]
     or_clauses: list[str] = []
+    match_count_terms: list[str] = []
     for kw in cleaned:
         params.append(f"%{kw}%")
         idx = len(params)
-        or_clauses.append(
+        cond = (
             f"(c.description ILIKE ${idx} OR c.mpn ILIKE ${idx} "
             f"OR c.manufacturer ILIKE ${idx} OR c.category ILIKE ${idx})"
         )
+        or_clauses.append(cond)
+        match_count_terms.append(f"(CASE WHEN {cond} THEN 1 ELSE 0 END)")
     where = ["(" + " OR ".join(or_clauses) + ")"]
 
     if max_price is not None or min_stock is not None:
@@ -400,9 +441,18 @@ async def text_search_components(
     params.append(limit)
     limit_idx = len(params)
 
+    match_count_expr = " + ".join(match_count_terms) if match_count_terms else "0"
+    apply_accessory_penalty = not _query_asks_for_accessory(cleaned)
+    accessory_flag_expr = (
+        f"(CASE WHEN c.description ~* '{_ACCESSORY_REGEX}' THEN 1 ELSE 0 END)"
+        if apply_accessory_penalty else "0"
+    )
+
     sql = f"""
         SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
                c.datasheet_url,
+               ({match_count_expr}) AS match_count,
+               {accessory_flag_expr} AS accessory_flag,
                GREATEST(
                    similarity(COALESCE(c.description, ''), $1),
                    similarity(COALESCE(c.mpn, ''), $1),
@@ -410,7 +460,7 @@ async def text_search_components(
                ) AS score
         FROM components c
         WHERE {' AND '.join(where)}
-        ORDER BY score DESC
+        ORDER BY match_count DESC, accessory_flag ASC, score DESC
         LIMIT ${limit_idx}
     """
     async with pool.acquire() as conn:

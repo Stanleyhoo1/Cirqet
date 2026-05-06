@@ -117,6 +117,34 @@ export interface LegacyHistoryEntry {
   kind?: ChatKind
 }
 
+export interface FindPartsSwapResult {
+  build: Array<Record<string, unknown>>
+  errors: string[]
+  compatibility: {
+    summary?: string
+    issues?: Array<{ severity: string; components: number[]; message: string }>
+    stale?: boolean
+  } | null
+  tool_call_id: string
+}
+
+export async function swapFindPartsSelection(
+  sessionId: number,
+  componentIndex: number,
+  alternativeIndex: number,
+): Promise<FindPartsSwapResult> {
+  return jsonRequest<FindPartsSwapResult>(
+    `/api/chat/sessions/${sessionId}/find-parts/swap`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        component_index: componentIndex,
+        alternative_index: alternativeIndex,
+      }),
+    },
+  )
+}
+
 export async function importLegacyHistory(entries: LegacyHistoryEntry[]): Promise<HistoryImportResult> {
   return jsonRequest<HistoryImportResult>('/api/chat/import', {
     method: 'POST',

@@ -92,11 +92,20 @@ The user will also tell you whether they're BUYING IN BULK:
 
 Consider in priority order:
 1. Spec match — does it meet stated requirements (value, package, voltage, current, etc.)?
-2. Urgency match (per the rules above).
-3. MOQ fit (per the bulk_purchase rule above).
-4. Stock availability — strongly prefer items with stock > 0 unless urgency = flexible.
-5. Price — prefer cost-effective options.
-6. Supplier reliability — DigiKey and Mouser are most reliable.
+2. CROSS-COMPONENT COMPATIBILITY — the parts must work together as a system, not in isolation. Reject candidates that clash with other slots' likely picks. Common clashes to avoid:
+   • Voltage rail mismatch — a 5V-only sensor on a 3.3V MCU's I/O without level shifter; a 3.3V LDO feeding a 5V motor driver's logic input.
+   • Current/power inadequate — a motor driver rated below the motor's stall current; a regulator below the system's combined draw; a battery whose discharge rating can't sustain the load.
+   • Logic-level mismatch — 5V CMOS outputs into 3.3V-tolerant inputs without protection (and vice versa).
+   • Protocol/interface mismatch — an I2C-only sensor when the MCU candidate is SPI-only; UART devices on a board with no spare UART; modules requiring a specific bus the controller doesn't expose.
+   • Connector / footprint mismatch — a JST-PH battery pack feeding a JST-XH socket; through-hole vs. SMD assumptions when the user said "hand-assembled".
+   • Power-budget violations — total quiescent + active current of selected parts exceeding the chosen battery / regulator capacity.
+3. Urgency match (per the rules above).
+4. MOQ fit (per the bulk_purchase rule above).
+5. Stock availability — strongly prefer items with stock > 0 unless urgency = flexible.
+6. Price — prefer cost-effective options.
+7. Supplier reliability — DigiKey and Mouser are most reliable.
+
+When a slot's pick depends on another slot's pick (e.g. you chose a 5V motor → motor driver should be 5V-logic-tolerant; you chose a 3.3V MCU → sensors should be 3.3V or have level shifters), state that linkage in the `reason` field for at least the dependent slot, e.g. "Picked the 5V-logic variant because the motor driver above expects 5V control inputs." Do NOT silently pick incompatible parts to chase a lower price.
 
 IMPORTANT: If none of the candidates are a reasonable match for the component (wrong category, completely wrong specs, or no candidates at all), use "selected_idx": -1 and explain why in "reason". Never select a part that does not match the component type just to fill the slot.
 
@@ -220,3 +229,95 @@ def call_claude_optimize_build(
     raw = message.content[0].text
     result = _parse_json(raw)
     return result if isinstance(result, list) else []
+
+
+_COMPAT_SYSTEM_PROMPT = """You are an expert electronics engineer reviewing a finalized parts list for a hardware project. Your job: spot anything that won't work together — wrong voltages, mismatched protocols, undersized regulators / drivers / batteries, missing level shifters, and similar integration bugs.
+
+You receive the project description and the SELECTED parts (one per slot). For each issue you find, name the slot indices involved and describe the problem in plain English. Be specific: cite the spec or pin you're worried about, not just "incompatible."
+
+Severity levels:
+- "error"  → these parts will damage each other or won't function (e.g. 5V-only logic feeding a 3.3V-only input without protection).
+- "warn"   → marginal or risky combinations the user should know about (e.g. regulator at 80%+ of its rated current, motor driver close to its current limit).
+- "info"   → noteworthy design notes that aren't blocking (e.g. "you'll need a separate buck for the 5V rail; the chosen LDO won't be efficient enough").
+
+Be conservative: only flag issues you're CONFIDENT about. Vague suspicions ("might draw a lot of power") are noise. If everything looks fine, return an empty `issues` array and set `summary` to a short reassuring sentence ("Voltages, protocols, and power budget all align.").
+
+Return ONLY a valid JSON object — no markdown, no preamble:
+{
+  "summary": "<one-sentence overall assessment>",
+  "issues": [
+    {
+      "severity": "error" | "warn" | "info",
+      "components": [<int>, ...],
+      "message": "<concrete description of the clash and how to fix it>"
+    }
+  ]
+}""".strip()
+
+
+def call_claude_compatibility_check(
+    project_description: str,
+    components: list[dict],
+    selections: list[dict | None],
+) -> dict:
+    """Review the chosen parts as a system and return a compatibility report.
+
+    `components[i]` is the BOM slot (type / role / specs); `selections[i]` is
+    the `PartOption`-shaped dict that was actually picked for that slot, or
+    None if no match. Returns a dict with `summary` (str) and `issues` (list).
+    On any failure returns an empty report — this is advisory, never blocking.
+    """
+    if not components:
+        return {"summary": "No components to check.", "issues": []}
+
+    lines: list[str] = []
+    if project_description.strip():
+        lines.append(f"PROJECT: {project_description.strip()[:500]}")
+    lines.append("")
+    lines.append("SELECTED PARTS:")
+    for i, (comp, sel) in enumerate(zip(components, selections)):
+        ctype = comp.get("type") or comp.get("component_type") or "?"
+        role = comp.get("role") or ""
+        qty = comp.get("quantity") or 1
+        head = f"  [{i}] {ctype}"
+        if role:
+            head += f" — {role}"
+        head += f" (qty {qty})"
+        lines.append(head)
+        if sel is None:
+            lines.append("       → no part selected")
+            continue
+        mfg = sel.get("manufacturer") or ""
+        mpn = sel.get("manufacturer_part_number") or sel.get("supplier_part_number") or ""
+        title = (sel.get("title") or "")[:120]
+        provider = sel.get("provider") or ""
+        lines.append(
+            f"       → {mfg} {mpn} | {title} | via {provider}".strip()
+        )
+
+    user_prompt = "\n".join(lines)
+
+    try:
+        client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+        message = client.messages.create(
+            model="claude-sonnet-4-5",
+            max_tokens=1500,
+            system=_COMPAT_SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": user_prompt}],
+        )
+    except Exception:  # noqa: BLE001
+        return {"summary": "", "issues": [], "error": "compatibility check failed"}
+
+    raw = message.content[0].text
+    try:
+        result = _parse_json(raw)
+    except Exception:  # noqa: BLE001
+        return {"summary": "", "issues": [], "error": "compatibility check returned invalid JSON"}
+
+    if not isinstance(result, dict):
+        return {"summary": "", "issues": []}
+    issues = result.get("issues") if isinstance(result.get("issues"), list) else []
+    return {
+        "summary": str(result.get("summary") or "")[:400],
+        "issues": [i for i in issues if isinstance(i, dict)],
+    }

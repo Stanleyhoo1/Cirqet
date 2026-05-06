@@ -12,12 +12,16 @@ import {
   clearFindParts,
   getFindPartsRun,
   hydrateFindParts,
+  patchFindPartsAfterSwap,
   startFindParts,
   subscribe as subscribeFindParts,
+  type CompatibilityIssue,
+  type CompatibilityReport,
   type ComponentBuild,
   type ComponentItem,
   type PartOption,
 } from '../lib/findPartsStore'
+import { swapFindPartsSelection } from '../lib/chat'
 import { useCart } from '../cart/CartContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import './builder.css'
@@ -262,6 +266,7 @@ interface BuilderCache {
   bom: BomComponent[] | null
   partsBuild: ComponentBuild[] | null
   partsErrors: string[]
+  compatibility: CompatibilityReport | null
   timestamp: number
 }
 
@@ -336,8 +341,11 @@ export default function Builder() {
   const partsBuild = findPartsRun?.build ?? null
   const partsErrors = findPartsRun?.errors ?? []
   const findError = findPartsRun?.error ?? null
+  const compatibility = findPartsRun?.compatibility ?? null
 
   const [addedPartKeys, setAddedPartKeys] = useState<Set<string>>(new Set())
+  const [swappingSlot, setSwappingSlot] = useState<number | null>(null)
+  const [swapError, setSwapError] = useState<string | null>(null)
   const [revealAlts, setRevealAlts] = useState<Set<number>>(new Set())
   const partsRef = useRef<HTMLDivElement | null>(null)
   const { addItem } = useCart()
@@ -360,7 +368,11 @@ export default function Builder() {
     if (cached.partsBuild && cached.partsBuild.length > 0) {
       // Push the previous run into the store unless a fresh run is already
       // pending — store wins over a stale cache.
-      hydrateFindParts(cached.partsBuild, cached.partsErrors)
+      hydrateFindParts(
+        cached.partsBuild,
+        cached.partsErrors,
+        cached.compatibility ?? null,
+      )
     }
     if (cached.pendingStreamKey != null) {
       // Re-attach to a stream that's still running in chatStreamStore.
@@ -385,10 +397,11 @@ export default function Builder() {
         bom,
         partsBuild,
         partsErrors,
+        compatibility,
         timestamp: Date.now(),
       }))
     } catch { /* quota / private mode */ }
-  }, [sessionId, pendingStreamKey, bom, partsBuild, partsErrors])
+  }, [sessionId, pendingStreamKey, bom, partsBuild, partsErrors, compatibility])
 
   const showHobbyistFields = skill === 'hobbyist' || skill === 'engineer'
   const showEngineerFields = skill === 'engineer'
@@ -543,6 +556,29 @@ export default function Builder() {
       bulkPurchase,
       sessionId,
     })
+  }
+
+  /** Swap a slot's selected pick with one of its alternatives. Hits the
+   *  same backend endpoint the chat view uses; the in-place patch keeps the
+   *  Builder's part list and the chat session aligned. */
+  const handleSwapSlot = async (componentIndex: number, alternativeIndex: number) => {
+    if (sessionId == null) {
+      setSwapError('Saving was interrupted — restart the build to swap parts.')
+      return
+    }
+    setSwapError(null)
+    setSwappingSlot(componentIndex)
+    try {
+      const res = await swapFindPartsSelection(sessionId, componentIndex, alternativeIndex)
+      patchFindPartsAfterSwap(
+        res.build as unknown as ComponentBuild[],
+        (res.compatibility as CompatibilityReport | null) ?? null,
+      )
+    } catch (err) {
+      setSwapError(err instanceof Error ? err.message : 'Swap failed.')
+    } finally {
+      setSwappingSlot(null)
+    }
   }
 
   // When the find-parts run finishes, scroll the result section into view.
@@ -929,8 +965,12 @@ export default function Builder() {
             </button>
           </div>
 
+          {compatibility ? <BuilderCompatBanner report={compatibility} /> : null}
+          {swapError ? <div className="builder-error" role="alert">{swapError}</div> : null}
+
           {partsBuild.map((slot, idx) => {
             const altsOpen = revealAlts.has(idx)
+            const isSwapping = swappingSlot === idx
             return (
               <article key={`${slot.component_type}-${idx}`} className="builder-slot">
                 <div className="builder-slot-head">
@@ -966,12 +1006,23 @@ export default function Builder() {
                     {altsOpen ? (
                       <div className="builder-alt-list">
                         {slot.alternatives.map((alt, aIdx) => (
-                          <PartCard
-                            key={`${idx}-alt-${aIdx}`}
-                            part={alt}
-                            isAdded={addedPartKeys.has(partKey(alt))}
-                            onAdd={() => addPartToCart(slot, alt)}
-                          />
+                          <div key={`${idx}-alt-${aIdx}`} className="builder-alt-row">
+                            <PartCard
+                              part={alt}
+                              isAdded={addedPartKeys.has(partKey(alt))}
+                              onAdd={() => addPartToCart(slot, alt)}
+                            />
+                            {sessionId != null ? (
+                              <button
+                                type="button"
+                                className="builder-alt-swap"
+                                onClick={() => { void handleSwapSlot(idx, aIdx) }}
+                                disabled={isSwapping}
+                              >
+                                {isSwapping ? 'Swapping…' : 'Use this instead'}
+                              </button>
+                            ) : null}
+                          </div>
                         ))}
                       </div>
                     ) : null}
@@ -1003,6 +1054,46 @@ export default function Builder() {
             </div>
           ) : null}
         </section>
+      ) : null}
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Compatibility report banner (mirrors the chat-side banner styling)         */
+/* -------------------------------------------------------------------------- */
+function BuilderCompatBanner({ report }: { report: CompatibilityReport }) {
+  const issues = report.issues ?? []
+  const hasError = issues.some((i: CompatibilityIssue) => i.severity === 'error')
+  const hasWarn = issues.some((i: CompatibilityIssue) => i.severity === 'warn')
+  const variant = hasError ? 'error' : hasWarn ? 'warn' : 'ok'
+  return (
+    <div className={`builder-compat-banner builder-compat-banner-${variant}${report.stale ? ' is-stale' : ''}`}>
+      <div className="builder-compat-head">
+        <strong>
+          {variant === 'ok'
+            ? 'Compatibility: looks good'
+            : variant === 'warn'
+              ? 'Compatibility: review warnings'
+              : 'Compatibility: issues found'}
+        </strong>
+        {report.stale ? <span className="builder-compat-stale">Stale — re-run after swap</span> : null}
+      </div>
+      {report.summary ? <p className="builder-compat-summary">{report.summary}</p> : null}
+      {issues.length > 0 ? (
+        <ul className="builder-compat-issues">
+          {issues.map((iss: CompatibilityIssue, i: number) => (
+            <li key={i} className={`builder-compat-issue builder-compat-issue-${iss.severity}`}>
+              <span className="builder-compat-issue-tag">{iss.severity}</span>
+              {iss.components && iss.components.length > 0 ? (
+                <span className="builder-compat-issue-slots">
+                  [{iss.components.map((c: number) => `#${c + 1}`).join(', ')}]
+                </span>
+              ) : null}
+              <span>{iss.message}</span>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   )

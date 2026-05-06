@@ -437,6 +437,123 @@
   border-radius: 6px;
 }
 
+/* Wraps an alternative card so the "Use this instead" CTA aligns
+   beneath it. */
+.chat-find-parts-alt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-find-parts-swap-btn {
+  align-self: flex-start;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+}
+.chat-find-parts-swap-btn:hover:not(:disabled) {
+  color: var(--color-text);
+  border-color: rgba(79, 142, 247, 0.5);
+  background: var(--tint-blue);
+}
+.chat-find-parts-swap-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Compatibility report banner — color shifts on severity. */
+.chat-compat-banner {
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-compat-banner-ok {
+  background: color-mix(in srgb, var(--color-blue) 8%, transparent);
+  border-color: rgba(79, 142, 247, 0.35);
+  color: var(--color-text);
+}
+.chat-compat-banner-warn {
+  background: color-mix(in srgb, var(--color-orange, #e8a55a) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-orange, #e8a55a) 45%, transparent);
+  color: var(--color-text);
+}
+.chat-compat-banner-error {
+  background: color-mix(in srgb, var(--color-red, #d33) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-red, #d33) 45%, transparent);
+  color: var(--color-text);
+}
+.chat-compat-banner.is-stale {
+  opacity: 0.75;
+  border-style: dashed;
+}
+.chat-compat-banner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+}
+.chat-compat-stale {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.chat-compat-summary {
+  margin: 0;
+  line-height: 1.5;
+}
+.chat-compat-issues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chat-compat-issue {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  line-height: 1.45;
+}
+.chat-compat-issue-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+.chat-compat-issue-error .chat-compat-issue-tag {
+  background: color-mix(in srgb, var(--color-red, #d33) 22%, transparent);
+  color: var(--color-red, #d33);
+}
+.chat-compat-issue-warn .chat-compat-issue-tag {
+  background: color-mix(in srgb, var(--color-orange, #e8a55a) 22%, transparent);
+  color: var(--color-orange, #e8a55a);
+}
+.chat-compat-issue-info .chat-compat-issue-tag {
+  background: var(--tint-dim);
+  color: var(--color-muted);
+}
+.chat-compat-issue-slots {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
 /* search_components result — recommended card + alternatives toggle */
 .chat-search-results-list {
   display: flex;
@@ -463,6 +580,62 @@
   color: var(--color-text);
   border-color: rgba(79, 142, 247, 0.4);
   background: var(--tint-blue);
+}
+
+/* finalize_build result — full component list with chosen/suggested cards */
+.chat-finalize-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.chat-finalize-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 14px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.chat-finalize-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.chat-finalize-item-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--color-text);
+}
+.chat-finalize-item-qty {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+.chat-finalize-item-role {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.chat-finalize-item-reasoning {
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+  margin: 0;
+}
+.chat-finalize-item-empty {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
 }
 
 /* Build BOM result — rich cards (search-result style) */

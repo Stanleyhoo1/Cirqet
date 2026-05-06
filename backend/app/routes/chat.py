@@ -30,6 +30,8 @@ from app.schemas.chat import (
     ChatSessionListResponse,
     ChatSessionSummary,
     CreateSessionRequest,
+    FindPartsSwapRequest,
+    FindPartsSwapResponse,
     HistoryImportRequest,
     HistoryImportResponse,
     RenameSessionRequest,
@@ -470,6 +472,117 @@ async def send_message_streaming(
         new_user_message=payload.message,
     )
     return _stream_response(db, sess, runner, is_new_session=False)
+
+
+# ---------------------------------------------------------------------------
+# Find-parts swap — promote an alternative to the selected slot
+# ---------------------------------------------------------------------------
+def _latest_find_parts_messages(
+    db: Session, session_id: int,
+) -> tuple[ChatMessage, ChatMessage] | None:
+    """Walk the session's tool messages in reverse, return (assistant, tool)
+    for the most recent `find_parts` turn. Returns None if there isn't one."""
+    tool_msgs = list(db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.session_id == session_id)
+        .order_by(ChatMessage.id.desc())
+    ))
+    for tool_msg in tool_msgs:
+        if tool_msg.role != "tool":
+            continue
+        if not isinstance(tool_msg.payload, dict):
+            continue
+        if tool_msg.payload.get("name") != "find_parts":
+            continue
+        tool_call_id = tool_msg.payload.get("tool_call_id")
+        if not isinstance(tool_call_id, str):
+            continue
+        # Find the matching assistant message that triggered this tool turn.
+        for assistant_msg in tool_msgs:
+            if assistant_msg.role != "assistant":
+                continue
+            calls = (assistant_msg.payload or {}).get("tool_calls") if isinstance(assistant_msg.payload, dict) else None
+            if not isinstance(calls, list):
+                continue
+            if any(isinstance(c, dict) and c.get("id") == tool_call_id for c in calls):
+                return assistant_msg, tool_msg
+        return None
+    return None
+
+
+@router.post(
+    "/sessions/{session_id}/find-parts/swap",
+    response_model=FindPartsSwapResponse,
+)
+def swap_find_parts_selection(
+    session_id: int,
+    payload: FindPartsSwapRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Promote `build[component_index].alternatives[alternative_index]` to be
+    the new `selected` for that slot. The previously-selected part demotes to
+    the head of the alternatives list, so the swap is reversible.
+
+    Mutates the latest `find_parts` tool message in place — both the
+    JSON-serialized `content` and the `payload.result` — so a session reload
+    or a re-render from `getSession` shows the swap without further work."""
+    sess = _own_session_or_404(db, session_id, user.id)
+    pair = _latest_find_parts_messages(db, sess.id)
+    if pair is None:
+        raise HTTPException(status_code=404, detail="No find_parts result in this session yet.")
+    _assistant_msg, tool_msg = pair
+
+    payload_obj = tool_msg.payload if isinstance(tool_msg.payload, dict) else None
+    result = payload_obj.get("result") if payload_obj else None
+    if not isinstance(result, dict) or not isinstance(result.get("build"), list):
+        raise HTTPException(status_code=500, detail="Stored find_parts payload is malformed.")
+    build_list: list = result["build"]
+
+    if payload.component_index >= len(build_list):
+        raise HTTPException(status_code=400, detail="component_index out of range.")
+    slot = build_list[payload.component_index]
+    if not isinstance(slot, dict):
+        raise HTTPException(status_code=500, detail="Stored slot is malformed.")
+    alts = slot.get("alternatives")
+    if not isinstance(alts, list) or payload.alternative_index >= len(alts):
+        raise HTTPException(status_code=400, detail="alternative_index out of range.")
+
+    new_selected = alts[payload.alternative_index]
+    old_selected = slot.get("selected")
+    new_alts = [a for i, a in enumerate(alts) if i != payload.alternative_index]
+    if old_selected is not None:
+        new_alts.insert(0, old_selected)
+
+    slot["selected"] = new_selected
+    slot["alternatives"] = new_alts
+    # Wipe the AI's selection_reason — it described the previous pick. The
+    # frontend will fall back to "User-chosen swap" or similar copy.
+    slot["selection_reason"] = None
+    build_list[payload.component_index] = slot
+
+    # Compatibility ages out the moment the user swaps a part. Mark it stale
+    # so the UI can prompt for a re-check (or hide it). We don't auto-rerun
+    # here — that's an extra Claude call per click and we want the swap to
+    # feel instant.
+    if isinstance(result.get("compatibility"), dict):
+        result["compatibility"] = {
+            **result["compatibility"],
+            "stale": True,
+        }
+
+    payload_obj["result"] = result
+    tool_msg.payload = payload_obj
+    tool_msg.content = json.dumps(result)[:8000]
+    sess.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+    return FindPartsSwapResponse(
+        build=build_list,
+        errors=result.get("errors") or [],
+        compatibility=result.get("compatibility"),
+        tool_call_id=str(payload_obj.get("tool_call_id") or ""),
+    )
 
 
 # ---------------------------------------------------------------------------

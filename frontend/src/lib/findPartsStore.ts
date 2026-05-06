@@ -49,12 +49,27 @@ export interface ComponentBuild {
   selection_reason?: string | null
 }
 
+export interface CompatibilityIssue {
+  severity: 'error' | 'warn' | 'info'
+  components: number[]
+  message: string
+}
+
+export interface CompatibilityReport {
+  summary: string
+  issues: CompatibilityIssue[]
+  /** Set after a manual swap to flag that the report describes the
+   *  pre-swap selections and may no longer be accurate. */
+  stale?: boolean
+}
+
 export interface FindPartsRun {
   /** Monotonic id; lets callers tell whether the in-flight run was replaced. */
   key: number
   status: 'pending' | 'done' | 'error'
   build: ComponentBuild[] | null
   errors: string[]
+  compatibility: CompatibilityReport | null
   error: string | null
   startedAt: number
 }
@@ -105,6 +120,7 @@ export function startFindParts(args: StartFindPartsArgs): number {
     status: 'pending',
     build: null,
     errors: [],
+    compatibility: null,
     error: null,
     startedAt: Date.now(),
   }
@@ -133,7 +149,11 @@ export function startFindParts(args: StartFindPartsArgs): number {
         } catch { /* ignore */ }
         throw new Error(detail)
       }
-      const data = (await res.json()) as { build: ComponentBuild[]; errors: string[] }
+      const data = (await res.json()) as {
+        build: ComponentBuild[]
+        errors: string[]
+        compatibility?: CompatibilityReport | null
+      }
 
       // Only commit if this run is still the active one (not replaced/aborted).
       if (current && current.key === key) {
@@ -142,6 +162,7 @@ export function startFindParts(args: StartFindPartsArgs): number {
           status: 'done',
           build: Array.isArray(data.build) ? data.build : [],
           errors: Array.isArray(data.errors) ? data.errors : [],
+          compatibility: data.compatibility ?? null,
         }
         notify()
         args.onComplete?.(current)
@@ -165,15 +186,40 @@ export function startFindParts(args: StartFindPartsArgs): number {
 
 /** Manually populate the store from a previous run (e.g. sessionStorage hydrate
  *  on first mount). Status will be 'done'. No-op if a pending run is active. */
-export function hydrateFindParts(build: ComponentBuild[], errors: string[] = []): void {
+export function hydrateFindParts(
+  build: ComponentBuild[],
+  errors: string[] = [],
+  compatibility: CompatibilityReport | null = null,
+): void {
   if (current && current.status === 'pending') return
   current = {
     key: nextKey++,
     status: 'done',
     build,
     errors,
+    compatibility,
     error: null,
     startedAt: Date.now(),
+  }
+  notify()
+}
+
+/** Apply a server-side swap result locally so the Builder re-renders without
+ *  refetching. Marks the cached compatibility report stale (swap invalidates
+ *  it). */
+export function patchFindPartsAfterSwap(
+  build: ComponentBuild[],
+  compatibility: CompatibilityReport | null,
+): void {
+  if (!current) return
+  current = {
+    ...current,
+    build,
+    compatibility: compatibility
+      ? { ...compatibility, stale: true }
+      : current.compatibility
+        ? { ...current.compatibility, stale: true }
+        : null,
   }
   notify()
 }

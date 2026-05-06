@@ -72,15 +72,39 @@ function classifyStock(qty: number | null | undefined): StockLevel {
   return 'in_stock'
 }
 
-function flattenItems(items: RawItem[]): ResultCardModel[] {
-  const ds = items.map((i) => i.distance).filter((d): d is number => d != null)
-  const minD = ds.length ? Math.min(...ds) : 0
-  const maxD = ds.length ? Math.max(...ds) : 1
-  const range = maxD - minD || 1
+/* Match-score thresholds (absolute, not within-set).
+ *
+ * `distance` is pgvector cosine distance from text-embedding-3-small.
+ * Sampled values across queries:
+ *   - very relevant ('10k resistor 0805'):     0.29 – 0.35
+ *   - relevant ('arduino giga'):               0.43 – 0.61
+ *   - tangential ('microcontroller', generic):  0.43 – 1.00
+ *   - irrelevant ('airpods', 'iphone 15 pro'): 0.63 – 1.00
+ *
+ * Mapping: d ≤ 0.35 → 100%, d ≥ 0.60 → 0%, linear in between.
+ * Anything above the cutoff is dropped — that's why "airpods" now
+ * yields the empty state instead of a 100%-confidence microphone.
+ */
+const SCORE_FULL_DISTANCE = 0.35
+const SCORE_ZERO_DISTANCE = 0.60
 
+function relevanceScore(distance: number): number {
+  if (distance <= SCORE_FULL_DISTANCE) return 1
+  if (distance >= SCORE_ZERO_DISTANCE) return 0
+  return (SCORE_ZERO_DISTANCE - distance) / (SCORE_ZERO_DISTANCE - SCORE_FULL_DISTANCE)
+}
+
+function flattenItems(items: RawItem[]): ResultCardModel[] {
   const cards: ResultCardModel[] = []
   for (const item of items) {
-    const score = item.distance != null ? 1 - (item.distance - minD) / range : 0.5
+    // Drop semantically-irrelevant rows. We previously normalized distance
+    // within the result set, which always gave the closest of a bad bunch
+    // a 100% score — a query like "airpods" returned random microphones
+    // at full confidence.
+    if (item.distance == null || item.distance >= SCORE_ZERO_DISTANCE) {
+      continue
+    }
+    const score = relevanceScore(item.distance)
     const listings = item.listings ?? []
     if (listings.length === 0) {
       cards.push({
@@ -763,10 +787,10 @@ export default function Explore() {
                 </div>
               ) : visibleCards.length === 0 ? (
                 <EmptyState
-                  title="No matching parts"
+                  title={allCards.length === 0 ? 'No relevant parts found' : 'No matching parts'}
                   message={
                     allCards.length === 0
-                      ? 'Try a different query or check that the search backend is running.'
+                      ? 'Nothing in the catalog looks like a real match for that query. Try different keywords or a more specific component name.'
                       : 'Loosen your filters or broaden your query.'
                   }
                 />

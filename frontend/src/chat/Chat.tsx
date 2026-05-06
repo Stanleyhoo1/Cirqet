@@ -13,6 +13,7 @@ import {
   getSession,
   listSessions,
   renameSession as apiRenameSession,
+  swapFindPartsSelection,
   type ChatKind,
   type ChatMessage,
   type ChatSessionFull,
@@ -311,10 +312,16 @@ function partOptionToRow(p: PartOption): Record<string, unknown> {
 
 function FindPartsSlot({
   slot,
+  componentIndex,
   onSelectPart,
+  onSwap,
+  swapBusy,
 }: {
   slot: FindPartsBuildSlot
+  componentIndex: number
   onSelectPart: (part: PartDetail) => void
+  onSwap: ((altIndex: number) => Promise<void>) | null
+  swapBusy: boolean
 }) {
   const [showAlts, setShowAlts] = useState(false)
   const alts = slot.alternatives ?? []
@@ -355,13 +362,71 @@ function FindPartsSlot({
       ) : null}
       {showAlts
         ? alts.map((alt, i) => (
-            <ChatSearchResultCard
-              key={`${slot.component_type}-alt-${i}`}
-              row={partOptionToRow(alt)}
-              onSelect={onSelectPart}
-            />
+            <div key={`${slot.component_type}-alt-${i}`} className="chat-find-parts-alt">
+              <ChatSearchResultCard
+                row={partOptionToRow(alt)}
+                onSelect={onSelectPart}
+              />
+              {onSwap ? (
+                <button
+                  type="button"
+                  className="chat-find-parts-swap-btn"
+                  onClick={() => { void onSwap(i) }}
+                  disabled={swapBusy}
+                  aria-label={`Use ${alt.manufacturer_part_number || alt.title} for slot ${componentIndex + 1}`}
+                >
+                  {swapBusy ? 'Swapping…' : 'Use this instead'}
+                </button>
+              ) : null}
+            </div>
           ))
         : null}
+    </div>
+  )
+}
+
+interface FindPartsCompatibility {
+  summary?: string
+  issues?: Array<{ severity: string; components: number[]; message: string }>
+  stale?: boolean
+}
+
+function CompatibilityBanner({ report }: { report: FindPartsCompatibility }) {
+  const issues = report.issues ?? []
+  const hasError = issues.some((i) => i.severity === 'error')
+  const hasWarn = issues.some((i) => i.severity === 'warn')
+  const variant = hasError ? 'error' : hasWarn ? 'warn' : 'ok'
+  return (
+    <div className={`chat-compat-banner chat-compat-banner-${variant}${report.stale ? ' is-stale' : ''}`}>
+      <div className="chat-compat-banner-head">
+        <strong>
+          {variant === 'ok'
+            ? 'Compatibility: looks good'
+            : variant === 'warn'
+              ? 'Compatibility: review warnings'
+              : 'Compatibility: issues found'}
+        </strong>
+        {report.stale ? <span className="chat-compat-stale">Stale — re-run after swap</span> : null}
+      </div>
+      {report.summary ? <p className="chat-compat-summary">{report.summary}</p> : null}
+      {issues.length > 0 ? (
+        <ul className="chat-compat-issues">
+          {issues.map((iss, i) => (
+            <li key={i} className={`chat-compat-issue chat-compat-issue-${iss.severity}`}>
+              <span className="chat-compat-issue-tag">{iss.severity}</span>
+              <span className="chat-compat-issue-text">
+                {iss.components && iss.components.length > 0 ? (
+                  <span className="chat-compat-issue-slots">
+                    [{iss.components.map((c) => `#${c + 1}`).join(', ')}]
+                  </span>
+                ) : null}
+                {' '}
+                {iss.message}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   )
 }
@@ -370,10 +435,18 @@ function ToolResultCards({
   name,
   result,
   onSelectPart,
+  sessionId,
+  onFindPartsPatched,
 }: {
   name: string
   result: unknown
   onSelectPart: (part: PartDetail) => void
+  /** Active session id, needed for the swap endpoint. When null, the
+   *  alternatives still render but the "Use this instead" button is hidden. */
+  sessionId?: number | null
+  /** Called after a successful swap so the parent can patch the persisted
+   *  tool result locally without refetching the whole session. */
+  onFindPartsPatched?: (next: { build: Array<Record<string, unknown>>; compatibility: FindPartsCompatibility | null }) => void
 }) {
   if (name === 'search_components' && result && typeof result === 'object') {
     const r = result as { results?: Array<Record<string, unknown>>; count?: number }
@@ -407,32 +480,159 @@ function ToolResultCards({
     )
   }
 
-  if (name === 'find_parts' && result && typeof result === 'object') {
-    const r = result as { build?: FindPartsBuildSlot[]; errors?: string[] }
-    const slots = Array.isArray(r.build) ? r.build : []
+  if (name === 'finalize_build' && result && typeof result === 'object') {
+    const r = result as {
+      components?: Array<Record<string, unknown>>
+      error?: string
+    }
+    const comps = Array.isArray(r.components) ? r.components : []
     return (
       <div className="chat-tool-results">
-        <div className="chat-tool-results-summary">
-          Sourced parts ({slots.length})
-        </div>
-        <div className="chat-find-parts-list">
-          {slots.map((slot, i) => (
-            <FindPartsSlot key={`${slot.component_type}-${i}`} slot={slot} onSelectPart={onSelectPart} />
-          ))}
-        </div>
-        {r.errors && r.errors.length > 0 ? (
+        {r.error ? (
           <div className="chat-tool-error" role="alert">
-            <strong>Some components had issues:</strong>
-            <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-              {r.errors.map((e, i) => <li key={i}>{e}</li>)}
-            </ul>
+            Could not assemble final list: {r.error}
           </div>
         ) : null}
+        <div className="chat-tool-results-summary">
+          Final build · {comps.length} component{comps.length === 1 ? '' : 's'}
+        </div>
+        <div className="chat-finalize-list">
+          {comps.map((c, i) => (
+            <FinalizeBuildItem key={i} item={c} onSelectPart={onSelectPart} />
+          ))}
+        </div>
       </div>
     )
   }
 
+  if (name === 'find_parts' && result && typeof result === 'object') {
+    return (
+      <FindPartsCards
+        result={result as { build?: FindPartsBuildSlot[]; errors?: string[]; compatibility?: FindPartsCompatibility | null }}
+        sessionId={sessionId ?? null}
+        onSelectPart={onSelectPart}
+        onPatched={onFindPartsPatched}
+      />
+    )
+  }
+
   return null
+}
+
+/** One row in a finalize_build result: a small header with the generic type +
+ *  quantity + role + status badge, optional reasoning, and the chosen /
+ *  suggested part rendered as a search-result-card. */
+function FinalizeBuildItem({
+  item,
+  onSelectPart,
+}: {
+  item: Record<string, unknown>
+  onSelectPart: (part: PartDetail) => void
+}) {
+  const type = (item.type as string) || '—'
+  const role = (item.role as string) || ''
+  const reasoning = (item.reasoning as string) || ''
+  const qty = (item.quantity as number) || 1
+  const status = (item.status as string) || 'missing'
+  const match = (item.match as Record<string, unknown> | null) ?? null
+
+  const statusBadge =
+    status === 'chosen' ? <Badge variant="green">Chosen</Badge>
+      : status === 'suggested' ? <Badge variant="blue">Suggested</Badge>
+      : <Badge variant="dim">No match</Badge>
+
+  return (
+    <article className="chat-finalize-item">
+      <header className="chat-finalize-item-head">
+        <span className="chat-finalize-item-title">{type}</span>
+        {statusBadge}
+        <span className="chat-finalize-item-qty">qty {qty}</span>
+        {role ? <span className="chat-finalize-item-role">{role}</span> : null}
+      </header>
+      {reasoning ? <p className="chat-finalize-item-reasoning">{reasoning}</p> : null}
+      {match ? (
+        <ChatSearchResultCard
+          row={match}
+          onSelect={onSelectPart}
+          recommended={status === 'suggested'}
+        />
+      ) : (
+        <p className="chat-finalize-item-empty">
+          No matching part in the database — search for this manually.
+        </p>
+      )}
+    </article>
+  )
+}
+
+/** Stateful wrapper for the find-parts tool result. Owns the swap-busy
+ *  flag and the swap callback so each slot doesn't have to duplicate the
+ *  fetch logic. */
+function FindPartsCards({
+  result,
+  sessionId,
+  onSelectPart,
+  onPatched,
+}: {
+  result: { build?: FindPartsBuildSlot[]; errors?: string[]; compatibility?: FindPartsCompatibility | null }
+  sessionId: number | null
+  onSelectPart: (part: PartDetail) => void
+  onPatched?: (next: { build: Array<Record<string, unknown>>; compatibility: FindPartsCompatibility | null }) => void
+}) {
+  const [busyComponentIdx, setBusyComponentIdx] = useState<number | null>(null)
+  const [swapError, setSwapError] = useState<string | null>(null)
+  const slots = Array.isArray(result.build) ? result.build : []
+  const compat = result.compatibility ?? null
+
+  const swap = sessionId == null
+    ? null
+    : async (componentIndex: number, alternativeIndex: number) => {
+        setSwapError(null)
+        setBusyComponentIdx(componentIndex)
+        try {
+          const res = await swapFindPartsSelection(sessionId, componentIndex, alternativeIndex)
+          onPatched?.({
+            build: res.build,
+            compatibility: (res.compatibility as FindPartsCompatibility | null) ?? null,
+          })
+        } catch (err) {
+          setSwapError(err instanceof Error ? err.message : 'Swap failed.')
+        } finally {
+          setBusyComponentIdx(null)
+        }
+      }
+
+  return (
+    <div className="chat-tool-results">
+      <div className="chat-tool-results-summary">
+        Sourced parts ({slots.length})
+      </div>
+      {compat ? <CompatibilityBanner report={compat} /> : null}
+      <div className="chat-find-parts-list">
+        {slots.map((slot, i) => (
+          <FindPartsSlot
+            key={`${slot.component_type}-${i}`}
+            slot={slot}
+            componentIndex={i}
+            onSelectPart={onSelectPart}
+            onSwap={swap == null ? null : (alt) => swap(i, alt)}
+            swapBusy={busyComponentIdx === i}
+          />
+        ))}
+      </div>
+      {swapError ? (
+        <div className="chat-tool-error" role="alert">{swapError}</div>
+      ) : null}
+      {result.errors && result.errors.length > 0 ? (
+        <div className="chat-tool-error" role="alert">
+          <strong>Some components had issues:</strong>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+            {result.errors.map((e, i) => <li key={i}>{e}</li>)}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 /* ------------------------------------------------------------------------ */
@@ -757,6 +957,41 @@ export default function Chat({
     return map
   }, [activeSession])
 
+  /* -------- Local patch after a successful find-parts swap -------- */
+  const handleFindPartsPatched = useCallback(
+    (next: { build: Array<Record<string, unknown>>; compatibility: FindPartsCompatibility | null }) => {
+      setActiveSession((prev) => {
+        if (!prev) return prev
+        // Patch the most recent find_parts tool message in place. The swap
+        // endpoint mutates the same message server-side; we mirror that here
+        // so the next render reads the new build without a getSession call.
+        let patched = false
+        const newMessages = [...prev.messages]
+        for (let i = newMessages.length - 1; i >= 0; i--) {
+          const m = newMessages[i]
+          if (m.role !== 'tool' || !m.payload || typeof m.payload !== 'object') continue
+          const p = m.payload as Record<string, unknown>
+          if (p.name !== 'find_parts') continue
+          const oldResult = (p.result && typeof p.result === 'object' ? p.result : {}) as Record<string, unknown>
+          const newResult = {
+            ...oldResult,
+            build: next.build,
+            compatibility: next.compatibility,
+          }
+          newMessages[i] = {
+            ...m,
+            payload: { ...p, result: newResult },
+          }
+          patched = true
+          break
+        }
+        if (!patched) return prev
+        return { ...prev, messages: newMessages }
+      })
+    },
+    [],
+  )
+
   /* ---------------------------- Render ---------------------------- */
   return (
     <div className="chat-shell">
@@ -847,6 +1082,8 @@ export default function Chat({
                     msg={m}
                     toolByCallId={persistedToolByCallId}
                     onSelectPart={setSelectedPart}
+                    sessionId={activeSession.id}
+                    onFindPartsPatched={handleFindPartsPatched}
                   />
                 ))
               )}
@@ -855,12 +1092,18 @@ export default function Chat({
               {(streamingText || streamingTools.length > 0 || sending) ? (
                 <div className="chat-msg chat-msg-assistant">
                   <div className="chat-bubble">
+                    {streamingText ? (
+                      <div className="chat-bubble-text" style={{ marginBottom: streamingTools.length > 0 ? 12 : 0 }}>
+                        <span className="chat-bubble-streaming">{streamingText}</span>
+                      </div>
+                    ) : null}
                     {streamingTools.map((t, i) => {
                       if (t.kind === 'call') {
                         return (
                           <div key={`call-${i}`} className="chat-tool-indicator" style={{ marginBottom: 8 }}>
                             {t.name === 'build_bom' ? 'Generating BOM…'
                               : t.name === 'find_parts' ? 'Sourcing parts…'
+                              : t.name === 'finalize_build' ? 'Finalizing build…'
                               : 'Searching components…'}
                           </div>
                         )
@@ -871,13 +1114,13 @@ export default function Chat({
                             name={t.name}
                             result={t.result}
                             onSelectPart={setSelectedPart}
+                            sessionId={activeSession.id}
+                            onFindPartsPatched={handleFindPartsPatched}
                           />
                         </div>
                       )
                     })}
-                    {streamingText ? (
-                      <span className="chat-bubble-streaming">{streamingText}</span>
-                    ) : streamingTools.length === 0 ? (
+                    {!streamingText && streamingTools.length === 0 ? (
                       <span className="chat-thinking" aria-label="Thinking">
                         <span className="chat-thinking-dot" />
                         <span className="chat-thinking-dot" />
@@ -928,10 +1171,14 @@ function MessageRow({
   msg,
   toolByCallId,
   onSelectPart,
+  sessionId,
+  onFindPartsPatched,
 }: {
   msg: ChatMessage
   toolByCallId: Map<string, { name: string; result: unknown }>
   onSelectPart: (part: PartDetail) => void
+  sessionId?: number | null
+  onFindPartsPatched?: (next: { build: Array<Record<string, unknown>>; compatibility: FindPartsCompatibility | null }) => void
 }) {
   // Render any tool results that this assistant message triggered, inline.
   const triggeredCalls: Array<{ name: string; result: unknown }> = []
@@ -947,15 +1194,24 @@ function MessageRow({
     }
   }
 
+  const hasContent = !!msg.content
+  const hasCards = triggeredCalls.length > 0
   return (
     <div className={`chat-msg chat-msg-${msg.role === 'user' ? 'user' : 'assistant'}`}>
       <div className="chat-bubble">
+        {hasContent ? <div className="chat-bubble-text">{msg.content}</div> : null}
+        {!hasContent && !hasCards ? '…' : null}
         {triggeredCalls.map((tc, i) => (
-          <div key={i} style={{ marginBottom: 12 }}>
-            <ToolResultCards name={tc.name} result={tc.result} onSelectPart={onSelectPart} />
+          <div key={i} style={{ marginTop: hasContent || i > 0 ? 12 : 0 }}>
+            <ToolResultCards
+              name={tc.name}
+              result={tc.result}
+              onSelectPart={onSelectPart}
+              sessionId={sessionId}
+              onFindPartsPatched={onFindPartsPatched}
+            />
           </div>
         ))}
-        {msg.content || (triggeredCalls.length === 0 ? '…' : '')}
       </div>
     </div>
   )

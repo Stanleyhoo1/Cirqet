@@ -13,12 +13,19 @@ from app.models import ChatMessage, ChatSession, User
 from app.schemas import (
     BuildComponentsRequest,
     BuildComponentsResponse,
+    CompatibilityIssue,
+    CompatibilityReport,
     ComponentBuild,
     FindPartsRequest,
     FindPartsResponse,
     PartOption,
 )
-from app.services.claude import call_claude, call_claude_keywords, call_claude_optimize_build
+from app.services.claude import (
+    call_claude,
+    call_claude_compatibility_check,
+    call_claude_keywords,
+    call_claude_optimize_build,
+)
 from ingestion import db as ingestion_db
 from ingestion.embed import generate_embedding
 
@@ -259,7 +266,61 @@ async def find_parts(
             selection_reason=reason,
         ))
 
-    response = FindPartsResponse(build=build, errors=errors)
+    # Compatibility review on the chosen set. Advisory; failures degrade to
+    # an empty report rather than blocking find-parts. Runs off-thread because
+    # the Anthropic SDK is sync and we don't want to block the event loop.
+    compat_dict: dict | None = None
+    project_description = ""
+    for comp in components:
+        spec_str = ", ".join(f"{k}={v}" for k, v in (comp.get("specs") or {}).items())
+        if spec_str:
+            project_description += f"{comp.get('type')} ({spec_str})\n"
+    selected_dicts: list[dict | None] = [
+        slot.selected.model_dump() if slot.selected else None
+        for slot in build
+    ]
+    component_dicts: list[dict] = [
+        {
+            "type": slot.component_type,
+            "role": slot.role,
+            "quantity": slot.quantity,
+            "specs": slot.specs,
+        }
+        for slot in build
+    ]
+    try:
+        compat_dict = await asyncio.to_thread(
+            call_claude_compatibility_check,
+            project_description,
+            component_dicts,
+            selected_dicts,
+        )
+    except Exception:  # noqa: BLE001
+        logger.exception("find_parts: compatibility check failed")
+        compat_dict = None
+
+    compatibility = None
+    if compat_dict and (compat_dict.get("summary") or compat_dict.get("issues")):
+        # Only attach if we actually got something useful; otherwise leave
+        # null and the UI hides the banner.
+        try:
+            compatibility = CompatibilityReport(
+                summary=str(compat_dict.get("summary") or ""),
+                issues=[
+                    CompatibilityIssue(
+                        severity=str(i.get("severity") or "info"),
+                        components=[c for c in (i.get("components") or []) if isinstance(c, int)],
+                        message=str(i.get("message") or "")[:600],
+                    )
+                    for i in (compat_dict.get("issues") or [])
+                    if isinstance(i, dict) and i.get("message")
+                ],
+            )
+        except Exception:  # noqa: BLE001
+            logger.exception("find_parts: malformed compatibility payload")
+            compatibility = None
+
+    response = FindPartsResponse(build=build, errors=errors, compatibility=compatibility)
 
     if payload.session_id is not None:
         try:

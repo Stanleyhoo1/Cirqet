@@ -82,3 +82,17 @@ class HistoryImportRequest(BaseModel):
 class HistoryImportResponse(BaseModel):
     imported: int
     skipped: int
+
+
+class FindPartsSwapRequest(BaseModel):
+    component_index: int = Field(ge=0)
+    alternative_index: int = Field(ge=0)
+
+
+class FindPartsSwapResponse(BaseModel):
+    """Returns the patched find_parts result so the client can re-render in
+    place without re-fetching the whole session."""
+    build: list[dict[str, Any]]
+    errors: list[str] = Field(default_factory=list)
+    compatibility: dict[str, Any] | None = None
+    tool_call_id: str

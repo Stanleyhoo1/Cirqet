@@ -453,8 +453,120 @@
 .builder-alt-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
   margin-top: 8px;
+}
+
+.builder-alt-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.builder-alt-swap {
+  align-self: flex-start;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+}
+.builder-alt-swap:hover:not(:disabled) {
+  color: var(--color-text);
+  border-color: rgba(79, 142, 247, 0.5);
+  background: var(--tint-blue);
+}
+.builder-alt-swap:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Compatibility report banner — color shifts on severity. */
+.builder-compat-banner {
+  border-radius: var(--radius-sm);
+  border: 1px solid;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.builder-compat-banner-ok {
+  background: color-mix(in srgb, var(--color-blue) 8%, transparent);
+  border-color: rgba(79, 142, 247, 0.35);
+}
+.builder-compat-banner-warn {
+  background: color-mix(in srgb, var(--color-orange, #e8a55a) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-orange, #e8a55a) 45%, transparent);
+}
+.builder-compat-banner-error {
+  background: color-mix(in srgb, var(--color-red, #d33) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-red, #d33) 45%, transparent);
+}
+.builder-compat-banner.is-stale {
+  opacity: 0.75;
+  border-style: dashed;
+}
+.builder-compat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-display);
+}
+.builder-compat-stale {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.builder-compat-summary {
+  margin: 0;
+  line-height: 1.5;
+}
+.builder-compat-issues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.builder-compat-issue {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  line-height: 1.45;
+}
+.builder-compat-issue-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 3px;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+.builder-compat-issue-error .builder-compat-issue-tag {
+  background: color-mix(in srgb, var(--color-red, #d33) 22%, transparent);
+  color: var(--color-red, #d33);
+}
+.builder-compat-issue-warn .builder-compat-issue-tag {
+  background: color-mix(in srgb, var(--color-orange, #e8a55a) 22%, transparent);
+  color: var(--color-orange, #e8a55a);
+}
+.builder-compat-issue-info .builder-compat-issue-tag {
+  background: var(--tint-dim);
+  color: var(--color-muted);
+}
+.builder-compat-issue-slots {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-muted);
 }
 
 .builder-build-actions {

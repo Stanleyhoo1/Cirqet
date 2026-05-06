@@ -300,6 +300,20 @@ class FindPartsRequest(BaseModel):
     session_id: int | None = None
 
 
+class CompatibilityIssue(BaseModel):
+    severity: str  # "error" | "warn" | "info"
+    components: list[int] = Field(default_factory=list)
+    message: str
+
+
+class CompatibilityReport(BaseModel):
+    summary: str = ""
+    issues: list[CompatibilityIssue] = Field(default_factory=list)
+
+
 class FindPartsResponse(BaseModel):
     build: list[ComponentBuild]
     errors: list[str] = Field(default_factory=list)
+    # LLM-generated review of the selected parts as a system. Advisory: hints
+    # at voltage / protocol / current clashes, never blocks the response.
+    compatibility: CompatibilityReport | None = None
