@@ -281,10 +281,22 @@ interface FindPartsBuildSlot {
 }
 
 /** Adapt a `PartOption` from the find-parts response into the row shape
- *  `ChatSearchResultCard` expects. Lets us reuse the same visual without
- *  duplicating all the cart/save plumbing. */
+ *  `ChatSearchResultCard` and `ComponentDetailModal` expect. Lets us reuse
+ *  the same visuals without duplicating cart/save/modal plumbing.
+ *
+ *  We surface the single sourced listing under both `best` (for the card
+ *  preview) and `listings` (so the modal's supplier table renders the
+ *  price + product URL row). PartOption doesn't carry specs/category, so
+ *  those panels stay hidden — the modal already gracefully no-ops them. */
 function partOptionToRow(p: PartOption): Record<string, unknown> {
   const partNo = p.manufacturer_part_number || p.supplier_part_number || p.title
+  const listing = {
+    supplier: p.provider,
+    supplier_pn: p.supplier_part_number ?? null,
+    price: p.unit_price ?? null,
+    stock: p.in_stock_quantity ?? null,
+    product_url: p.product_url ?? null,
+  }
   return {
     id: partNo,
     mpn: p.manufacturer_part_number || p.supplier_part_number || partNo,
@@ -292,13 +304,8 @@ function partOptionToRow(p: PartOption): Record<string, unknown> {
     description: p.title,
     image_url: p.image_url ?? undefined,
     datasheet_url: p.datasheet_url ?? undefined,
-    best: {
-      supplier: p.provider,
-      supplier_pn: p.supplier_part_number ?? null,
-      price: p.unit_price ?? null,
-      stock: p.in_stock_quantity ?? null,
-      product_url: p.product_url ?? null,
-    },
+    best: listing,
+    listings: [listing],
   }
 }
 
