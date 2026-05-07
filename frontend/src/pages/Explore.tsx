@@ -210,13 +210,13 @@ const BookmarkSVG = ({ filled }: { filled: boolean }) => (
 /* -------------------------------------------------------------------------- */
 
 const QUICK_CATS = [
-  { id: 'microcontrollers', title: 'Microcontrollers', image: '/images/explore/explore_microcontrollers.png', search: 'microcontroller' },
-  { id: 'sensors', title: 'Sensors', image: '/images/explore/explore_sensors.png', search: 'sensor' },
-  { id: 'power', title: 'Power & Regulation', image: '/images/explore/explore_power.png', search: 'voltage regulator' },
-  { id: 'passives', title: 'Passives', image: '/images/explore/explore_passives.png', search: 'resistor capacitor' },
-  { id: 'wireless', title: 'Wireless & RF', image: '/images/explore/explore_connectivity.png', search: 'WiFi bluetooth module' },
-  { id: 'motors', title: 'Motors & Robotics', image: '/images/explore/explore_robotics.png', search: 'motor driver' },
-  { id: 'displays', title: 'Displays & Lighting', image: '/images/explore/explore_audio.png', search: 'OLED display LED' },
+  { id: 'microcontrollers', title: 'Microcontrollers', image: '/images/explore/microcontroller.jpg', search: 'microcontroller' },
+  { id: 'sensors', title: 'Sensors', image: '/images/explore/sensor.jpg', search: 'sensor' },
+  { id: 'power', title: 'Power & Regulation', image: '/images/explore/power.jpg', search: 'voltage regulator' },
+  { id: 'passives', title: 'Passives', image: '/images/explore/passive.jpg', search: 'resistor capacitor' },
+  { id: 'wireless', title: 'Wireless & RF', image: '/images/explore/wireless.jpg', search: 'WiFi bluetooth module' },
+  { id: 'motors', title: 'Motors & Robotics', image: '/images/explore/robotic.jpg', search: 'motor driver' },
+  { id: 'displays', title: 'Displays & Lighting', image: '/images/explore/display.jpg', search: 'OLED display LED' },
 ]
 
 const SHELF_DEFS = [

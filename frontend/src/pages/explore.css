@@ -36,6 +36,7 @@
   background-size: cover;
   background-position: center;
   transition: transform 0.3s ease;
+  filter: brightness(1.15);
 }
 
 .explore-quick-cat:hover .explore-quick-cat-bg {
@@ -45,7 +46,7 @@
 .explore-quick-cat-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(7, 7, 15, 0.92) 0%, rgba(7, 7, 15, 0.4) 100%);
+  background: linear-gradient(to top, rgba(7, 7, 15, 0.80) 0%, rgba(7, 7, 15, 0.18) 100%);
 }
 
 .explore-quick-cat-label {
