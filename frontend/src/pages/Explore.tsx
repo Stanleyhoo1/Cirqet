@@ -1020,13 +1020,18 @@ export default function Explore() {
 
       <div className="explore-categories" style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
         {exploreCategories.map((category) => (
-          <section key={category.id} className="explore-section" id={category.id}>
-            <div className="explore-section-head">
-              <div>
+          <details key={category.id} className="explore-section" id={category.id}>
+            <summary className="explore-section-head">
+              <div className="explore-section-head-left">
                 <h2 className="explore-section-title">{category.title}</h2>
                 <p className="explore-section-sub">{category.subtitle}</p>
               </div>
-            </div>
+              <div className="explore-section-chevron">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </div>
+            </summary>
             <div className="theme-grid anatomy-grid">
               {category.items.map((item) => (
                 <div key={item.id} className="theme-card anatomy-card">
@@ -1038,7 +1043,7 @@ export default function Explore() {
                 </div>
               ))}
             </div>
-          </section>
+          </details>
         ))}
       </div>
           </>
