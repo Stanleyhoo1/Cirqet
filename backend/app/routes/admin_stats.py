@@ -1,0 +1,562 @@
+"""Admin panel data routes.
+
+JSON endpoints powering the React `/admin/*` panel:
+    GET /admin/stats           — single dashboard payload
+    GET /admin/users           — paginated user table (filters, sort, search)
+    GET /admin/users/export    — CSV download of users
+    GET /admin/components      — paginated component table (search, supplier filter)
+
+Every route is protected by `admin_required` (header `X-Admin-Key`). Routes
+that need component data hit asyncpg via `request.app.state.pool`; routes
+that need user / chat data hit SQLAlchemy via the regular `get_db` session
+since those models live in `app.models`. Two different DB clients sharing
+one router is intentional — the components store is wide / read-heavy and
+predates ORM mapping; users / chat sessions are ORM-backed.
+"""
+from __future__ import annotations
+
+import csv
+import io
+from datetime import datetime, timedelta, timezone
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
+from sqlalchemy import case, desc, func, select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import ChatMessage, ChatSession, User
+from app.routes.admin import admin_required
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+# ---------------------------------------------------------------------------
+# /admin/stats — dashboard payload
+# ---------------------------------------------------------------------------
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+async def _supplier_health(pool: Any) -> tuple[list[dict], list[str]]:
+    """Per-supplier listing counts + freshness, plus the names of suppliers
+    whose latest sync is older than 24 hours (or null)."""
+    rows = await pool.fetch(
+        """
+        SELECT supplier,
+               COUNT(DISTINCT component_id) AS component_count,
+               MAX(last_synced_at)          AS last_synced_at
+        FROM supplier_listings
+        WHERE supplier IS NOT NULL
+        GROUP BY supplier
+        ORDER BY supplier
+        """
+    )
+    cutoff = _utcnow() - timedelta(hours=24)
+    per_supplier: list[dict] = []
+    stale: list[str] = []
+    for r in rows:
+        last = r["last_synced_at"]
+        per_supplier.append({
+            "supplier": r["supplier"],
+            "component_count": int(r["component_count"] or 0),
+            "last_synced_at": last.isoformat() if last is not None else None,
+        })
+        if last is None or last < cutoff:
+            stale.append(r["supplier"])
+    return per_supplier, stale
+
+
+def _bom_avg_components(db: Session) -> float:
+    """Average component count across persisted build_bom tool results.
+
+    The BOM payload lives at `chat_messages.payload->'result'->'components'`
+    where role='tool' and payload->>'name'='build_bom'. We `jsonb_array_length`
+    each one and take the mean. Returns 0.0 when nothing has run yet.
+    """
+    avg = db.execute(
+        select(
+            func.avg(
+                func.jsonb_array_length(
+                    func.coalesce(
+                        ChatMessage.payload["result"]["components"],
+                        func.cast("[]", ChatMessage.payload.type),
+                    )
+                )
+            )
+        )
+        .where(
+            ChatMessage.role == "tool",
+            ChatMessage.payload["name"].as_string() == "build_bom",
+        )
+    ).scalar()
+    return float(avg or 0.0)
+
+
+def _zero_result_search_count(db: Session) -> int:
+    """Sessions where the most-recent search_components tool result returned
+    `count` 0 (or where no tool ran at all). Counts each session once."""
+    # Sessions that ran search_components and got count = 0 in any tool turn.
+    zero_subq = (
+        select(ChatSession.id)
+        .join(ChatMessage, ChatMessage.session_id == ChatSession.id)
+        .where(
+            ChatSession.kind == "search",
+            ChatMessage.role == "tool",
+            ChatMessage.payload["name"].as_string() == "search_components",
+            func.coalesce(ChatMessage.payload["result"]["count"].as_integer(), 0) == 0,
+        )
+        .distinct()
+    )
+    # Search sessions that have NO tool messages (the user typed but nothing
+    # ran successfully).
+    no_tool_subq = (
+        select(ChatSession.id)
+        .where(ChatSession.kind == "search")
+        .where(
+            ~select(ChatMessage.id)
+            .where(ChatMessage.session_id == ChatSession.id, ChatMessage.role == "tool")
+            .exists()
+        )
+    )
+    union_q = zero_subq.union(no_tool_subq).subquery()
+    return db.scalar(select(func.count()).select_from(union_q)) or 0
+
+
+def _top_search_queries(db: Session, limit: int = 10) -> list[dict]:
+    """Group search sessions by the first user message and count.
+
+    Uses a window function over chat_messages so we don't have to join twice.
+    The first user message is the search query the user typed.
+    """
+    first_user = (
+        select(
+            ChatMessage.session_id.label("session_id"),
+            ChatMessage.content.label("content"),
+            func.row_number()
+            .over(
+                partition_by=ChatMessage.session_id,
+                order_by=ChatMessage.id,
+            )
+            .label("rn"),
+        )
+        .where(ChatMessage.role == "user")
+        .subquery()
+    )
+    rows = db.execute(
+        select(first_user.c.content, func.count().label("n"))
+        .join(ChatSession, ChatSession.id == first_user.c.session_id)
+        .where(ChatSession.kind == "search", first_user.c.rn == 1)
+        .group_by(first_user.c.content)
+        .order_by(desc("n"))
+        .limit(limit)
+    ).all()
+    return [{"query": (r[0] or "").strip()[:200], "count": int(r[1])} for r in rows]
+
+
+@router.get("/stats")
+async def admin_stats(
+    request: Request,
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> dict[str, Any]:
+    now = _utcnow()
+    week_ago = now - timedelta(days=7)
+    day_ago = now - timedelta(hours=24)
+
+    # ----- users ----------------------------------------------------------
+    total_users = db.scalar(select(func.count(User.id))) or 0
+    new_users_week = db.scalar(
+        select(func.count(User.id)).where(User.created_at >= week_ago)
+    ) or 0
+
+    # Activated = at least one chat session of any kind. (We don't track
+    # standalone /api/search calls; chat sessions are the persisted record
+    # of user activity.)
+    activated_users = db.scalar(
+        select(func.count(func.distinct(ChatSession.user_id)))
+    ) or 0
+    never_searched = max(0, total_users - activated_users)
+
+    # ----- searches (chat sessions kind='search') -------------------------
+    total_searches = db.scalar(
+        select(func.count(ChatSession.id)).where(ChatSession.kind == "search")
+    ) or 0
+    searches_today = db.scalar(
+        select(func.count(ChatSession.id)).where(
+            ChatSession.kind == "search", ChatSession.created_at >= day_ago,
+        )
+    ) or 0
+    searches_week = db.scalar(
+        select(func.count(ChatSession.id)).where(
+            ChatSession.kind == "search", ChatSession.created_at >= week_ago,
+        )
+    ) or 0
+    zero_results = _zero_result_search_count(db)
+    top_queries = _top_search_queries(db, limit=10)
+
+    # ----- bom builds (chat sessions kind='build') ------------------------
+    total_builds = db.scalar(
+        select(func.count(ChatSession.id)).where(ChatSession.kind == "build")
+    ) or 0
+    builds_week = db.scalar(
+        select(func.count(ChatSession.id)).where(
+            ChatSession.kind == "build", ChatSession.created_at >= week_ago,
+        )
+    ) or 0
+    avg_components = _bom_avg_components(db)
+
+    # ----- chat -----------------------------------------------------------
+    total_sessions = db.scalar(select(func.count(ChatSession.id))) or 0
+    sessions_week = db.scalar(
+        select(func.count(ChatSession.id)).where(ChatSession.created_at >= week_ago)
+    ) or 0
+
+    # ----- database health ------------------------------------------------
+    per_supplier, stale_suppliers = await _supplier_health(request.app.state.pool)
+
+    return {
+        "users": {
+            "total_users": int(total_users),
+            "new_this_week": int(new_users_week),
+            "activated": int(activated_users),
+            "never_searched": int(never_searched),
+        },
+        "searches": {
+            "total_searches": int(total_searches),
+            "searches_today": int(searches_today),
+            "searches_this_week": int(searches_week),
+            "zero_result_searches": int(zero_results),
+            "top_queries": top_queries,
+        },
+        "bom_builds": {
+            "total_builds": int(total_builds),
+            "builds_this_week": int(builds_week),
+            "avg_components_per_build": round(avg_components, 2),
+        },
+        "chat": {
+            "total_sessions": int(total_sessions),
+            "sessions_this_week": int(sessions_week),
+        },
+        "database_health": {
+            "per_supplier": per_supplier,
+            "stale_suppliers": stale_suppliers,
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# /admin/users — paginated table
+# ---------------------------------------------------------------------------
+SortBy = Literal["created_at", "last_active_at", "total_searches"]
+Order = Literal["asc", "desc"]
+UserFilter = Literal["all", "activated", "never_searched", "marketing_consent", "banned"]
+
+
+def _user_query_with_aggregates() -> tuple[Any, Any, Any, Any]:
+    """Build a SELECT that joins User to per-user chat-session aggregates.
+
+    Returns (statement, last_active_col, total_searches_col, total_builds_col)
+    so callers can reference the computed columns when filtering / sorting.
+    """
+    # Per-user aggregates over chat_sessions, computed once and joined.
+    aggs = (
+        select(
+            ChatSession.user_id.label("user_id"),
+            func.max(ChatSession.updated_at).label("last_active_at"),
+            func.count(case((ChatSession.kind == "search", 1))).label("total_searches"),
+            func.count(case((ChatSession.kind == "build", 1))).label("total_builds"),
+        )
+        .group_by(ChatSession.user_id)
+        .subquery()
+    )
+
+    last_active = aggs.c.last_active_at
+    total_searches = func.coalesce(aggs.c.total_searches, 0)
+    total_builds = func.coalesce(aggs.c.total_builds, 0)
+
+    stmt = (
+        select(
+            User.id,
+            User.email,
+            User.name,
+            User.created_at,
+            User.marketing_opt_in,
+            User.banned_at,
+            last_active.label("last_active_at"),
+            total_searches.label("total_searches"),
+            total_builds.label("total_builds"),
+        )
+        .outerjoin(aggs, aggs.c.user_id == User.id)
+    )
+    return stmt, last_active, total_searches, total_builds
+
+
+def _apply_user_filters(
+    stmt, last_active, total_searches, total_builds, *,
+    filter_: UserFilter, search: str | None,
+):
+    if filter_ == "activated":
+        stmt = stmt.where((total_searches > 0) | (total_builds > 0))
+    elif filter_ == "never_searched":
+        stmt = stmt.where(total_searches == 0, total_builds == 0)
+    elif filter_ == "marketing_consent":
+        stmt = stmt.where(User.marketing_opt_in.is_(True))
+    elif filter_ == "banned":
+        stmt = stmt.where(User.banned_at.is_not(None))
+    if search:
+        stmt = stmt.where(User.email.ilike(f"%{search.strip().lower()}%"))
+    return stmt
+
+
+@router.get("/users")
+def admin_users(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+    sort_by: SortBy = Query(default="created_at"),
+    order: Order = Query(default="desc"),
+    filter: UserFilter = Query(default="all"),
+    search: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> dict[str, Any]:
+    base_stmt, last_active, total_searches, total_builds = _user_query_with_aggregates()
+    base_stmt = _apply_user_filters(
+        base_stmt, last_active, total_searches, total_builds,
+        filter_=filter, search=search,
+    )
+
+    # Total count from the same filtered query (wrap in subquery so the
+    # joined aggregates and where clauses are honored).
+    total_count = db.scalar(
+        select(func.count()).select_from(base_stmt.subquery())
+    ) or 0
+
+    sort_col = {
+        "created_at": User.created_at,
+        "last_active_at": last_active,
+        "total_searches": total_searches,
+    }[sort_by]
+    sort_expr = sort_col.asc() if order == "asc" else sort_col.desc()
+    # Stable secondary sort by id so equal timestamps don't shuffle pages.
+    stmt = base_stmt.order_by(sort_expr, User.id.asc()).limit(page_size).offset((page - 1) * page_size)
+
+    rows = db.execute(stmt).all()
+    users = [
+        {
+            "id": r.id,
+            "email": r.email,
+            "full_name": r.name,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "last_active_at": r.last_active_at.isoformat() if r.last_active_at else None,
+            "marketing_emails_consent": bool(r.marketing_opt_in),
+            "banned_at": r.banned_at.isoformat() if r.banned_at else None,
+            "is_banned": r.banned_at is not None,
+            "total_searches": int(r.total_searches or 0),
+            "total_builds": int(r.total_builds or 0),
+            "activated": (int(r.total_searches or 0) + int(r.total_builds or 0)) > 0,
+        }
+        for r in rows
+    ]
+    total_pages = max(1, (int(total_count) + page_size - 1) // page_size)
+    return {
+        "users": users,
+        "total_count": int(total_count),
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+    }
+
+
+@router.get("/users/export")
+def admin_users_export(
+    consent_only: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> StreamingResponse:
+    """CSV export of every user matching the selected filter.
+
+    Fields mirror the JSON `/admin/users` row shape so the spreadsheet and
+    in-app table stay in sync. `consent_only=true` narrows to users with
+    marketing_opt_in true — used for the "Export Marketing List" CTA.
+    """
+    base_stmt, _last, total_searches, total_builds = _user_query_with_aggregates()
+    if consent_only:
+        base_stmt = base_stmt.where(User.marketing_opt_in.is_(True))
+    base_stmt = base_stmt.order_by(User.created_at.asc(), User.id.asc())
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "id", "email", "full_name", "created_at", "last_active_at",
+        "marketing_emails_consent", "is_banned", "banned_at",
+        "total_searches", "total_builds", "activated",
+    ])
+    for r in db.execute(base_stmt).all():
+        writer.writerow([
+            r.id,
+            r.email,
+            r.name or "",
+            r.created_at.isoformat() if r.created_at else "",
+            r.last_active_at.isoformat() if r.last_active_at else "",
+            "true" if r.marketing_opt_in else "false",
+            "true" if r.banned_at else "false",
+            r.banned_at.isoformat() if r.banned_at else "",
+            int(r.total_searches or 0),
+            int(r.total_builds or 0),
+            "true" if (int(r.total_searches or 0) + int(r.total_builds or 0)) > 0 else "false",
+        ])
+
+    buf.seek(0)
+    today = _utcnow().strftime("%Y-%m-%d")
+    filename = f"cirqet_users_{today}.csv"
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+# ---------------------------------------------------------------------------
+# /admin/users/{id}/{action} — ban / unban / delete
+# ---------------------------------------------------------------------------
+def _user_summary(u: User) -> dict[str, Any]:
+    """Compact dict the frontend can splice into its row state after a
+    ban/unban toggle. Only includes the fields the table actually shows."""
+    return {
+        "id": u.id,
+        "email": u.email,
+        "is_banned": u.banned_at is not None,
+        "banned_at": u.banned_at.isoformat() if u.banned_at else None,
+    }
+
+
+@router.post("/users/{user_id}/ban")
+def admin_ban_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> dict[str, Any]:
+    """Mark a user banned. Their auth dependency starts returning None on
+    the next request, which 401s every protected endpoint they hit. We
+    don't touch their JWT — letting it expire naturally avoids a separate
+    blacklist table for what's effectively a flag."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    if user.banned_at is None:
+        user.banned_at = _utcnow()
+        db.commit()
+        db.refresh(user)
+    return _user_summary(user)
+
+
+@router.post("/users/{user_id}/unban")
+def admin_unban_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> dict[str, Any]:
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    if user.banned_at is not None:
+        user.banned_at = None
+        db.commit()
+        db.refresh(user)
+    return _user_summary(user)
+
+
+@router.delete("/users/{user_id}")
+def admin_delete_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> dict[str, Any]:
+    """Hard-delete a user and everything cascade-bound to them (chat
+    sessions, oauth identities, messages). Use with care — this is a real
+    delete, not a soft-delete; for reversible removals use ban instead."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+    db.delete(user)
+    db.commit()
+    return {"deleted": True, "id": user_id}
+
+
+# ---------------------------------------------------------------------------
+# /admin/components — paginated component listing
+# ---------------------------------------------------------------------------
+@router.get("/components")
+async def admin_components(
+    request: Request,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+    supplier: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    _: None = Depends(admin_required),
+) -> dict[str, Any]:
+    pool = request.app.state.pool
+    where: list[str] = []
+    params: list[Any] = []
+
+    if search and search.strip():
+        params.append(f"%{search.strip()}%")
+        where.append(
+            f"(c.mpn ILIKE ${len(params)} OR coalesce(c.description, '') ILIKE ${len(params)})"
+        )
+
+    if supplier and supplier.strip().lower() != "all":
+        params.append(supplier)
+        # Filter by component having at least one listing on this supplier.
+        where.append(
+            f"EXISTS (SELECT 1 FROM supplier_listings sl "
+            f"WHERE sl.component_id = c.id AND sl.supplier = ${len(params)})"
+        )
+
+    where_sql = ("WHERE " + " AND ".join(where)) if where else ""
+    count_sql = f"SELECT COUNT(*) FROM components c {where_sql}"
+
+    list_sql = f"""
+        SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
+               COALESCE(agg.supplier_count, 0) AS supplier_count,
+               agg.last_synced_at              AS last_synced_at
+        FROM components c
+        LEFT JOIN (
+            SELECT component_id,
+                   COUNT(DISTINCT supplier) AS supplier_count,
+                   MAX(last_synced_at)      AS last_synced_at
+            FROM supplier_listings
+            GROUP BY component_id
+        ) agg ON agg.component_id = c.id
+        {where_sql}
+        ORDER BY c.updated_at DESC NULLS LAST, c.created_at DESC NULLS LAST
+        LIMIT ${len(params) + 1} OFFSET ${len(params) + 2}
+    """
+
+    async with pool.acquire() as conn:
+        total = await conn.fetchval(count_sql, *params)
+        rows = await conn.fetch(list_sql, *params, page_size, (page - 1) * page_size)
+
+    components = [
+        {
+            "id": str(r["id"]),
+            "mpn": r["mpn"],
+            "manufacturer": r["manufacturer"],
+            "description": r["description"],
+            "category": r["category"],
+            "supplier_count": int(r["supplier_count"] or 0),
+            "last_synced_at": r["last_synced_at"].isoformat() if r["last_synced_at"] else None,
+        }
+        for r in rows
+    ]
+    total_count = int(total or 0)
+    total_pages = max(1, (total_count + page_size - 1) // page_size)
+    return {
+        "components": components,
+        "total_count": total_count,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+    }
