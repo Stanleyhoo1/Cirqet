@@ -179,6 +179,122 @@ Frontend available at `http://localhost:3000`
 
 ---
 
+## Production environment
+
+In production the backend refuses to start unless `JWT_SECRET` and `SESSION_SECRET` are set, and the admin panel won't accept any login until `ADMIN_PASSWORD` is set. There are four `.env` files in play.
+
+### Generate the secrets
+
+```bash
+openssl rand -hex 32   # → JWT_SECRET
+openssl rand -hex 32   # → SESSION_SECRET
+openssl rand -hex 16   # → ADMIN_PASSWORD       (32-char hex; what you type to sign in)
+openssl rand -hex 16   # → VITE_ADMIN_PATH      (URL slug for the admin panel)
+openssl rand -hex 24   # → DB_PASSWORD
+```
+
+Use a different value for each — never reuse one secret across multiple variables.
+
+### `.env` (project root, used by `docker-compose`)
+
+```bash
+DB_USER=cirqet
+DB_PASSWORD=<openssl rand -hex 24>
+DB_NAME=cirqet
+```
+
+### `backend/.env`
+
+```bash
+# ---- Database ----
+DATABASE_URL=postgresql://cirqet:<DB_PASSWORD>@db:5432/cirqet
+
+# ---- Environment flag (drives the JWT/SESSION require-or-die check) ----
+ENV=production
+
+# ---- Auth secrets (REQUIRED in prod; server refuses to boot without them) ----
+JWT_SECRET=<openssl rand -hex 32>
+SESSION_SECRET=<openssl rand -hex 32>
+ADMIN_PASSWORD=<openssl rand -hex 16>
+
+# ---- Cookies / CORS ----
+COOKIE_SECURE=true
+FRONTEND_ORIGIN=https://cirqetai.com
+
+# ---- LLM providers ----
+OPENAI_API_KEY=sk-...
+ANTHROPIC_API_KEY=sk-ant-...
+# OPENAI_MODEL=gpt-5.4                   # optional override
+
+# ---- Supplier APIs ----
+DIGIKEY_CLIENT_ID=...
+DIGIKEY_CLIENT_SECRET=...
+ELEMENT14_API_KEY=...
+# ELEMENT14_STORE_ID=uk.farnell.com      # optional override
+MOUSER_SEARCH_API_KEY=...                # or set MOUSER_API_KEY
+POLOLU_API_KEY=...
+# TME_TOKEN=...                          # optional, only if using TME
+# TME_APP_SECRET=...
+# NEXAR_CLIENT_ID=...                    # optional, only if using Nexar
+# NEXAR_CLIENT_SECRET=...
+
+# ---- OAuth providers (register only what you actually use) ----
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
+OAUTH_CALLBACK_BASE=https://cirqetai.com/api/auth/oauth
+OAUTH_SUCCESS_REDIRECT=https://cirqetai.com/app/explore
+
+# ---- Logging ----
+# LOG_LEVEL=INFO                         # optional
+```
+
+### `frontend/.env`
+
+`VITE_*` values are baked into the JS bundle at build time, so set this **before** `npm run build`.
+
+```bash
+# Long random URL slug for the admin panel. Anyone hitting any other path
+# gets the regular app. Real security comes from ADMIN_PASSWORD — the slug
+# just keeps the panel out of casual recon.
+VITE_ADMIN_PATH=<openssl rand -hex 16>
+```
+
+### `ingestion/.env` (local-only, not deployed)
+
+The ingestion package runs as a separate batch job, not part of the prod web stack. Keep a local file when you're running ingestion by hand:
+
+```bash
+DATABASE_URL=postgresql://cirqet:<password>@localhost:5433/cirqet
+
+# Supplier creds — ingestion is what actually pulls catalog data
+DIGIKEY_CLIENT_ID=...
+DIGIKEY_CLIENT_SECRET=...
+ELEMENT14_API_KEY=...
+MOUSER_SEARCH_API_KEY=...
+POLOLU_API_KEY=...
+# TME_TOKEN=...
+# TME_APP_SECRET=...
+
+OPENAI_API_KEY=sk-...                    # for embedding generation
+```
+
+### Admin panel sign-in
+
+After deploy, visit `https://cirqetai.com/<VITE_ADMIN_PATH>`. You'll see a password form; enter the value of `ADMIN_PASSWORD`. The session is a 2-hour httpOnly cookie (`cirqet_admin`); the **Sign out** button in the sidebar footer clears it immediately. Login is rate-limited to 5 attempts per IP per 5 minutes.
+
+### Dead variables (delete if you still have them)
+
+These no longer do anything — safe to remove from any old `.env`:
+
+- `ADMIN_API_KEY`
+- `ADMIN_DASHBOARD_TOKEN`
+- `ADMIN_SECRET_KEY`
+- `VITE_ADMIN_SECRET_KEY`
+
+---
+
 ## API Reference
 
 ### `GET /health`
