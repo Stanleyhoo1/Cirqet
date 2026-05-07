@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
+import { InstagramIcon, LinkedInIcon } from '../components/SocialIcons'
 import './landing.css'
 import './legal.css'
 
@@ -60,11 +61,37 @@ function LegalPage({
 
       <footer className="landing-footer">
         <div className="landing-shell landing-footer-inner">
-          <Link to="/" className="landing-footer-brand">
-            <img src="/Circut_Logo.png" alt="" aria-hidden="true" className="landing-brand-icon" />
-            <span>cirqet<span className="brand-ai">AI</span></span>
-            <span className="landing-footer-copy">© 2026 CirqetAI</span>
-          </Link>
+          <div className="landing-footer-left">
+            <Link to="/" className="landing-footer-brand">
+              <img src="/Circut_Logo.png" alt="" aria-hidden="true" className="landing-brand-icon" />
+              <span>cirqet<span className="brand-ai">AI</span></span>
+              <span className="landing-footer-copy">© 2026 CirqetAI</span>
+            </Link>
+            <ul className="landing-footer-socials" aria-label="CirqetAI social links">
+              <li>
+                <a
+                  href="https://www.linkedin.com/company/112289653"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="landing-footer-social"
+                  aria-label="CirqetAI on LinkedIn"
+                >
+                  <LinkedInIcon />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.instagram.com/cirqetai/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="landing-footer-social"
+                  aria-label="CirqetAI on Instagram"
+                >
+                  <InstagramIcon />
+                </a>
+              </li>
+            </ul>
+          </div>
           <nav className="landing-footer-links" aria-label="Footer">
             <Link to="/about" className="landing-footer-link">About</Link>
             <Link to="/pricing" className="landing-footer-link">Pricing</Link>

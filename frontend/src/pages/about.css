@@ -9,18 +9,22 @@
   color: var(--color-muted);
   font-size: 1.05rem;
   line-height: 1.7;
-  max-width: 60ch;
+  max-width: 700px;
   margin: 0 auto;
 }
 
-/* Two-up grid that collapses to a single column on narrow viewports. */
+/* Three-up grid that collapses to 2 then 1 on narrower viewports. */
 .about-founders {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 24px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 960px) {
+  .about-founders { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
   .about-founders { grid-template-columns: 1fr; }
 }
 
@@ -47,6 +51,16 @@
   margin: 0 auto 18px;
 }
 
+.about-founder-photo {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  margin: 0 auto 18px;
+}
+
 .about-founder-role {
   margin: -2px 0 12px;
   color: var(--color-blue);
@@ -56,6 +70,19 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
+
+.about-founder-linkedin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 14px;
+  color: var(--color-muted);
+  transition: color 120ms ease;
+}
+.about-founder-linkedin:hover { color: var(--color-blue); }
+.about-founder-linkedin svg { width: 100%; height: 100%; }
 
 .about-contact {
   text-align: center;
@@ -74,3 +101,17 @@
   font-weight: 500;
 }
 .about-contact-email:hover { text-decoration: underline; }
+
+/* Sections 3 & 4 are single-line trailing notes — trim the default 88px
+ * top/bottom padding so they don't read as full-height sections. */
+.about-backed-section { padding: 56px 0 24px; }
+.about-contact-section { padding: 24px 0 88px; }
+
+.about-backed {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  margin: 0;
+  opacity: 0.85;
+}

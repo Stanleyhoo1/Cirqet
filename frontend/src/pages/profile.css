@@ -3,6 +3,16 @@
    Sections: identity card, past requests, saved parts, settings.
    ========================================================================== */
 
+/* Inline redeem form (Redeem section). Input grows, button stays fixed. */
+.profile-redeem-form {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.profile-redeem-form .auth-input { flex: 1; min-width: 220px; }
+.profile-redeem-form .auth-submit { margin-top: 0; flex-shrink: 0; }
+
 .profile-page {
   width: 100%;
   max-width: 1100px;

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import CommandPalette from '../components/CommandPalette'
+import TierExpiryBanner from '../components/TierExpiryBanner'
 import { titleForPath } from './navigation'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 
@@ -42,6 +43,7 @@ export default function AppLayout() {
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
 
       <div className="app-main-region">
+        <TierExpiryBanner />
         <main className="app-content">
           <div key={location.pathname} className="route-fade">
             <Outlet />

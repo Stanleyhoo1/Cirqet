@@ -27,8 +27,17 @@ from sqlalchemy import case, desc, func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ChatMessage, ChatSession, OAuthIdentity, User
+from app.models import ChatMessage, ChatSession, CodeRedemption, OAuthIdentity, PromoCode, User
 from app.routes.admin import admin_required
+from app.schemas.codes import (
+    AdminCodeOut,
+    AdminExpireCheckResponse,
+    AdminGenerateCodesRequest,
+    AdminGenerateCodesResponse,
+    AdminRedemptionOut,
+    AdminRedemptionsResponse,
+    AdminUpdateCodeRequest,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -706,3 +715,207 @@ async def admin_components(
         "page_size": page_size,
         "total_pages": total_pages,
     }
+
+
+# ===========================================================================
+# /admin/codes — promo-code admin management
+# ===========================================================================
+import secrets
+
+# Alphabet for generated codes — uppercase letters + digits, with the
+# easily-confused glyphs removed (0/O, 1/I/L). 30 symbols × 12 positions
+# ≈ 5.3e17 unique codes per template, so the uniqueness retry loop in
+# `_generate_unique_code` essentially never fires in practice.
+_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def _generate_code_string() -> str:
+    """Format: XXXX-XXXX-XXXX (3 groups of 4 from `_CODE_ALPHABET`)."""
+    pick = lambda n: "".join(secrets.choice(_CODE_ALPHABET) for _ in range(n))
+    return f"{pick(4)}-{pick(4)}-{pick(4)}"
+
+
+def _generate_unique_code(db: Session, *, max_attempts: int = 5) -> str:
+    """Generate a code that doesn't yet exist in promo_codes.code.
+
+    The unique constraint on `code` would catch a collision at insert
+    time anyway, but checking up front lets us batch-insert N rows
+    cleanly in one commit. With ~5e17 keyspace, retries should never
+    happen — the bound is purely a paranoia guard against a misconfigured
+    DB or a bug in the alphabet."""
+    for _ in range(max_attempts):
+        candidate = _generate_code_string()
+        exists = db.query(
+            db.query(PromoCode.id).filter(
+                func.lower(PromoCode.code) == candidate.lower()
+            ).exists()
+        ).scalar()
+        if not exists:
+            return candidate
+    # Astronomically unlikely. Surface as a 500 rather than silently retry.
+    raise HTTPException(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        detail="Could not generate a unique code; try again.",
+    )
+
+
+@router.get("/codes", response_model=list[AdminCodeOut])
+def admin_list_codes(
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> list[AdminCodeOut]:
+    """All promo codes, newest first. The frontend table renders this
+    directly; no pagination yet because the volume is small (admin-side,
+    one row per generated code, ~hundreds total even after a year)."""
+    rows = db.execute(
+        select(PromoCode).order_by(PromoCode.created_at.desc(), PromoCode.id.desc())
+    ).scalars().all()
+    return [AdminCodeOut.model_validate(r) for r in rows]
+
+
+@router.post("/codes", response_model=AdminGenerateCodesResponse, status_code=status.HTTP_201_CREATED)
+def admin_generate_codes(
+    payload: AdminGenerateCodesRequest,
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> AdminGenerateCodesResponse:
+    """Batch-generate `quantity` new codes sharing the same metadata
+    (description / tier / duration / cap / expiry / created_by). Returns
+    the freshly-created rows in insertion order so the modal can show
+    the codes for the admin to copy."""
+    rows: list[PromoCode] = []
+    for _ in range(payload.quantity):
+        code = _generate_unique_code(db)
+        rows.append(PromoCode(
+            code=code,
+            description=payload.description,
+            tier=payload.tier,
+            duration_days=payload.duration_days,
+            max_redemptions=payload.max_redemptions,
+            expires_at=payload.expires_at,
+            created_by=payload.created_by,
+            is_active=True,
+        ))
+    db.add_all(rows)
+    db.commit()
+    for r in rows:
+        db.refresh(r)
+    return AdminGenerateCodesResponse(
+        codes=[AdminCodeOut.model_validate(r) for r in rows],
+    )
+
+
+@router.patch("/codes/{code_id}", response_model=AdminCodeOut)
+def admin_update_code(
+    code_id: str,
+    payload: AdminUpdateCodeRequest,
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> AdminCodeOut:
+    """PATCH a single code. Only fields the request body explicitly set
+    (`model_fields_set`) are written, so the body `{"is_active": false}`
+    leaves description / max_redemptions / expires_at alone."""
+    code = db.get(PromoCode, code_id)
+    if code is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Code not found.")
+    sent = payload.model_fields_set
+    if "is_active" in sent and payload.is_active is not None:
+        code.is_active = payload.is_active
+    if "max_redemptions" in sent:
+        # Allow explicit null to clear the cap (== unlimited). 0 also clears,
+        # since "redeem zero times" is the same as "no cap" semantically here.
+        code.max_redemptions = payload.max_redemptions or None
+    if "expires_at" in sent:
+        code.expires_at = payload.expires_at
+    if "description" in sent:
+        code.description = payload.description
+    db.add(code)
+    db.commit()
+    db.refresh(code)
+    return AdminCodeOut.model_validate(code)
+
+
+@router.delete("/codes/{code_id}", response_model=AdminCodeOut)
+def admin_delete_code(
+    code_id: str,
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> AdminCodeOut:
+    """Soft-delete: flip is_active to False. We never hard-delete a code
+    because the redemption history (code_redemptions rows) FK-points at
+    it; preserving the row keeps audit traceability for a banned user
+    who ask "when did I redeem this?"."""
+    code = db.get(PromoCode, code_id)
+    if code is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Code not found.")
+    if code.is_active:
+        code.is_active = False
+        db.add(code)
+        db.commit()
+        db.refresh(code)
+    return AdminCodeOut.model_validate(code)
+
+
+@router.get("/codes/{code_id}/redemptions", response_model=AdminRedemptionsResponse)
+def admin_code_redemptions(
+    code_id: str,
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> AdminRedemptionsResponse:
+    """All redemptions of a single code, joined with users for email."""
+    if db.get(PromoCode, code_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Code not found.")
+    rows = db.execute(
+        select(
+            CodeRedemption.user_id,
+            User.email,
+            CodeRedemption.redeemed_at,
+            CodeRedemption.access_expires_at,
+        )
+        .join(User, User.id == CodeRedemption.user_id, isouter=True)
+        .where(CodeRedemption.code_id == code_id)
+        .order_by(CodeRedemption.redeemed_at.desc())
+    ).all()
+    return AdminRedemptionsResponse(
+        redemptions=[
+            AdminRedemptionOut(
+                user_id=r.user_id,
+                email=r.email,
+                redeemed_at=r.redeemed_at,
+                access_expires_at=r.access_expires_at,
+            )
+            for r in rows
+        ],
+    )
+
+
+@router.post("/codes/expire-check", response_model=AdminExpireCheckResponse)
+def admin_codes_expire_check(
+    db: Session = Depends(get_db),
+    _: None = Depends(admin_required),
+) -> AdminExpireCheckResponse:
+    """Sweep-downgrade users whose tier_expires_at has passed.
+
+    Idempotent — only flips users who currently have a non-free tier with
+    a past expiry; running it twice in a row downgrades nothing on the
+    second pass. Intended to be called by a cron job; the admin button
+    exists so the operator can trigger it manually before the cron is
+    set up.
+
+    NOTE: we don't touch the underlying code_redemptions rows. Their
+    access_expires_at is the source of truth for "did this user have
+    access on date X?" — we just sync the user's surface-level tier."""
+    now = _utcnow()
+    rows = db.execute(
+        select(User)
+        .where(User.current_tier != "free")
+        .where(User.tier_expires_at.is_not(None))
+        .where(User.tier_expires_at < now)
+    ).scalars().all()
+    for u in rows:
+        u.current_tier = "free"
+        u.tier_expires_at = None
+        u.tier_source = None
+        db.add(u)
+    db.commit()
+    return AdminExpireCheckResponse(downgraded_count=len(rows))

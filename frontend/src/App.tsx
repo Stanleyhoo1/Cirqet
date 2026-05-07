@@ -10,10 +10,12 @@ import Pricing from './pages/Pricing'
 import { Privacy, Terms } from './pages/Legal'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import Redeem from './pages/Redeem'
 import AdminKeyGate from './pages/admin/AdminKeyGate'
 import AdminDashboard from './pages/admin/Dashboard'
 import AdminUsers from './pages/admin/Users'
 import AdminComponents from './pages/admin/Components'
+import AdminCodes from './pages/admin/Codes'
 import Builder from './pages/Builder'
 import MyProjects from './pages/MyProjects'
 import Projects from './pages/Projects'
@@ -54,6 +56,7 @@ export default function App() {
         <Route path="/terms" element={<PublicFade><Terms /></PublicFade>} />
         <Route path="/login" element={<PublicFade><Login /></PublicFade>} />
         <Route path="/signup" element={<PublicFade><Signup /></PublicFade>} />
+        <Route path="/redeem" element={<PublicFade><Redeem /></PublicFade>} />
 
         <Route
           path="/app"
@@ -86,6 +89,7 @@ export default function App() {
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="components" element={<AdminComponents />} />
+            <Route path="codes" element={<AdminCodes />} />
           </Route>
         ) : null}
 

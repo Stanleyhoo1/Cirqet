@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
+from uuid import UUID, uuid4
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -56,7 +57,24 @@ class User(Base):
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False,
     )
 
+    # Subscription tier — driven by promo_code redemptions today, paid
+    # subscriptions later. `tier_expires_at` null means perpetual (free
+    # users; or future lifetime promos). The expire-check route resets
+    # current_tier='free' once tier_expires_at < now.
+    current_tier: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="free", server_default="free",
+    )
+    tier_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+    tier_source: Mapped[str | None] = mapped_column(
+        String(32), nullable=True,
+    )  # 'promo_code' | 'paid' | None
+
     oauth_identities: Mapped[list["OAuthIdentity"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan",
+    )
+    code_redemptions: Mapped[list["CodeRedemption"]] = relationship(
         back_populates="user", cascade="all, delete-orphan",
     )
 
@@ -158,3 +176,75 @@ class PartEmbedding(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+
+class PromoCode(Base):
+    """Admin-curated redemption code. One row covers a single code string;
+    a single batch generation creates N rows.
+
+    The `code` value is stored as it was generated (uppercase + dashes in
+    our format) so admins can read it back, but lookup uses LOWER(code)
+    so users can paste it however they want."""
+    __tablename__ = "promo_codes"
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid4,
+    )
+    code: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tier: Mapped[str] = mapped_column(String(32), nullable=False)
+    duration_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_redemptions: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    redemption_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0",
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False,
+    )
+    created_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true",
+    )
+
+    redemptions: Mapped[list["CodeRedemption"]] = relationship(
+        back_populates="code", cascade="all, delete-orphan",
+    )
+
+
+class CodeRedemption(Base):
+    """One row per (code, user) — uniqueness enforced at DB level so we
+    can't double-redeem even under a race. `access_expires_at` is
+    materialized at redemption time (now + code.duration_days) so
+    audit / per-user expiry doesn't depend on the code's current state."""
+    __tablename__ = "code_redemptions"
+    __table_args__ = (
+        UniqueConstraint("code_id", "user_id", name="uq_code_redemptions_code_user"),
+    )
+
+    id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), primary_key=True, default=uuid4,
+    )
+    code_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("promo_codes.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    redeemed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False,
+    )
+    access_expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False,
+    )
+
+    code: Mapped["PromoCode"] = relationship(back_populates="redemptions")
+    user: Mapped["User"] = relationship(back_populates="code_redemptions")
