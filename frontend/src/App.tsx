@@ -7,6 +7,7 @@ import AppLayout from './layouts/AppLayout'
 import Landing from './pages/Landing'
 import About from './pages/About'
 import Pricing from './pages/Pricing'
+import { Privacy, Terms } from './pages/Legal'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import AdminKeyGate from './pages/admin/AdminKeyGate'
@@ -19,7 +20,6 @@ import Projects from './pages/Projects'
 import Explore from './pages/Explore'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
-import CheckoutSuccess from './pages/CheckoutSuccess'
 import Profile from './pages/Profile'
 
 /** Wraps public routes so each gets the same 200ms fade-in on mount. */
@@ -50,6 +50,8 @@ export default function App() {
         <Route path="/" element={<PublicFade><Landing /></PublicFade>} />
         <Route path="/about" element={<PublicFade><About /></PublicFade>} />
         <Route path="/pricing" element={<PublicFade><Pricing /></PublicFade>} />
+        <Route path="/privacy" element={<PublicFade><Privacy /></PublicFade>} />
+        <Route path="/terms" element={<PublicFade><Terms /></PublicFade>} />
         <Route path="/login" element={<PublicFade><Login /></PublicFade>} />
         <Route path="/signup" element={<PublicFade><Signup /></PublicFade>} />
 
@@ -72,7 +74,9 @@ export default function App() {
           <Route path="explore" element={<Explore />} />
           <Route path="cart" element={<Cart />} />
           <Route path="checkout" element={<Checkout />} />
-          <Route path="checkout/success" element={<CheckoutSuccess />} />
+          {/* /checkout/success used to render after a (simulated) payment; the
+              checkout page is now a sourcing list with no payment step, so the
+              route is unreachable. Falls through to the catch-all below. */}
           <Route path="profile" element={<Profile />} />
         </Route>
 

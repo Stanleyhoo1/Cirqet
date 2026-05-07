@@ -1,10 +1,38 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../auth/AuthLayout'
 import SocialButtons, { type SocialProvider } from '../auth/SocialButtons'
 import AuthDivider from '../auth/AuthDivider'
 import { useAuth } from '../auth/AuthContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
+
+/** Cheap structural type-guard for the ApiError shape. We don't rely on
+ *  `instanceof ApiError` here because Vite HMR can split the class across
+ *  two module instances (component bundle vs. context bundle), making the
+ *  instanceof check return false even when the thrown error truly came
+ *  from `jsonRequest`. The shape check holds across that boundary. */
+function isApiErrorLike(e: unknown): e is { status: number; detail: unknown; message: string } {
+  return (
+    e != null
+    && typeof e === 'object'
+    && 'status' in e
+    && typeof (e as { status?: unknown }).status === 'number'
+    && 'detail' in e
+  )
+}
+
+/** Format a temp-ban expiry timestamp ("until X") in the user's locale.
+ *  Returns null if the input is missing or unparseable so callers can
+ *  fall back to a generic "your account has been suspended". */
+function formatBanExpiry(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+}
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/
 
@@ -19,7 +47,26 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  // Separate state for ban refusals so the styling/affordance can differ
+  // from a wrong-password error (different colour, no "forgot password"
+  // hint — those don't help a banned user).
+  const [banMessage, setBanMessage] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  // OAuth-banned users land here via /login?banned=1[&until=ISO]. Surface
+  // the same flash the password-login path shows so the UX is identical
+  // regardless of which sign-in flow tripped the ban.
+  useEffect(() => {
+    if (params.get('banned') === '1') {
+      const until = formatBanExpiry(params.get('until'))
+      setBanMessage(
+        until
+          ? `Your account is suspended until ${until}.`
+          : 'Your account has been suspended.',
+      )
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const safeReturn = returnPath && returnPath.startsWith('/') ? returnPath : '/app/explore'
 
@@ -34,11 +81,30 @@ export default function Login() {
       return
     }
     setError('')
+    setBanMessage(null)
     setSubmitting(true)
     try {
       await signIn(email, password)
       navigate(safeReturn, { replace: true })
     } catch (err) {
+      // Banned-account refusal: the backend returns 403 with a structured
+      // detail `{ code: 'account_banned', message, banned_until }`. Pull
+      // the expiry off the error and render a flash distinct from a
+      // password-wrong error. We use a structural check (not `instanceof
+      // ApiError`) because Vite HMR can split the class identity across
+      // module reloads — the shape is the source of truth.
+      if (isApiErrorLike(err) && err.status === 403) {
+        const detail = err.detail as { code?: string; banned_until?: string | null } | null
+        if (detail && detail.code === 'account_banned') {
+          const until = formatBanExpiry(detail.banned_until)
+          setBanMessage(
+            until
+              ? `Your account is suspended until ${until}.`
+              : 'Your account has been suspended.',
+          )
+          return
+        }
+      }
       setError(err instanceof Error ? err.message : 'Sign in failed.')
     } finally {
       setSubmitting(false)
@@ -90,7 +156,17 @@ export default function Login() {
           />
         </div>
 
-        {error ? <div className="auth-error" role="alert">{error}</div> : null}
+        {banMessage ? (
+          <div className="auth-banned" role="alert">
+            <strong>Account suspended.</strong>
+            <span>{banMessage}</span>
+            <span className="auth-banned-sub">
+              Reach out to support if you think this is a mistake.
+            </span>
+          </div>
+        ) : error ? (
+          <div className="auth-error" role="alert">{error}</div>
+        ) : null}
 
         <button type="submit" className="auth-submit" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}

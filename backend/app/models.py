@@ -35,6 +35,17 @@ class User(Base):
     banned_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True,
     )
+    # Optional ban expiry. Interpretation:
+    #   banned_at IS NULL                              → not banned.
+    #   banned_at IS NOT NULL AND banned_until IS NULL → permanent ban.
+    #   banned_at IS NOT NULL AND banned_until > now() → temporary ban,
+    #                                                    auto-clears on read.
+    # Storing both columns (rather than just an expiry) lets us audit when
+    # the ban started even after it's expired — useful for reasoning about
+    # repeat-offender bans without growing a separate audit table.
+    banned_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
     member_since: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, nullable=False,
     )

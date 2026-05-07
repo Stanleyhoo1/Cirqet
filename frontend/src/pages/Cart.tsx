@@ -6,8 +6,6 @@ import ComponentDetailModal, { type PartDetail } from '../components/parts/Compo
 import './cart.css'
 
 const fmt = (n: number) => `$${n.toFixed(2)}`
-const SHIPPING_FEE = 5.99
-const FREE_SHIPPING_THRESHOLD = 50
 
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -61,8 +59,6 @@ export default function Cart() {
     }
   }, [items])
 
-  const shipping = subtotal === 0 ? 0 : subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE
-  const total = subtotal + shipping
 
   if (items.length === 0) {
     return (
@@ -200,34 +196,24 @@ export default function Cart() {
               <dd>{selectedCount}</dd>
             </div>
             <div className="cart-summary-row">
-              <dt>Subtotal</dt>
+              <dt>Estimated subtotal</dt>
               <dd>{fmt(subtotal)}</dd>
-            </div>
-            <div className="cart-summary-row">
-              <dt>Estimated shipping</dt>
-              <dd>{shipping === 0 && subtotal > 0 ? 'Free' : fmt(shipping)}</dd>
             </div>
           </dl>
 
           <hr className="cart-summary-divider" />
-
-          <dl className="cart-summary-list">
-            <div className="cart-summary-row cart-summary-total">
-              <dt>Total</dt>
-              <dd>{fmt(total)}</dd>
-            </div>
-          </dl>
 
           <Link
             to="/app/checkout"
             className={`cart-summary-cta${selectedCount === 0 ? ' is-disabled' : ''}`}
             aria-disabled={selectedCount === 0}
           >
-            Proceed to Checkout
+            Get sourcing list →
           </Link>
 
           <p className="cart-summary-note">
-            Free shipping on orders over {fmt(FREE_SHIPPING_THRESHOLD)}.
+            We don't take payments — you'll get a list of where to buy each part with direct
+            supplier links and exportable formats (CSV, JSON, Markdown).
           </p>
         </aside>
       </div>

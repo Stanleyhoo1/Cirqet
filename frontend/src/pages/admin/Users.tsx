@@ -13,11 +13,28 @@ interface AdminUserRow {
   last_active_at: string | null
   marketing_emails_consent: boolean
   banned_at: string | null
+  /** Null when the ban is permanent OR the user isn't banned. Combined
+   *  with `is_banned` you can tell which: is_banned + banned_until=null
+   *  → permanent; is_banned + banned_until=ISO → temporary expiring at
+   *  that time. */
+  banned_until: string | null
   is_banned: boolean
   total_searches: number
   total_builds: number
   activated: boolean
 }
+
+/** Ban-duration presets shown in the modal. `null` means permanent.
+ *  Numbers are hours, matching the backend's `duration_hours` query
+ *  param. Keep this list short — admins overwhelmingly want the same
+ *  three or four options, and a free-form input invites typos. */
+const BAN_PRESETS: { label: string; hours: number | null }[] = [
+  { label: '1 hour',  hours: 1 },
+  { label: '24 hours', hours: 24 },
+  { label: '1 week',  hours: 24 * 7 },
+  { label: '30 days', hours: 24 * 30 },
+  { label: 'Permanent', hours: null },
+]
 
 interface UsersResponse {
   users: AdminUserRow[]
@@ -59,6 +76,29 @@ function fmtSignedUp(iso: string | null): string {
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** Compact "ban expires at" rendering: today shows just the time, future
+ *  days show short date + time. Returns "—" on bad input rather than
+ *  letting an Invalid Date crash the row. */
+function fmtBanUntil(iso: string | null): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  const today = new Date()
+  const sameDay =
+    d.getFullYear() === today.getFullYear() &&
+    d.getMonth() === today.getMonth() &&
+    d.getDate() === today.getDate()
+  if (sameDay) {
+    return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  }
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
 function fmtRelative(iso: string | null): string {
   if (!iso) return 'Never'
   const ts = new Date(iso).getTime()
@@ -88,6 +128,11 @@ export default function Users() {
   // simultaneous bans on different rows don't conflict, and so the row's
   // Action button can show "Working…" without disabling the whole table.
   const [busyId, setBusyId] = useState<number | null>(null)
+
+  // When non-null, render the ban-duration picker modal for this user.
+  // Picking a preset there fires the actual `/admin/users/{id}/ban?
+  // duration_hours=...` request and clears the modal.
+  const [banTarget, setBanTarget] = useState<AdminUserRow | null>(null)
 
   // Debounce the email search box so we don't fire a request per keystroke.
   const searchTimer = useRef<number | null>(null)
@@ -150,15 +195,33 @@ export default function Users() {
     })
   }, [])
 
-  const handleBan = async (user: AdminUserRow) => {
-    if (!window.confirm(`Ban ${user.email}? They'll be logged out on their next request.`)) return
+  /** Ban click just opens the modal. The actual request goes out from
+   *  `confirmBan` once the admin picks a duration preset. */
+  const handleBan = (user: AdminUserRow) => {
+    setBanTarget(user)
+  }
+
+  /** Fire the ban request with the chosen duration. `hours = null` means
+   *  permanent — the backend interprets a missing `duration_hours` query
+   *  param as "no expiry". */
+  const confirmBan = async (user: AdminUserRow, hours: number | null) => {
     setBusyId(user.id)
     setError(null)
+    setBanTarget(null)
     try {
-      const res = await adminFetch(`/admin/users/${user.id}/ban`, { method: 'POST' })
+      const qs = hours == null ? '' : `?duration_hours=${hours}`
+      const res = await adminFetch(`/admin/users/${user.id}/ban${qs}`, { method: 'POST' })
       if (!res.ok) throw new Error(`Ban failed (${res.status})`)
-      const body = await res.json() as { is_banned: boolean; banned_at: string | null }
-      patchUserLocal(user.id, { is_banned: body.is_banned, banned_at: body.banned_at })
+      const body = await res.json() as {
+        is_banned: boolean
+        banned_at: string | null
+        banned_until: string | null
+      }
+      patchUserLocal(user.id, {
+        is_banned: body.is_banned,
+        banned_at: body.banned_at,
+        banned_until: body.banned_until,
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ban failed')
     } finally {
@@ -172,8 +235,16 @@ export default function Users() {
     try {
       const res = await adminFetch(`/admin/users/${user.id}/unban`, { method: 'POST' })
       if (!res.ok) throw new Error(`Unban failed (${res.status})`)
-      const body = await res.json() as { is_banned: boolean; banned_at: string | null }
-      patchUserLocal(user.id, { is_banned: body.is_banned, banned_at: body.banned_at })
+      const body = await res.json() as {
+        is_banned: boolean
+        banned_at: string | null
+        banned_until: string | null
+      }
+      patchUserLocal(user.id, {
+        is_banned: body.is_banned,
+        banned_at: body.banned_at,
+        banned_until: body.banned_until,
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unban failed')
     } finally {
@@ -316,8 +387,15 @@ export default function Users() {
                 <tr><td colSpan={9} className="admin-table-empty">No users match the current filter.</td></tr>
               ) : (
                 data?.users.map((u) => {
-                  const status = u.is_banned
-                    ? { label: 'Banned', cls: 'admin-pill admin-pill-red' }
+                  const isPermaBan = u.is_banned && !u.banned_until
+                  const isTempBan = u.is_banned && !!u.banned_until
+                  const banLabel = isPermaBan
+                    ? 'Banned'
+                    : isTempBan
+                      ? `Banned · until ${fmtBanUntil(u.banned_until)}`
+                      : null
+                  const status = banLabel
+                    ? { label: banLabel, cls: 'admin-pill admin-pill-red' }
                     : u.activated
                       ? { label: 'Active', cls: 'admin-pill admin-pill-green' }
                       : { label: 'Dormant', cls: 'admin-pill admin-pill-grey' }
@@ -384,7 +462,58 @@ export default function Users() {
         onNext={() => setPage((p) => Math.min((data?.total_pages ?? p), p + 1))}
         onChangePageSize={(n) => { setPageSize(n); setPage(1) }}
       />
+
+      {banTarget ? (
+        <BanDurationModal
+          user={banTarget}
+          onCancel={() => setBanTarget(null)}
+          onConfirm={(hours) => { void confirmBan(banTarget, hours) }}
+        />
+      ) : null}
     </>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Ban-duration modal — preset picker + perma option                        */
+/* ------------------------------------------------------------------------ */
+function BanDurationModal({
+  user,
+  onCancel,
+  onConfirm,
+}: {
+  user: AdminUserRow
+  onCancel: () => void
+  onConfirm: (hours: number | null) => void
+}) {
+  return (
+    <div className="admin-modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose ban duration">
+      <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
+        <h3 className="admin-modal-title">Ban {user.email}</h3>
+        <p className="admin-modal-sub">
+          Pick how long the user is locked out. Temporary bans clear themselves
+          automatically once the timer runs out — you don't have to come back
+          and unban.
+        </p>
+        <div className="admin-modal-presets">
+          {BAN_PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              className={`admin-btn admin-btn-sm${p.hours == null ? ' admin-btn-warn' : ''}`}
+              onClick={() => onConfirm(p.hours)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <div className="admin-modal-foot">
+          <button type="button" className="admin-btn admin-btn-sm" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 

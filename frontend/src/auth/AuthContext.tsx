@@ -5,6 +5,7 @@ export type User = {
   email: string
   name?: string | null
   role?: string | null
+  marketing_opt_in?: boolean
   member_since?: string
 }
 
@@ -16,12 +17,27 @@ type AuthContextValue = {
   signUp: (input: { name: string; email: string; password: string; marketing_opt_in?: boolean }) => Promise<User>
   signOut: () => Promise<void>
   refresh: () => Promise<void>
-  updateProfile: (patch: { name?: string; role?: string }) => Promise<User>
+  updateProfile: (patch: { name?: string; role?: string; marketing_opt_in?: boolean }) => Promise<User>
   /** Redirect helper for OAuth providers — never returns. */
   startOAuth: (provider: 'google' | 'github') => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+/** Error subclass that carries the HTTP status + the raw `detail` payload
+ *  so callers (e.g. Login) can branch on a structured response — used for
+ *  the banned-account refusal which returns `{code, message, banned_until}`
+ *  rather than a plain string. */
+export class ApiError extends Error {
+  status: number
+  detail: unknown
+  constructor(message: string, status: number, detail: unknown) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.detail = detail
+  }
+}
 
 async function jsonRequest<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
   const res = await fetch(input, {
@@ -30,14 +46,25 @@ async function jsonRequest<T>(input: RequestInfo, init?: RequestInit): Promise<T
     ...init,
   })
   if (!res.ok) {
-    let detail = `Request failed (${res.status})`
+    let message = `Request failed (${res.status})`
+    let detail: unknown = undefined
     try {
       const body = await res.json()
-      if (typeof body?.detail === 'string') detail = body.detail
+      detail = body?.detail
+      if (typeof detail === 'string') {
+        message = detail
+      } else if (
+        detail && typeof detail === 'object' && typeof (detail as { message?: unknown }).message === 'string'
+      ) {
+        // Structured detail (e.g. banned-account 403). Surface the
+        // human-readable message but keep the full object on the error
+        // so the caller can pull out fields like `banned_until`.
+        message = (detail as { message: string }).message
+      }
     } catch {
-      /* ignore */
+      /* non-JSON body — keep the generic message */
     }
-    throw new Error(detail)
+    throw new ApiError(message, res.status, detail)
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T)
 }

@@ -22,6 +22,10 @@ class UserResponse(BaseModel):
     email: EmailStr
     name: str | None = None
     role: str | None = None
+    # Surfaced to the client so the Profile page can render the toggle's
+    # current state from server truth instead of localStorage. Admin views
+    # then reflect any flip the user makes.
+    marketing_opt_in: bool = False
     member_since: datetime
 
     model_config = {"from_attributes": True}
@@ -30,6 +34,10 @@ class UserResponse(BaseModel):
 class UpdateProfileRequest(BaseModel):
     name: str | None = Field(default=None, max_length=120)
     role: str | None = Field(default=None, max_length=64)
+    # Optional — only present when the user actually flips the toggle. We
+    # treat `None` as "leave unchanged" so the existing name/role-only
+    # update flow still works without sending the consent flag.
+    marketing_opt_in: bool | None = None
 
 
 class MessageResponse(BaseModel):

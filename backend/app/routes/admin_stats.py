@@ -26,7 +26,7 @@ from sqlalchemy import case, desc, func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import ChatMessage, ChatSession, User
+from app.models import ChatMessage, ChatSession, OAuthIdentity, User
 from app.routes.admin import admin_required
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -284,6 +284,7 @@ def _user_query_with_aggregates() -> tuple[Any, Any, Any, Any]:
             User.created_at,
             User.marketing_opt_in,
             User.banned_at,
+            User.banned_until,
             last_active.label("last_active_at"),
             total_searches.label("total_searches"),
             total_builds.label("total_builds"),
@@ -352,6 +353,7 @@ def admin_users(
             "last_active_at": r.last_active_at.isoformat() if r.last_active_at else None,
             "marketing_emails_consent": bool(r.marketing_opt_in),
             "banned_at": r.banned_at.isoformat() if r.banned_at else None,
+            "banned_until": r.banned_until.isoformat() if r.banned_until else None,
             "is_banned": r.banned_at is not None,
             "total_searches": int(r.total_searches or 0),
             "total_builds": int(r.total_builds or 0),
@@ -374,46 +376,165 @@ def admin_users_export(
     consent_only: bool = Query(default=False),
     db: Session = Depends(get_db),
     _: None = Depends(admin_required),
-) -> StreamingResponse:
-    """CSV export of every user matching the selected filter.
+):
+    """Two flavours of user export, branched on `consent_only`.
 
-    Fields mirror the JSON `/admin/users` row shape so the spreadsheet and
-    in-app table stay in sync. `consent_only=true` narrows to users with
-    marketing_opt_in true — used for the "Export Marketing List" CTA.
+    - `consent_only=true`  → CSV of users with `marketing_opt_in=true`. This
+      is the "Export Marketing List" button — purpose-built for marketing
+      tools that want a simple email list.
+    - `consent_only=false` (default) → JSON data dump of every user, with
+      OAuth identities and full chat-session/message history nested under
+      each row. This is the "Export All" button: a structured copy of
+      everything we store about each user, since we don't track standalone
+      search history. The file can grow with conversation volume — there's
+      no pagination here because the whole point is a one-shot snapshot.
     """
-    base_stmt, _last, total_searches, total_builds = _user_query_with_aggregates()
-    if consent_only:
-        base_stmt = base_stmt.where(User.marketing_opt_in.is_(True))
-    base_stmt = base_stmt.order_by(User.created_at.asc(), User.id.asc())
-
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-    writer.writerow([
-        "id", "email", "full_name", "created_at", "last_active_at",
-        "marketing_emails_consent", "is_banned", "banned_at",
-        "total_searches", "total_builds", "activated",
-    ])
-    for r in db.execute(base_stmt).all():
-        writer.writerow([
-            r.id,
-            r.email,
-            r.name or "",
-            r.created_at.isoformat() if r.created_at else "",
-            r.last_active_at.isoformat() if r.last_active_at else "",
-            "true" if r.marketing_opt_in else "false",
-            "true" if r.banned_at else "false",
-            r.banned_at.isoformat() if r.banned_at else "",
-            int(r.total_searches or 0),
-            int(r.total_builds or 0),
-            "true" if (int(r.total_searches or 0) + int(r.total_builds or 0)) > 0 else "false",
-        ])
-
-    buf.seek(0)
     today = _utcnow().strftime("%Y-%m-%d")
-    filename = f"cirqet_users_{today}.csv"
+
+    if consent_only:
+        # ----- CSV path: marketing list -----------------------------------
+        base_stmt, _last, total_searches, total_builds = _user_query_with_aggregates()
+        base_stmt = (
+            base_stmt
+            .where(User.marketing_opt_in.is_(True))
+            .order_by(User.created_at.asc(), User.id.asc())
+        )
+
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            "id", "email", "full_name", "created_at", "last_active_at",
+            "marketing_emails_consent", "is_banned", "banned_at", "banned_until",
+            "total_searches", "total_builds", "activated",
+        ])
+        for r in db.execute(base_stmt).all():
+            banned_until = getattr(r, "banned_until", None)
+            writer.writerow([
+                r.id,
+                r.email,
+                r.name or "",
+                r.created_at.isoformat() if r.created_at else "",
+                r.last_active_at.isoformat() if r.last_active_at else "",
+                "true" if r.marketing_opt_in else "false",
+                "true" if r.banned_at else "false",
+                r.banned_at.isoformat() if r.banned_at else "",
+                banned_until.isoformat() if banned_until else "",
+                int(r.total_searches or 0),
+                int(r.total_builds or 0),
+                "true" if (int(r.total_searches or 0) + int(r.total_builds or 0)) > 0 else "false",
+            ])
+
+        buf.seek(0)
+        filename = f"cirqet_marketing_{today}.csv"
+        return StreamingResponse(
+            iter([buf.getvalue()]),
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    # ----- JSON path: full data dump --------------------------------------
+    users = db.execute(
+        select(User).order_by(User.created_at.asc(), User.id.asc())
+    ).scalars().all()
+
+    # Pull every OAuth identity + chat session + chat message in three
+    # batched queries instead of N+1-ing per user. Then group by user_id /
+    # session_id in Python — fastest path on a beta-sized DB.
+    oauth_rows = db.execute(
+        select(
+            OAuthIdentity.user_id,
+            OAuthIdentity.provider,
+            OAuthIdentity.email,
+            OAuthIdentity.created_at,
+        )
+    ).all()
+    oauth_by_user: dict[int, list[dict[str, Any]]] = {}
+    for r in oauth_rows:
+        oauth_by_user.setdefault(r.user_id, []).append({
+            "provider": r.provider,
+            "email": r.email,
+            "linked_at": r.created_at.isoformat() if r.created_at else None,
+        })
+
+    session_rows = db.execute(
+        select(
+            ChatSession.id,
+            ChatSession.user_id,
+            ChatSession.kind,
+            ChatSession.title,
+            ChatSession.created_at,
+            ChatSession.updated_at,
+        ).order_by(ChatSession.user_id, ChatSession.id)
+    ).all()
+    sessions_by_user: dict[int, list[dict[str, Any]]] = {}
+    sessions_by_id: dict[int, dict[str, Any]] = {}
+    for r in session_rows:
+        sess = {
+            "id": r.id,
+            "kind": r.kind,
+            "title": r.title,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+            "messages": [],
+        }
+        sessions_by_user.setdefault(r.user_id, []).append(sess)
+        sessions_by_id[r.id] = sess
+
+    if sessions_by_id:
+        msg_rows = db.execute(
+            select(
+                ChatMessage.session_id,
+                ChatMessage.role,
+                ChatMessage.content,
+                ChatMessage.created_at,
+            )
+            .where(ChatMessage.session_id.in_(sessions_by_id.keys()))
+            .order_by(ChatMessage.session_id, ChatMessage.id)
+        ).all()
+        for r in msg_rows:
+            sess = sessions_by_id.get(r.session_id)
+            if sess is None:
+                continue
+            sess["messages"].append({
+                "role": r.role,
+                "content": r.content,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            })
+
+    payload = {
+        "exported_at": _utcnow().isoformat(),
+        "user_count": len(users),
+        "users": [
+            {
+                "id": u.id,
+                "email": u.email,
+                "name": u.name,
+                "role": u.role,
+                "marketing_opt_in": bool(u.marketing_opt_in),
+                "banned_at": u.banned_at.isoformat() if u.banned_at else None,
+                "banned_until": (
+                    u.banned_until.isoformat()
+                    if getattr(u, "banned_until", None) is not None
+                    else None
+                ),
+                "created_at": u.created_at.isoformat() if u.created_at else None,
+                "updated_at": u.updated_at.isoformat() if u.updated_at else None,
+                "member_since": u.member_since.isoformat() if u.member_since else None,
+                "oauth_identities": oauth_by_user.get(u.id, []),
+                "chat_sessions": sessions_by_user.get(u.id, []),
+            }
+            for u in users
+        ],
+    }
+
+    body = io.StringIO()
+    import json as _json  # local alias — file already imports json at top
+    _json.dump(payload, body, indent=2, ensure_ascii=False)
+    body.seek(0)
+    filename = f"cirqet_users_export_{today}.json"
     return StreamingResponse(
-        iter([buf.getvalue()]),
-        media_type="text/csv",
+        iter([body.getvalue()]),
+        media_type="application/json",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
@@ -429,26 +550,49 @@ def _user_summary(u: User) -> dict[str, Any]:
         "email": u.email,
         "is_banned": u.banned_at is not None,
         "banned_at": u.banned_at.isoformat() if u.banned_at else None,
+        "banned_until": u.banned_until.isoformat() if u.banned_until else None,
     }
+
+
+# Bound the ban duration so a typo (or a UI bug) can't lock someone out
+# for years. ~10 years is well past anything an admin would set
+# deliberately — true perma bans use null, not "10000 hours".
+_MAX_BAN_HOURS = 24 * 365 * 10
 
 
 @router.post("/users/{user_id}/ban")
 def admin_ban_user(
     user_id: int,
+    duration_hours: float | None = Query(
+        default=None,
+        ge=0,
+        le=_MAX_BAN_HOURS,
+        description="Length of the ban in hours. Omit (or null) for a permanent ban.",
+    ),
     db: Session = Depends(get_db),
     _: None = Depends(admin_required),
 ) -> dict[str, Any]:
     """Mark a user banned. Their auth dependency starts returning None on
     the next request, which 401s every protected endpoint they hit. We
     don't touch their JWT — letting it expire naturally avoids a separate
-    blacklist table for what's effectively a flag."""
+    blacklist table for what's effectively a flag.
+
+    `duration_hours` controls expiry:
+      - omitted / null   → permanent ban (banned_until stays NULL).
+      - any positive     → temporary ban; banned_until = now + duration.
+    Temp bans auto-clear on read once banned_until passes (handled in
+    `auth.dependencies.is_user_banned`)."""
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
-    if user.banned_at is None:
-        user.banned_at = _utcnow()
-        db.commit()
-        db.refresh(user)
+    user.banned_at = _utcnow()
+    user.banned_until = (
+        _utcnow() + timedelta(hours=duration_hours)
+        if duration_hours is not None
+        else None
+    )
+    db.commit()
+    db.refresh(user)
     return _user_summary(user)
 
 
@@ -461,8 +605,9 @@ def admin_unban_user(
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
-    if user.banned_at is not None:
+    if user.banned_at is not None or user.banned_until is not None:
         user.banned_at = None
+        user.banned_until = None
         db.commit()
         db.refresh(user)
     return _user_summary(user)
