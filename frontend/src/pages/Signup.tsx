@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../auth/AuthLayout'
 import SocialButtons, { type SocialProvider } from '../auth/SocialButtons'
@@ -10,10 +10,19 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/
 const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,}$/
 
 export default function Signup() {
-  const { signUp, startOAuth } = useAuth()
+  const { signUp, startOAuth, user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
 
   useDocumentMeta('Create your account', 'Create a free CirqetAI account to generate AI-powered BOMs, save parts, and source components across every supplier.')
+
+  // Already signed in? Skip the form and head to the app — same logic as
+  // /login. Wait for the auth check to settle so we don't bounce on the
+  // initial render before /auth/me resolves.
+  useEffect(() => {
+    if (authLoading) return
+    if (!user) return
+    navigate('/app/explore', { replace: true })
+  }, [authLoading, user, navigate])
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
