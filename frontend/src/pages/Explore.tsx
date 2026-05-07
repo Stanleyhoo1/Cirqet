@@ -1024,7 +1024,7 @@ export default function Explore() {
         </p>
       </header>
 
-      <div className="explore-categories" style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
+      <div className="explore-categories" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {exploreCategories.map((category) => (
           <details key={category.id} className="explore-section" id={category.id}>
             <summary className="explore-section-head">
