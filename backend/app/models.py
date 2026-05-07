@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,20 @@ class User(Base):
     role: Mapped[str | None] = mapped_column(String(64), nullable=True, default="Engineer")
     # Nullable for OAuth-only users who never set a password.
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Explicit opt-in for marketing / product emails — captured at signup.
+    # Defaults to False so existing rows (and OAuth signups that don't see
+    # the checkbox) are treated as opted-out, matching CAN-SPAM / GDPR
+    # consent-by-default expectations.
+    marketing_opt_in: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false",
+    )
+    # Null = account is active. A timestamp means the user was banned at that
+    # moment — we keep the row + their data for audit purposes; the auth
+    # dependency just refuses to load banned users so any request lands on a
+    # 401 the same way an unauthenticated visitor does.
+    banned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
     member_since: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, nullable=False,
     )

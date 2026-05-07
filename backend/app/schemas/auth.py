@@ -7,6 +7,9 @@ class SignupRequest(BaseModel):
     email: EmailStr
     name: str = Field(min_length=1, max_length=120)
     password: str = Field(min_length=12, max_length=200)
+    # Explicit opt-in. Default False so a missing field (e.g. older
+    # clients) is treated as opted-out — consent has to be affirmative.
+    marketing_opt_in: bool = False
 
 
 class LoginRequest(BaseModel):

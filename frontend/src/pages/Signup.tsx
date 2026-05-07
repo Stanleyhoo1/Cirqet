@@ -19,6 +19,9 @@ export default function Signup() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  // Default OFF — opt-in for marketing emails has to be affirmative,
+  // not a pre-checked box (matches GDPR / CASL / CAN-SPAM expectations).
+  const [marketingOptIn, setMarketingOptIn] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -43,7 +46,7 @@ export default function Signup() {
     setError('')
     setSubmitting(true)
     try {
-      await signUp({ name: name.trim(), email, password })
+      await signUp({ name: name.trim(), email, password, marketing_opt_in: marketingOptIn })
       navigate('/app/explore', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed.')
@@ -121,6 +124,19 @@ export default function Signup() {
             required
           />
         </div>
+
+        <label className="auth-consent">
+          <input
+            type="checkbox"
+            checked={marketingOptIn}
+            onChange={(e) => setMarketingOptIn(e.target.checked)}
+          />
+          <span className="auth-consent-text">
+            <strong>Send me product updates and tips by email.</strong> Occasional only —
+            new features, sourcing tricks, and the rare announcement. You can unsubscribe
+            any time.
+          </span>
+        </label>
 
         {error ? <div className="auth-error" role="alert">{error}</div> : null}
 

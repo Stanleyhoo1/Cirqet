@@ -11,6 +11,11 @@
   align-items: stretch;
   overflow: hidden;
   font-family: var(--font-body);
+  /* Width of the custom scrollbar in `.chat-thread`. Composer / kickoff /
+     error-banner mirror this on their right padding so their content
+     edges line up with thread bubbles instead of sitting flush to the
+     scrollbar. */
+  --chat-scrollbar-pad: 8px;
 }
 
 @media (max-width: 900px) {
@@ -106,10 +111,32 @@
 }
 .chat-session-row-meta {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 6px;
   font-size: 0.72rem;
   color: var(--color-muted);
   margin-top: 2px;
+}
+
+/* Kind pill — only shown in mixed-kind sidebars (e.g. /app/my-projects). */
+.chat-session-row-kind {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin-left: auto;
+}
+.chat-session-row-kind--search {
+  background: var(--tint-blue);
+  color: var(--color-blue);
+}
+.chat-session-row-kind--build {
+  background: var(--tint-green, rgba(80, 200, 120, 0.15));
+  color: var(--color-green, #5cd092);
 }
 
 .chat-session-row-actions {
@@ -192,7 +219,7 @@
 .chat-kickoff {
   flex-shrink: 0;
   border-bottom: 1px solid var(--color-border);
-  padding: 18px 24px;
+  padding: 18px calc(24px + var(--chat-scrollbar-pad)) 18px 24px;
   background: var(--color-surface);
   max-height: 60vh;
   overflow-y: auto;
@@ -203,7 +230,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 24px;
+  padding: 10px calc(24px + var(--chat-scrollbar-pad)) 10px 24px;
 }
 .chat-kickoff-collapsed-title {
   font-family: var(--font-display);
@@ -235,7 +262,23 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* Reserve scrollbar gutter so the layout doesn't shift when the
+     scrollbar appears mid-chat. The composer / kickoff / error banner
+     compensate with an extra `--chat-scrollbar-pad` on their right side
+     so all content edges line up flush — without this, message bubbles
+     sat one scrollbar width to the left of the composer-row. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
+.chat-thread::-webkit-scrollbar {
+  width: var(--chat-scrollbar-pad);
+}
+.chat-thread::-webkit-scrollbar-track { background: transparent; }
+.chat-thread::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+.chat-thread::-webkit-scrollbar-thumb:hover { background: #2a3046; }
 
 .chat-msg {
   display: flex;
@@ -835,7 +878,7 @@
 .chat-composer {
   flex-shrink: 0;
   border-top: 1px solid var(--color-border);
-  padding: 16px 24px;
+  padding: 16px calc(24px + var(--chat-scrollbar-pad)) 16px 24px;
   background: var(--color-surface);
 }
 
@@ -899,7 +942,7 @@
   color: var(--color-red);
   border: 1px solid rgba(245, 85, 106, 0.3);
   padding: 10px 14px;
-  margin: 12px 24px;
+  margin: 12px calc(24px + var(--chat-scrollbar-pad)) 12px 24px;
   border-radius: var(--radius-sm);
   font-size: 0.86rem;
   animation: chat-error-slide-in 200ms ease-out;

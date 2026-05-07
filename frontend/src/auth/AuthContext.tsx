@@ -13,7 +13,7 @@ type AuthContextValue = {
   /** True until the initial /auth/me check completes. */
   loading: boolean
   signIn: (email: string, password: string) => Promise<User>
-  signUp: (input: { name: string; email: string; password: string }) => Promise<User>
+  signUp: (input: { name: string; email: string; password: string; marketing_opt_in?: boolean }) => Promise<User>
   signOut: () => Promise<void>
   refresh: () => Promise<void>
   updateProfile: (patch: { name?: string; role?: string }) => Promise<User>
@@ -69,10 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return next
   }, [])
 
-  const signUp = useCallback(async (input: { name: string; email: string; password: string }) => {
+  const signUp = useCallback(async (input: { name: string; email: string; password: string; marketing_opt_in?: boolean }) => {
     const next = await jsonRequest<User>('/api/auth/signup', {
       method: 'POST',
-      body: JSON.stringify(input),
+      body: JSON.stringify({
+        ...input,
+        marketing_opt_in: !!input.marketing_opt_in,
+      }),
     })
     setUser(next)
     return next
