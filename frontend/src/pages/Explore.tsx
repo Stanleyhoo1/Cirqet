@@ -212,75 +212,112 @@ const BookmarkSVG = ({ filled }: { filled: boolean }) => (
   </svg>
 )
 
-const anatomy = [
-  {
-    id: 'mcu',
-    name: 'Microcontrollers (MCU)',
-    desc: 'The brain of the board. Runs your code and talks to sensors.',
-    use: 'Logic, control, communication',
-    search: 'MCU ESP32 STM32 RP2040',
-  },
-  {
-    id: 'capacitor',
-    name: 'Capacitors',
-    desc: 'Stores energy temporarily. Used to smooth out power spikes.',
-    use: 'Decoupling, filtering, timing',
-    search: 'Capacitor MLCC 100nF 10uF',
-  },
-  {
-    id: 'resistor',
-    name: 'Resistors',
-    desc: 'Limits electrical current and divides voltages.',
-    use: 'Pull-ups, voltage dividers, LED limits',
-    search: 'Resistor SMD 10k 1k',
-  },
-  {
-    id: 'diode',
-    name: 'Diodes',
-    desc: 'A one-way valve for electricity. Prevents reverse voltage.',
-    use: 'Reverse polarity protection, flyback',
-    search: 'Diode Schottky 1N4148 SS34',
-  },
-  {
-    id: 'mosfet',
-    name: 'MOSFETs',
-    desc: 'An electronic switch controlled by voltage.',
-    use: 'Switching high current loads, motors',
-    search: 'MOSFET N-channel logic level',
-  },
-  {
-    id: 'ldo',
-    name: 'Voltage Regulators (LDO)',
-    desc: 'Steps down voltage to a clean, stable level (e.g., 5V to 3.3V).',
-    use: 'Powering MCUs and sensors',
-    search: 'LDO regulator 3.3v',
-  },
-]
+interface ExploreItem {
+  id: string
+  name: string
+  desc: string
+  search: string
+}
 
-const starterKits = [
-  {
-    id: 'kit-esp32',
-    name: 'The ESP32 Wi-Fi Base',
-    desc: 'Everything you need to build a connected smart device.',
-    parts: 'ESP32-WROOM, 3.3V LDO, 10k pull-ups, 10uF caps, USB-to-UART',
-    search: 'ESP32-WROOM AMS1117-3.3 CH340C 10k resistor 10uF capacitor',
-  },
-  {
-    id: 'kit-motor',
-    name: 'Basic Motor Control',
-    desc: 'Drive a DC motor safely from a microcontroller.',
-    parts: 'N-Channel MOSFET, Flyback Diode, 10k pull-down, 100R gate resistor',
-    search: 'N-channel logic mosfet 1N5819 diode 10k resistor 100R resistor',
-  },
-]
+interface ExploreCategory {
+  id: string
+  title: string
+  subtitle: string
+  items: ExploreItem[]
+}
 
-const glossary = [
-  { term: 'SMD / SMT', def: 'Surface Mount Device / Technology. Components soldered flat on the PCB.' },
-  { term: 'THT', def: 'Through-Hole Technology. Components with legs that go through holes in the PCB.' },
-  { term: '0402, 0603, 0805', def: 'Standard SMD sizes. 0402 is tiny (1x0.5mm), 0603 is standard, 0805 is easy to hand-solder.' },
-  { term: 'I2C', def: 'A 2-wire communication protocol (SDA, SCL) perfect for connecting multiple sensors.' },
-  { term: 'SPI', def: 'A 4-wire communication protocol. Much faster than I2C, used for displays and SD cards.' },
-  { term: 'UART', def: 'Standard serial communication (TX/RX). Used for debugging and GPS modules.' },
+const exploreCategories: ExploreCategory[] = [
+  {
+    id: 'passives',
+    title: 'Passive Components',
+    subtitle: 'The foundation of every circuit — resistors, capacitors, inductors, and more.',
+    items: [
+      { id: 'resistor', name: 'Resistors', desc: 'Limits current and divides voltages.', search: 'resistor' },
+      { id: 'capacitor', name: 'Capacitors', desc: 'Stores energy temporarily, smooths power.', search: 'capacitor' },
+      { id: 'inductor', name: 'Inductors', desc: 'Stores energy in a magnetic field, used in filters and power supplies.', search: 'inductor' },
+      { id: 'diode', name: 'Diodes', desc: 'One-way valve for electricity.', search: 'diode' },
+      { id: 'crystal', name: 'Crystals & Oscillators', desc: 'Provides precise clock signals for MCUs.', search: 'crystal oscillator' },
+      { id: 'fuse', name: 'Fuses', desc: 'Overcurrent protection for your circuit.', search: 'fuse' },
+    ],
+  },
+  {
+    id: 'microcontrollers',
+    title: 'Microcontrollers & Dev Boards',
+    subtitle: 'The brains of your project — pick a platform and start building.',
+    items: [
+      { id: 'mcu', name: 'Microcontrollers', desc: 'Programmable ICs that run your firmware.', search: 'microcontroller' },
+      { id: 'esp32', name: 'ESP32 Modules', desc: 'Wi-Fi and Bluetooth enabled MCUs.', search: 'ESP32' },
+      { id: 'stm32', name: 'STM32', desc: 'ARM Cortex-M microcontrollers for professional use.', search: 'STM32' },
+      { id: 'rp2040', name: 'RP2040', desc: 'Raspberry Pi dual-core MCU with PIO.', search: 'RP2040' },
+      { id: 'arduino', name: 'Arduino', desc: 'Beginner-friendly boards and modules.', search: 'Arduino' },
+      { id: 'fpga', name: 'FPGAs', desc: 'Reconfigurable logic for custom hardware.', search: 'FPGA' },
+    ],
+  },
+  {
+    id: 'power',
+    title: 'Power & Regulation',
+    subtitle: 'Voltage regulators, converters, and battery management.',
+    items: [
+      { id: 'ldo', name: 'LDO Regulators', desc: 'Low dropout linear voltage regulators.', search: 'LDO voltage regulator' },
+      { id: 'buck', name: 'Buck Converters', desc: 'Efficient step-down switching regulators.', search: 'buck converter' },
+      { id: 'boost', name: 'Boost Converters', desc: 'Step-up voltage from low sources.', search: 'boost converter' },
+      { id: 'mosfet', name: 'MOSFETs', desc: 'Electronic switches for high-current loads.', search: 'MOSFET' },
+      { id: 'battery-charger', name: 'Battery Chargers', desc: 'Li-Po and Li-Ion charging ICs.', search: 'battery charger IC' },
+      { id: 'usb-pd', name: 'USB Power Delivery', desc: 'USB-C PD controllers and negotiation ICs.', search: 'USB PD controller' },
+    ],
+  },
+  {
+    id: 'sensors',
+    title: 'Sensors & Measurement',
+    subtitle: 'Temperature, motion, light, pressure, and environmental sensing.',
+    items: [
+      { id: 'temperature', name: 'Temperature Sensors', desc: 'Measure temperature digitally or analog.', search: 'temperature sensor' },
+      { id: 'imu', name: 'IMU / Accelerometers', desc: 'Motion sensing — acceleration, gyro, magnetometer.', search: 'accelerometer gyroscope IMU' },
+      { id: 'pressure', name: 'Pressure Sensors', desc: 'Barometric and differential pressure.', search: 'pressure sensor' },
+      { id: 'light', name: 'Light Sensors', desc: 'Ambient light, UV, and color sensing.', search: 'light sensor' },
+      { id: 'current', name: 'Current Sensors', desc: 'Measure current flow non-invasively.', search: 'current sensor' },
+      { id: 'distance', name: 'Distance / Proximity', desc: 'Ultrasonic, ToF, and IR distance measurement.', search: 'distance sensor' },
+    ],
+  },
+  {
+    id: 'robotics',
+    title: 'Robotics & Motors',
+    subtitle: 'Motor drivers, encoders, servos, and everything to make things move.',
+    items: [
+      { id: 'motor-driver', name: 'Motor Drivers', desc: 'H-bridge and gate drivers for DC and stepper motors.', search: 'motor driver' },
+      { id: 'servo', name: 'Servo Motors', desc: 'Precision angular positioning actuators.', search: 'servo motor' },
+      { id: 'stepper', name: 'Stepper Motors', desc: 'Precise multi-step rotational motors.', search: 'stepper motor driver' },
+      { id: 'encoder', name: 'Encoders', desc: 'Rotary and linear position feedback.', search: 'rotary encoder' },
+      { id: 'relay', name: 'Relays', desc: 'Electromechanical switches for high-power loads.', search: 'relay' },
+      { id: 'solenoid', name: 'Solenoid Drivers', desc: 'Drive linear actuators and valves.', search: 'solenoid driver' },
+    ],
+  },
+  {
+    id: 'connectivity',
+    title: 'Connectivity & Communication',
+    subtitle: 'Wireless modules, transceivers, and interface ICs.',
+    items: [
+      { id: 'wifi', name: 'Wi-Fi Modules', desc: 'Add wireless internet connectivity.', search: 'WiFi module' },
+      { id: 'bluetooth', name: 'Bluetooth / BLE', desc: 'Short-range wireless communication.', search: 'Bluetooth module' },
+      { id: 'lora', name: 'LoRa', desc: 'Long-range, low-power IoT communication.', search: 'LoRa transceiver' },
+      { id: 'can', name: 'CAN Bus', desc: 'Automotive and industrial networking.', search: 'CAN transceiver' },
+      { id: 'usb', name: 'USB Controllers', desc: 'USB interface and hub controller ICs.', search: 'USB controller' },
+      { id: 'ethernet', name: 'Ethernet', desc: 'Wired networking PHYs and transformers.', search: 'Ethernet PHY' },
+    ],
+  },
+  {
+    id: 'audio-display',
+    title: 'Audio & Displays',
+    subtitle: 'Screens, speakers, LEDs, and audio processing.',
+    items: [
+      { id: 'oled', name: 'OLED Displays', desc: 'Small crisp displays for embedded UIs.', search: 'OLED display' },
+      { id: 'tft', name: 'TFT LCD Displays', desc: 'Color screens with SPI or parallel interface.', search: 'TFT LCD display' },
+      { id: 'led', name: 'LEDs', desc: 'Indicator, power, and addressable RGB LEDs.', search: 'LED' },
+      { id: 'audio-amp', name: 'Audio Amplifiers', desc: 'Class-D and Class-AB speaker drivers.', search: 'audio amplifier' },
+      { id: 'dac', name: 'DACs', desc: 'Digital-to-analog converters for audio output.', search: 'DAC audio' },
+      { id: 'codec', name: 'Audio Codecs', desc: 'Combined ADC+DAC for full audio I/O.', search: 'audio codec' },
+    ],
+  },
 ]
 
 /* -------------------------------------------------------------------------- */
@@ -987,67 +1024,29 @@ export default function Explore() {
         </p>
       </header>
 
-      <section className="explore-section" id="anatomy" ref={anatomyRef}>
-        <div className="explore-section-head">
-          <div>
-            <h2 className="explore-section-title">Component Anatomy</h2>
-            <p className="explore-section-sub">
-              Quick reference for what components do and when to use them.
-            </p>
-          </div>
-        </div>
-        <div className="theme-grid anatomy-grid">
-          {anatomy.map((item) => (
-            <div key={item.id} className="theme-card anatomy-card">
-              <h3 className="theme-name">{item.name}</h3>
-              <p className="theme-desc"><strong>What it is:</strong> {item.desc}</p>
-              <p className="theme-desc"><strong>Use for:</strong> {item.use}</p>
-              <button className="anatomy-btn" onClick={() => seedSearch(item.search)}>
-                Shop {item.name} →
-              </button>
+      <div className="explore-categories" style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
+        {exploreCategories.map((category) => (
+          <section key={category.id} className="explore-section" id={category.id}>
+            <div className="explore-section-head">
+              <div>
+                <h2 className="explore-section-title">{category.title}</h2>
+                <p className="explore-section-sub">{category.subtitle}</p>
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="explore-section" id="starter-kits">
-        <div className="explore-section-head">
-          <div>
-            <h2 className="explore-section-title">Starter Kits</h2>
-            <p className="explore-section-sub">
-              Pre-filled searches for the standard parts you need to build common circuits.
-            </p>
-          </div>
-        </div>
-        <div className="starter-grid">
-          {starterKits.map((kit) => (
-            <div key={kit.id} className="theme-card kit-card" onClick={() => seedSearch(kit.search)}>
-              <h3 className="theme-name">{kit.name}</h3>
-              <p className="theme-desc">{kit.desc}</p>
-              <p className="kit-parts"><strong>Includes:</strong> {kit.parts}</p>
+            <div className="theme-grid anatomy-grid">
+              {category.items.map((item) => (
+                <div key={item.id} className="theme-card anatomy-card">
+                  <h3 className="theme-name">{item.name}</h3>
+                  <p className="theme-desc">{item.desc}</p>
+                  <button className="anatomy-btn" onClick={() => seedSearch(item.search)}>
+                    Search {item.name} →
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="explore-section" id="glossary">
-        <div className="explore-section-head">
-          <div>
-            <h2 className="explore-section-title">Quick Glossary</h2>
-            <p className="explore-section-sub">
-              Decoding the jargon of electronics.
-            </p>
-          </div>
-        </div>
-        <div className="glossary-grid">
-          {glossary.map((g) => (
-            <div key={g.term} className="glossary-item">
-              <span className="glossary-term">{g.term}</span>
-              <span className="glossary-def">{g.def}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+          </section>
+        ))}
+      </div>
           </>
         )}
 
