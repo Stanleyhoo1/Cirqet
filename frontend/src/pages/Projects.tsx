@@ -712,8 +712,6 @@ export default function Projects() {
 
   useEffect(() => {
     if (!openProject) return
-    // Scroll to top when panel opens
-    window.scrollTo(0, 0)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpenProject(null)
     }
