@@ -1,5 +1,5 @@
-import { FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { FormEvent, useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../auth/AuthLayout'
 import SocialButtons, { type SocialProvider } from '../auth/SocialButtons'
 import AuthDivider from '../auth/AuthDivider'
@@ -10,10 +10,36 @@ const EMAIL_RE = /^\S+@\S+\.\S+$/
 const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,}$/
 
 export default function Signup() {
-  const { signUp, startOAuth } = useAuth()
+  const { signUp, startOAuth, user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
 
   useDocumentMeta('Create your account', 'Create a free CirqetAI account to generate AI-powered BOMs, save parts, and source components across every supplier.')
+
+  // Where to send the user after a successful signup. Honors `?redirect=`
+  // (must be path-relative — no off-site redirects), with optional
+  // `?code=` carried through and `?autorun=1` appended so /redeem fires
+  // the redemption automatically. Used by the "Have a code?" flow on /
+  // and the redeem page when an unauth'd user submits a code.
+  const redirectParam = params.get('redirect')
+  const codeParam = params.get('code')
+  const safeRedirect = (() => {
+    if (!redirectParam || !redirectParam.startsWith('/')) return '/app/explore'
+    if (redirectParam === '/redeem' && codeParam) {
+      const qs = new URLSearchParams({ code: codeParam, autorun: '1' })
+      return `/redeem?${qs.toString()}`
+    }
+    return redirectParam
+  })()
+
+  // Already signed in? Skip the form and head to the app — same logic as
+  // /login. Wait for the auth check to settle so we don't bounce on the
+  // initial render before /auth/me resolves.
+  useEffect(() => {
+    if (authLoading) return
+    if (!user) return
+    navigate(safeRedirect, { replace: true })
+  }, [authLoading, user, navigate, safeRedirect])
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -47,7 +73,7 @@ export default function Signup() {
     setSubmitting(true)
     try {
       await signUp({ name: name.trim(), email, password, marketing_opt_in: marketingOptIn })
-      navigate('/app/explore', { replace: true })
+      navigate(safeRedirect, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed.')
     } finally {

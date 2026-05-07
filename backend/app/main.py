@@ -14,6 +14,7 @@ from app.routes import (
     auth,
     build,
     chat,
+    codes,
     datasheets,
     search,
     vectors,
@@ -85,6 +86,7 @@ app.include_router(admin_stats.router)
 app.include_router(auth.router)
 app.include_router(build.router)
 app.include_router(chat.router)
+app.include_router(codes.router)
 app.include_router(datasheets.router)
 app.include_router(search.router)
 app.include_router(vectors.router)

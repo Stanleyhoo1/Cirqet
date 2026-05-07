@@ -27,6 +27,44 @@ class DatabaseSearchRequest(BaseModel):
     urgency: Urgency = "standard"
 
 
+class DatabaseSearchKeywordsRequest(BaseModel):
+    """Search by natural-language query, with the same AI-keyword path the
+    chat tool uses (LLM-extracted keywords → trigram + ILIKE rank). Same
+    relevance + accessory penalty applies."""
+    query: str = Field(min_length=1, max_length=500)
+    limit: int = Field(default=40, ge=1, le=100)
+    max_price: float | None = Field(default=None, ge=0)
+    in_stock_only: bool | None = Field(default=None)
+
+
+class DatabaseSearchByMpnsRequest(BaseModel):
+    """Hydrate an explicit list of MPNs into full component rows.
+
+    Used by the curated category shelves on the Explore page — those
+    shelves want exact, hand-picked parts (relevance + diversity), not a
+    fuzzy semantic search. Pass the MPNs as you stored them; the lookup
+    is case-insensitive and ignores leading/trailing whitespace."""
+    mpns: list[str] = Field(min_length=1, max_length=64)
+
+    @field_validator("mpns")
+    @classmethod
+    def _strip_and_dedupe(cls, v: list[str]) -> list[str]:
+        out: list[str] = []
+        seen: set[str] = set()
+        for s in v:
+            t = (s or "").strip()
+            if not t:
+                continue
+            k = t.lower()
+            if k in seen:
+                continue
+            seen.add(k)
+            out.append(t)
+        if not out:
+            raise ValueError("at least one non-empty MPN required")
+        return out
+
+
 class DatabaseSearchListing(BaseModel):
     supplier: str
     supplier_pn: str | None

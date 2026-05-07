@@ -37,7 +37,7 @@ function formatBanExpiry(iso: string | null | undefined): string | null {
 const EMAIL_RE = /^\S+@\S+\.\S+$/
 
 export default function Login() {
-  const { signIn, startOAuth } = useAuth()
+  const { signIn, startOAuth, user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const returnPath = params.get('return')
@@ -53,6 +53,22 @@ export default function Login() {
   const [banMessage, setBanMessage] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
+  const safeReturn = returnPath && returnPath.startsWith('/') ? returnPath : '/app/explore'
+
+  // Already signed in? Skip the form and bounce to the dashboard. Guarded
+  // on `authLoading` so we don't redirect on the initial render before
+  // /auth/me resolves, and on the `?banned=1` flag so an OAuth-banned
+  // user (whose cookie was cleared by the backend) doesn't get sent
+  // straight back to a logged-in route. We also DON'T auto-redirect when
+  // a ban flash is visible — they came here BECAUSE the backend refused
+  // them; bouncing away would hide the explanation.
+  useEffect(() => {
+    if (authLoading) return
+    if (!user) return
+    if (params.get('banned') === '1') return
+    navigate(safeReturn, { replace: true })
+  }, [authLoading, user, params, navigate, safeReturn])
+
   // OAuth-banned users land here via /login?banned=1[&until=ISO]. Surface
   // the same flash the password-login path shows so the UX is identical
   // regardless of which sign-in flow tripped the ban.
@@ -67,8 +83,6 @@ export default function Login() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  const safeReturn = returnPath && returnPath.startsWith('/') ? returnPath : '/app/explore'
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()

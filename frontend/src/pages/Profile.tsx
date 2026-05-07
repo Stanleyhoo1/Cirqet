@@ -10,6 +10,7 @@ import {
 } from '../lib/settings'
 import { Badge, EmptyState } from '../components/ui'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
+import { redeemCode } from '../lib/codes'
 import './profile.css'
 
 /* -------------------------------------------------------------------------- */
@@ -184,6 +185,9 @@ export default function Profile() {
       </section>
 
 
+      {/* ----- Redeem a code ----- */}
+      <ProfileRedeemSection />
+
       {/* ----- Saved Parts ----- */}
       <section className="profile-section" aria-labelledby="saved-title">
         <div className="profile-section-head">
@@ -355,5 +359,73 @@ export default function Profile() {
         </div>
       </section>
     </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Profile redeem section — same shape as the /redeem page but inline.      */
+/* Uses local state (no router redirect) and reloads the auth context after */
+/* a successful redemption so the rest of Profile reflects the new tier.   */
+/* ------------------------------------------------------------------------ */
+function ProfileRedeemSection() {
+  const { refresh } = useAuth()
+  const [code, setCode] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [success, setSuccess] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const trimmed = code.trim()
+    if (!trimmed || submitting) return
+    setError(null)
+    setSuccess(null)
+    setSubmitting(true)
+    try {
+      const data = await redeemCode(trimmed)
+      setSuccess(data.message)
+      setCode('')
+      // Refresh /auth/me — Profile renders the user's tier; if we ever
+      // surface tier on this page it'll reflect the redemption.
+      void refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not redeem code.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <section className="profile-section" aria-labelledby="redeem-title">
+      <div className="profile-section-head">
+        <div>
+          <h2 id="redeem-title" className="profile-section-title">Redeem a code</h2>
+          <p className="profile-section-sub">
+            Have a Pro or Teams promo code? Activate it on this account.
+          </p>
+        </div>
+      </div>
+      <form className="profile-redeem-form" onSubmit={onSubmit}>
+        <input
+          className="auth-input redeem-code-input"
+          type="text"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="XXXX-XXXX-XXXX"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <button type="submit" className="auth-submit" disabled={submitting || !code.trim()}>
+          {submitting ? 'Activating…' : 'Activate'}
+        </button>
+      </form>
+      {success ? (
+        <div className="redeem-success" role="status" style={{ marginTop: 12 }}>
+          <strong>✓ {success}</strong>
+        </div>
+      ) : error ? (
+        <div className="auth-error" role="alert" style={{ marginTop: 12 }}>{error}</div>
+      ) : null}
+    </section>
   )
 }

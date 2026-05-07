@@ -16,6 +16,7 @@ import {
 } from '../lib/searchHistory'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import ExploreChatPanel from '../explore/ExploreChatPanel'
+import { CURATED_SHELVES, type CuratedShelf } from '../explore/curatedShelves'
 import './search.css'
 import './explore.css'
 
@@ -219,23 +220,51 @@ const QUICK_CATS = [
   { id: 'displays', title: 'Displays & Lighting', image: '/images/explore/display.jpg', search: 'OLED display LED' },
 ]
 
-const SHELF_DEFS = [
-  { id: 'microcontrollers', title: 'Microcontrollers & Dev Boards', search: 'microcontroller' },
-  { id: 'sensors', title: 'Sensors & Measurement', search: 'sensor' },
-  { id: 'power', title: 'Power & Regulation', search: 'voltage regulator' },
-  { id: 'passives', title: 'Passive Components', search: 'resistor' },
-  { id: 'wireless', title: 'Wireless & Connectivity', search: 'WiFi bluetooth' },
-  { id: 'motors', title: 'Motors & Robotics', search: 'motor driver' },
-  { id: 'displays', title: 'Displays & Lighting', search: 'OLED display' },
-]
+/** Cache TTL for the curated-shelf MPN lookups. The shelves are
+ *  hand-curated, so the underlying MPN list doesn't change between
+ *  loads — only the supplier listings (price/stock) drift. 1h is a fair
+ *  balance: long enough that page reloads feel instant, short enough
+ *  that the user sees fresh stock numbers within a session. */
+const CURATED_SHELF_CACHE_TTL_MS = 60 * 60 * 1000
+
+interface CuratedShelfCacheEntry {
+  fetchedAt: number
+  rawResults: RawItem[]
+}
+
+function curatedCacheKey(shelfId: string): string {
+  // Versioned key — bump the suffix when the shelf data shape OR the
+  // by-mpns matching semantics change so existing browser caches don't
+  // serve stale "no results" responses.
+  return `curated_shelf_v2_${shelfId}`
+}
+
+function readCuratedShelfCache(shelfId: string): RawItem[] | null {
+  try {
+    const raw = sessionStorage.getItem(curatedCacheKey(shelfId))
+    if (!raw) return null
+    const entry = JSON.parse(raw) as CuratedShelfCacheEntry
+    if (!entry || typeof entry !== 'object') return null
+    if (Date.now() - entry.fetchedAt > CURATED_SHELF_CACHE_TTL_MS) return null
+    return Array.isArray(entry.rawResults) ? entry.rawResults : null
+  } catch {
+    return null
+  }
+}
+
+function writeCuratedShelfCache(shelfId: string, rawResults: RawItem[]): void {
+  try {
+    const entry: CuratedShelfCacheEntry = { fetchedAt: Date.now(), rawResults }
+    sessionStorage.setItem(curatedCacheKey(shelfId), JSON.stringify(entry))
+  } catch { /* quota or private mode — silent */ }
+}
 
 /* -------------------------------------------------------------------------- */
 /* CategoryShelf — lazy-loaded horizontal product row                         */
 /* -------------------------------------------------------------------------- */
 
 interface CategoryShelfProps {
-  title: string
-  searchTerm: string
+  shelf: CuratedShelf
   onSearch: (q: string) => void
   onPartSelect: (part: PartDetail) => void
   onAddToCart: (c: ResultCardModel) => void
@@ -244,9 +273,25 @@ interface CategoryShelfProps {
   isSaved: (partNo: string) => boolean
 }
 
+/** Build cards from RawItem[] in the order the curated MPN list specified.
+ *  `flattenItems` already drops listings with no buy URL and rows with poor
+ *  match scores; for curated rows we hardcode `distance: 0` server-side so
+ *  the relevance filter keeps everything. We also dedupe so a component
+ *  with multiple supplier listings shows up once with its best listing. */
+function flattenCuratedShelf(items: RawItem[]): ResultCardModel[] {
+  const flat = flattenItems(items)
+  const seen = new Set<string>()
+  const out: ResultCardModel[] = []
+  for (const card of flat) {
+    if (seen.has(card.raw.id)) continue
+    seen.add(card.raw.id)
+    out.push(card)
+  }
+  return out
+}
+
 function CategoryShelf({
-  title,
-  searchTerm,
+  shelf,
   onSearch,
   onPartSelect,
   onAddToCart,
@@ -254,9 +299,14 @@ function CategoryShelf({
   cartHas,
   isSaved,
 }: CategoryShelfProps) {
-  const [items, setItems] = useState<ResultCardModel[]>([])
+  // Hydrate from the sessionStorage cache synchronously so a cached shelf
+  // shows up instantly on page load instead of flicker-fetching.
+  const [items, setItems] = useState<ResultCardModel[]>(() => {
+    const cached = readCuratedShelfCache(shelf.id)
+    return cached ? flattenCuratedShelf(cached) : []
+  })
   const [loading, setLoading] = useState(false)
-  const [fetched, setFetched] = useState(false)
+  const [fetched, setFetched] = useState(() => readCuratedShelfCache(shelf.id) != null)
   const shelfRef = useRef<HTMLElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -264,32 +314,28 @@ function CategoryShelf({
     if (fetched) return
     const el = shelfRef.current
     if (!el) return
+    // Lazy-load: don't fire the fetch until the shelf scrolls near the
+    // viewport. With curated data + the by-mpns endpoint the response
+    // is fast (single DB round-trip), but the page has 7 shelves and
+    // pre-loading them all on mount adds noise.
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries[0].isIntersecting) return
         setFetched(true)
         observer.disconnect()
         setLoading(true)
-        fetch('/api/search/database', {
+        fetch('/api/search/by-mpns', {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query: searchTerm, limit: 20 }),
+          body: JSON.stringify({ mpns: shelf.mpns }),
         })
           .then((r) => (r.ok ? r.json() : null))
           .then((data) => {
             if (!data?.results) return
-            const flat = flattenItems(data.results as RawItem[])
-            // One card per unique component — show the best-price listing only.
-            const seen = new Set<string>()
-            const deduped: ResultCardModel[] = []
-            for (const card of flat) {
-              if (!seen.has(card.raw.id)) {
-                seen.add(card.raw.id)
-                deduped.push(card)
-              }
-            }
-            setItems(deduped.slice(0, 12))
+            const raw = data.results as RawItem[]
+            writeCuratedShelfCache(shelf.id, raw)
+            setItems(flattenCuratedShelf(raw))
           })
           .catch(() => {/* ignore — shelf just stays empty */})
           .finally(() => setLoading(false))
@@ -298,7 +344,7 @@ function CategoryShelf({
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [fetched, searchTerm])
+  }, [fetched, shelf.id, shelf.mpns])
 
   const scroll = (dir: 1 | -1) => {
     scrollRef.current?.scrollBy({ left: dir * (186 + 12) * 3, behavior: 'smooth' })
@@ -309,8 +355,8 @@ function CategoryShelf({
   return (
     <section className="category-shelf" ref={shelfRef}>
       <div className="category-shelf-header">
-        <h2 className="category-shelf-title">{title}</h2>
-        <button type="button" className="category-shelf-see-all" onClick={() => onSearch(searchTerm)}>
+        <h2 className="category-shelf-title">{shelf.title}</h2>
+        <button type="button" className="category-shelf-see-all" onClick={() => onSearch(shelf.searchTerm)}>
           See all →
         </button>
       </div>
@@ -593,11 +639,16 @@ export default function Explore() {
     setHasSearched(true)
     setActiveQuery(q)
     try {
-      const res = await fetch('/api/search/database', {
+      // AI-keyword path: backend extracts 2-8 keywords with the LLM,
+      // then ranks by trigram + match-count. Faster than the embedding
+      // route /search/database (no OpenAI embeddings round-trip), and
+      // the same engine the chat tool uses, so search results stay
+      // consistent with whatever the AI surfaces in the drawer.
+      const res = await fetch('/api/search/keywords', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: q, limit: 25 }),
+        body: JSON.stringify({ query: q, limit: 50 }),
       })
       if (!res.ok) {
         let detail = `Search failed (${res.status})`
@@ -1134,11 +1185,10 @@ export default function Explore() {
               ))}
             </div>
 
-            {SHELF_DEFS.map((shelf) => (
+            {CURATED_SHELVES.map((shelf) => (
               <CategoryShelf
                 key={shelf.id}
-                title={shelf.title}
-                searchTerm={shelf.search}
+                shelf={shelf}
                 onSearch={seedSearch}
                 onPartSelect={setSelectedPart}
                 onAddToCart={handleAddToCart}

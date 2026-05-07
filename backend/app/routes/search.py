@@ -17,7 +17,9 @@ from app.schemas import (
     DatabaseRecommendation,
     DatabaseRecommendRequest,
     DatabaseRecommendResponse,
+    DatabaseSearchByMpnsRequest,
     DatabaseSearchItem,
+    DatabaseSearchKeywordsRequest,
     DatabaseSearchListing,
     DatabaseSearchRequest,
     DatabaseSearchResponse,
@@ -250,6 +252,203 @@ async def get_category_image(
     except Exception as exc:
         logger.warning(f"Failed to fetch category image for '{search_term}': {exc}")
         return CategoryImageResponse(image_url=None, mpn=None, manufacturer=None, description=None)
+
+
+@router.post("/search/keywords", response_model=DatabaseSearchResponse, tags=["search"])
+async def search_by_keywords(
+    request: Request,
+    payload: DatabaseSearchKeywordsRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_db_search_limit),
+):
+    """AI-keyword search — same path the chat `search_components` tool uses.
+
+    Pipeline: LLM extracts 2-8 keywords from the natural-language query →
+    text_search_components ranks by (match_count, accessory_penalty,
+    trigram score) → returns up to `limit` rows. No embeddings, no
+    /search/database vector path. The frontend uses this for the regular
+    search bar so a query like "low-noise op-amp" hits real catalog
+    matches without the embedding round-trip latency.
+
+    Distance is reported as `1 - score` so the frontend's existing
+    relevance filter (drops d >= 0.60) still applies cleanly."""
+    from app.services.chat_tools import _extract_keywords  # local import: avoids circular load
+    from ingestion.db import text_search_components
+
+    raw_query = payload.query.strip()
+    if not raw_query:
+        return DatabaseSearchResponse(results=[], count=0)
+
+    keywords = await _extract_keywords(raw_query)
+    if not keywords:
+        return DatabaseSearchResponse(results=[], count=0)
+
+    rows = await text_search_components(
+        request.app.state.pool,
+        keywords,
+        limit=payload.limit,
+        max_price=payload.max_price,
+        min_stock=1 if payload.in_stock_only else None,
+    )
+
+    items = [
+        DatabaseSearchItem(
+            id=str(r["id"]),
+            mpn=r.get("mpn"),
+            manufacturer=r.get("manufacturer"),
+            description=r.get("description"),
+            category=r.get("category"),
+            datasheet_url=r.get("datasheet_url"),
+            image_url=r.get("image_url"),
+            # Keyword search rows are all considered "relevant" (the
+            # backend's match_count + trigram filter already weeded out
+            # noise). Reporting a flat 0.0 keeps every row through the
+            # frontend's d>=0.60 cutoff — the user asked for "don't cut
+            # off the results". The raw rank order from
+            # text_search_components carries the meaningful signal.
+            distance=0.0,
+            listings=[
+                DatabaseSearchListing(
+                    supplier=l["supplier"],
+                    supplier_pn=l.get("supplier_pn"),
+                    unit_price=float(l["unit_price"]) if l.get("unit_price") is not None else None,
+                    stock_qty=l.get("stock_qty"),
+                    min_order_qty=l.get("min_order_qty"),
+                    lead_time_days=l.get("lead_time_days"),
+                    image_url=l.get("image_url"),
+                    product_url=l.get("product_url"),
+                )
+                for l in r.get("listings") or []
+            ],
+        )
+        for r in rows
+    ]
+    return DatabaseSearchResponse(results=items, count=len(items))
+
+
+@router.post("/search/by-mpns", response_model=DatabaseSearchResponse, tags=["search"])
+async def search_by_mpns(
+    request: Request,
+    payload: DatabaseSearchByMpnsRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_db_search_limit),
+):
+    """Hydrate a curated list of MPN patterns into full component rows.
+
+    Each pattern is matched in two passes:
+      1. Exact case-insensitive `mpn = pattern` → the curator wins.
+      2. If no exact hit, `mpn ILIKE '%pattern%'` → tolerates the catalog
+         storing manufacturer-specific suffixes (e.g. WS2812 → WS2812B-MINI,
+         NRF52832 → NRF52832-CIAA-G-R, LM7805 → MC7805CDTRKG).
+    Up to 2 substring matches per pattern are kept so a single curated
+    family like "WS2812" can surface a couple of variants without
+    flooding the shelf.
+
+    Components are returned in the order the patterns were specified
+    (substring matches sit right after their parent pattern). One DB
+    round-trip for components + one for listings, regardless of pattern
+    count. Patterns with no matches at all are silently skipped — the
+    shelf just renders shorter."""
+    pool = request.app.state.pool
+    patterns = payload.mpns
+
+    async with pool.acquire() as conn:
+        # Pull every component whose mpn matches ANY of the patterns,
+        # exact or substring. ARRAY-of-LIKE has no nice operator in PG;
+        # we OR the patterns together instead. Bound the SQL by the
+        # validator's max_length=64 cap.
+        params: list = []
+        or_clauses: list[str] = []
+        for p in patterns:
+            params.append(p.lower())
+            params.append(f"%{p.lower()}%")
+            i_exact = len(params) - 1
+            i_like = len(params)
+            or_clauses.append(f"(LOWER(mpn) = ${i_exact} OR LOWER(mpn) LIKE ${i_like})")
+        where = " OR ".join(or_clauses)
+        comp_rows = await conn.fetch(
+            f"SELECT id, mpn, manufacturer, description, category, datasheet_url "
+            f"FROM components WHERE {where}",
+            *params,
+        )
+        if not comp_rows:
+            return DatabaseSearchResponse(results=[], count=0)
+        component_ids = [r["id"] for r in comp_rows]
+        listing_rows = await conn.fetch(
+            "SELECT component_id, supplier, supplier_pn, unit_price, stock_qty, "
+            "min_order_qty, lead_time_days, image_url, product_url "
+            "FROM supplier_listings WHERE component_id = ANY($1::uuid[])",
+            component_ids,
+        )
+
+    listings_by_cid: dict = {}
+    for r in listing_rows:
+        listings_by_cid.setdefault(r["component_id"], []).append(r)
+
+    # For each pattern, find rows that match it (exact first, then up to
+    # 2 substring fallbacks). Track ids we've already emitted so a row
+    # matching multiple patterns isn't duplicated on the shelf.
+    SUBSTR_LIMIT_PER_PATTERN = 2
+    emitted_ids: set = set()
+    ordered_rows: list[dict] = []
+    for p in patterns:
+        p_lower = p.lower()
+        exact = next(
+            (r for r in comp_rows if (r.get("mpn") or "").lower() == p_lower and r["id"] not in emitted_ids),
+            None,
+        )
+        if exact is not None:
+            emitted_ids.add(exact["id"])
+            ordered_rows.append(exact)
+            continue
+        # Fall back to substring matches. Sort deterministically by mpn so
+        # repeated calls yield the same shelf order.
+        partials = sorted(
+            (r for r in comp_rows
+             if r["id"] not in emitted_ids
+             and p_lower in (r.get("mpn") or "").lower()),
+            key=lambda r: (r.get("mpn") or "").lower(),
+        )
+        for r in partials[:SUBSTR_LIMIT_PER_PATTERN]:
+            emitted_ids.add(r["id"])
+            ordered_rows.append(r)
+
+    items: list[DatabaseSearchItem] = []
+    for r in ordered_rows:
+        listings = listings_by_cid.get(r["id"], [])
+        listings.sort(key=lambda l: (
+            (l.get("stock_qty") or 0) <= 0,
+            l.get("unit_price") is None,
+            float(l.get("unit_price")) if l.get("unit_price") is not None else float("inf"),
+        ))
+        image_url = next((l["image_url"] for l in listings if l.get("image_url")), None)
+        items.append(DatabaseSearchItem(
+            id=str(r["id"]),
+            mpn=r.get("mpn"),
+            manufacturer=r.get("manufacturer"),
+            description=r.get("description"),
+            category=r.get("category"),
+            datasheet_url=r.get("datasheet_url"),
+            image_url=image_url,
+            # `distance` is N/A for a curated lookup — we know it's a hit.
+            # Hard-code a small value so the frontend's relevance filter
+            # (drops d >= 0.60) keeps every curated row.
+            distance=0.0,
+            listings=[
+                DatabaseSearchListing(
+                    supplier=l["supplier"],
+                    supplier_pn=l.get("supplier_pn"),
+                    unit_price=float(l["unit_price"]) if l.get("unit_price") is not None else None,
+                    stock_qty=l.get("stock_qty"),
+                    min_order_qty=l.get("min_order_qty"),
+                    lead_time_days=l.get("lead_time_days"),
+                    image_url=l.get("image_url"),
+                    product_url=l.get("product_url"),
+                )
+                for l in listings
+            ],
+        ))
+    return DatabaseSearchResponse(results=items, count=len(items))
 
 
 @router.post("/search/database/recommend", response_model=DatabaseRecommendResponse, tags=["search"])

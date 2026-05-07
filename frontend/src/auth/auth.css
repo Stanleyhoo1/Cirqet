@@ -213,6 +213,35 @@
   opacity: 0.85;
 }
 
+/* /redeem-specific: monospace input + success flash ---------------------- */
+.redeem-code-input {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.redeem-success {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: color-mix(in srgb, var(--color-green, #5cd092) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-green, #5cd092) 40%, transparent);
+  color: var(--color-green, #5cd092);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+}
+.redeem-success strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+.redeem-success-sub {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
 /* Inline opt-in checkbox row (e.g. signup marketing consent) ------------ */
 .auth-consent {
   display: flex;

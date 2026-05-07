@@ -2,6 +2,8 @@
 
 AI-powered electronics component sourcing. Describe your project — get a ready-to-order parts list.
 
+> **Heads up — best viewed on a laptop or desktop.** The UI (Builder, Explore, admin panel) is laid out for wider screens; mobile layouts are still rough. Phone access works in a pinch but expect cramped tables and tight spacing.
+
 ## Stack
 
 | Layer | Tech |
