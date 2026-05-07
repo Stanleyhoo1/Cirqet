@@ -92,11 +92,27 @@ export default function Profile() {
   const [themePref, setThemePref] = useTheme()
   const [notifs, updateNotifs] = useNotifications()
 
-  const handleExport = () => {
+  /** Pulls the server-side dump (account fields, OAuth identities, every
+   *  chat session with its messages) and merges it with the local-only
+   *  bits (saved parts, theme, notification prefs) before triggering the
+   *  download. We don't have a separate "search history" table — every
+   *  search the user runs is a chat session, so those appear under
+   *  `serverData.chat_sessions` with `kind: 'search'`. */
+  const handleExport = async () => {
+    let serverData: unknown = null
+    try {
+      const res = await fetch('/api/auth/me/export', { credentials: 'include' })
+      if (res.ok) {
+        serverData = await res.json()
+      }
+    } catch {
+      // Best-effort: if the server is offline we still ship the local
+      // bits so the export doesn't silently fail.
+    }
     exportUserData({
       exportedAt: new Date().toISOString(),
       user,
-      searchHistory: history,
+      serverData,
       savedParts: saved,
       settings: { theme: themePref, notifications: notifs },
     })
@@ -304,8 +320,17 @@ export default function Profile() {
                 <input
                   type="checkbox"
                   className="settings-toggle-input"
-                  checked={notifs.marketing}
-                  onChange={(e) => updateNotifs({ marketing: e.target.checked })}
+                  checked={Boolean(user?.marketing_opt_in)}
+                  onChange={(e) => {
+                    // Persist consent server-side. The admin panel's
+                    // `marketing_consent` filter and the Marketing CSV
+                    // export both read this column directly.
+                    void updateProfile({ marketing_opt_in: e.target.checked })
+                    // Mirror the toggle into the local notifs store too
+                    // so this page renders consistently if the user is
+                    // offline / the request fails.
+                    updateNotifs({ marketing: e.target.checked })
+                  }}
                 />
                 <span className="settings-toggle" aria-hidden="true" />
                 <span className="settings-block-sub" style={{ color: 'var(--color-text)' }}>Marketing emails</span>
@@ -318,7 +343,8 @@ export default function Profile() {
             <div className="settings-block-text">
               <h3 className="settings-block-title">Export my data</h3>
               <p className="settings-block-sub">
-                Download a JSON file of your search history, saved parts, and settings.
+                Download a JSON file of your account, every chat conversation,
+                saved parts, and settings.
               </p>
             </div>
             <button type="button" className="settings-export-btn" onClick={handleExport}>

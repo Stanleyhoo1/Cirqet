@@ -269,10 +269,10 @@ export default function Landing() {
           <nav className="landing-footer-links" aria-label="Footer">
             <Link to="/about" className="landing-footer-link">About</Link>
             <Link to="/pricing" className="landing-footer-link">Pricing</Link>
-            {/* TODO: replace with real /privacy route when the policy is published. */}
-            <a href="#" className="landing-footer-link">Privacy</a>
-            {/* TODO: replace with real /terms route when the ToS is published. */}
-            <a href="#" className="landing-footer-link">Terms</a>
+            
+            <Link to="/privacy" className="landing-footer-link">Privacy</Link>
+            
+            <Link to="/terms" className="landing-footer-link">Terms</Link>
           </nav>
           <a href="mailto:cirqetai@gmail.com" className="landing-footer-link">cirqetai@gmail.com</a>
         </div>

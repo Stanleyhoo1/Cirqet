@@ -114,23 +114,13 @@ function flattenItems(items: RawItem[]): ResultCardModel[] {
       continue
     }
     const score = relevanceScore(item.distance)
-    const listings = item.listings ?? []
+    // Drop listings without a product_url — there's nowhere for the user
+    // to actually buy the part, so it shouldn't pollute the results. If
+    // a component has zero buyable listings left after the filter, skip
+    // the whole component (we don't render the no-listings fallback card
+    // either, since "no buy link anywhere" is functionally a dead row).
+    const listings = (item.listings ?? []).filter((l) => !!l.product_url)
     if (listings.length === 0) {
-      cards.push({
-        cardId: item.id,
-        partNo: item.mpn || item.id,
-        name: item.mpn || item.manufacturer || item.id,
-        description: item.description ?? undefined,
-        category: item.category ?? undefined,
-        supplier: '—',
-        price: null,
-        stock: 'unknown',
-        stockQty: null,
-        matchScore: score,
-        imageUrl: item.image_url ?? undefined,
-        datasheetUrl: item.datasheet_url ?? undefined,
-        raw: item,
-      })
       continue
     }
     for (const l of listings) {
@@ -169,13 +159,17 @@ function rawItemToPartDetail(item: RawItem): PartDetail {
     description: item.description,
     datasheet_url: item.datasheet_url,
     image_url: item.image_url,
-    listings: (item.listings ?? []).map((l) => ({
-      supplier: l.supplier,
-      supplier_pn: l.supplier_pn,
-      price: l.unit_price,
-      stock: l.stock_qty,
-      product_url: l.product_url,
-    })),
+    // Same filter as flattenItems — the modal shouldn't list suppliers
+    // we have no buy link for, since the user can't act on them.
+    listings: (item.listings ?? [])
+      .filter((l) => !!l.product_url)
+      .map((l) => ({
+        supplier: l.supplier,
+        supplier_pn: l.supplier_pn,
+        price: l.unit_price,
+        stock: l.stock_qty,
+        product_url: l.product_url,
+      })),
   }
 }
 

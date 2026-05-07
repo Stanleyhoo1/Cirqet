@@ -7,6 +7,7 @@ import AppLayout from './layouts/AppLayout'
 import Landing from './pages/Landing'
 import About from './pages/About'
 import Pricing from './pages/Pricing'
+import { Privacy, Terms } from './pages/Legal'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import AdminKeyGate from './pages/admin/AdminKeyGate'
@@ -50,6 +51,8 @@ export default function App() {
         <Route path="/" element={<PublicFade><Landing /></PublicFade>} />
         <Route path="/about" element={<PublicFade><About /></PublicFade>} />
         <Route path="/pricing" element={<PublicFade><Pricing /></PublicFade>} />
+        <Route path="/privacy" element={<PublicFade><Privacy /></PublicFade>} />
+        <Route path="/terms" element={<PublicFade><Terms /></PublicFade>} />
         <Route path="/login" element={<PublicFade><Login /></PublicFade>} />
         <Route path="/signup" element={<PublicFade><Signup /></PublicFade>} />
 

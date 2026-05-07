@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.cookies import clear_auth_cookie, set_auth_cookie
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, is_user_banned
 from app.auth.oauth import (
     OAUTH_SUCCESS_REDIRECT,
     callback_url,
@@ -124,6 +124,26 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password.",
         )
+    # Credentials are good — but if the account is banned we refuse to
+    # issue a session cookie. The order matters: we check the password
+    # FIRST so a probe can't enumerate banned-vs-unknown emails.
+    # `is_user_banned` auto-clears expired temp bans inline, so by the
+    # time it returns True we know the user is genuinely still banned.
+    if is_user_banned(user, db=db):
+        detail: dict[str, str | None] = {
+            "code": "account_banned",
+            "message": (
+                "Your account has been suspended."
+                if user.banned_until is None
+                else f"Your account is suspended until {user.banned_until.isoformat()}."
+            ),
+            "banned_until": (
+                user.banned_until.isoformat() if user.banned_until is not None else None
+            ),
+        }
+        # 403 (not 401) so the frontend can distinguish a wrong-password
+        # error from a banned-account refusal and flash the right message.
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
     return _login_response(response, user)
 
 
@@ -138,6 +158,91 @@ def me(user: User = Depends(get_current_user)):
     return UserResponse.model_validate(user)
 
 
+@router.get("/me/export")
+def export_me(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Self-serve data export for the authenticated user.
+
+    Returns the same shape the admin "Export All" dump uses, but scoped to
+    a single user — what we actually store about them server-side, since
+    we don't persist a standalone search history (every search lives as a
+    chat session). Pairs with the local browser data (saved parts,
+    settings) that the Profile page already merges client-side.
+    """
+    from app.models import ChatMessage, ChatSession, OAuthIdentity
+
+    oauth_rows = (
+        db.query(OAuthIdentity)
+        .filter(OAuthIdentity.user_id == user.id)
+        .order_by(OAuthIdentity.created_at)
+        .all()
+    )
+    sessions = (
+        db.query(ChatSession)
+        .filter(ChatSession.user_id == user.id)
+        .order_by(ChatSession.id)
+        .all()
+    )
+    session_ids = [s.id for s in sessions]
+    msgs_by_session: dict[int, list[ChatMessage]] = {}
+    if session_ids:
+        for m in (
+            db.query(ChatMessage)
+            .filter(ChatMessage.session_id.in_(session_ids))
+            .order_by(ChatMessage.session_id, ChatMessage.id)
+            .all()
+        ):
+            msgs_by_session.setdefault(m.session_id, []).append(m)
+
+    return {
+        "exported_at": datetime_now_iso(),
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "name": user.name,
+            "role": user.role,
+            "marketing_opt_in": bool(user.marketing_opt_in),
+            "member_since": user.member_since.isoformat() if user.member_since else None,
+            "created_at": user.created_at.isoformat() if user.created_at else None,
+        },
+        "oauth_identities": [
+            {
+                "provider": o.provider,
+                "email": o.email,
+                "linked_at": o.created_at.isoformat() if o.created_at else None,
+            }
+            for o in oauth_rows
+        ],
+        "chat_sessions": [
+            {
+                "id": s.id,
+                "kind": s.kind,
+                "title": s.title,
+                "created_at": s.created_at.isoformat() if s.created_at else None,
+                "updated_at": s.updated_at.isoformat() if s.updated_at else None,
+                "messages": [
+                    {
+                        "role": m.role,
+                        "content": m.content,
+                        "created_at": m.created_at.isoformat() if m.created_at else None,
+                    }
+                    for m in msgs_by_session.get(s.id, [])
+                ],
+            }
+            for s in sessions
+        ],
+    }
+
+
+def datetime_now_iso() -> str:
+    """Tiny helper kept here to avoid pulling timezone imports into the
+    auth router top-level. Used by the self-serve export."""
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
+
+
 @router.post("/profile", response_model=UserResponse)
 def update_profile(
     payload: UpdateProfileRequest,
@@ -148,6 +253,8 @@ def update_profile(
         user.name = payload.name.strip() or None
     if payload.role is not None:
         user.role = payload.role.strip() or None
+    if payload.marketing_opt_in is not None:
+        user.marketing_opt_in = bool(payload.marketing_opt_in)
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -191,6 +298,27 @@ async def oauth_callback(provider: str, request: Request, db: Session = Depends(
         )
 
     user = _link_or_create_oauth_user(db, provider, provider_user_id, email, display_name)
+
+    # Same ban gate as the password-login path: a banned user must not
+    # come out of OAuth with a valid session cookie. We can't raise an
+    # HTTPException here because OAuth lands the user in their browser
+    # — they wouldn't see a JSON body. Redirect to /login with a flag
+    # the Login page knows how to render as a flash.
+    if is_user_banned(user, db=db):
+        from urllib.parse import urlencode
+        # Strip everything past the host so we land on /login on the
+        # frontend origin regardless of how OAUTH_SUCCESS_REDIRECT is
+        # shaped (it points at /app/explore in dev).
+        from urllib.parse import urlparse
+        parsed = urlparse(OAUTH_SUCCESS_REDIRECT)
+        base = f"{parsed.scheme}://{parsed.netloc}" if parsed.netloc else ""
+        params: dict[str, str] = {"banned": "1"}
+        if user.banned_until is not None:
+            params["until"] = user.banned_until.isoformat()
+        return RedirectResponse(
+            url=f"{base}/login?{urlencode(params)}",
+            status_code=302,
+        )
 
     redirect = RedirectResponse(url=OAUTH_SUCCESS_REDIRECT, status_code=302)
     set_auth_cookie(redirect, issue_token(user.id))
