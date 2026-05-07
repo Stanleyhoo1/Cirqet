@@ -37,7 +37,6 @@ def call_claude(description: str, constraints: dict) -> dict:
     if message.stop_reason == "max_tokens":
         raise ValueError("Claude response was truncated (too many components — try a simpler project description).")
     raw = message.content[0].text
-    print("Claude raw response:", raw)
     return _parse_json(raw)
 
 

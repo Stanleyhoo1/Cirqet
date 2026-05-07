@@ -22,6 +22,7 @@ from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
+from app.auth.rate_limit import rate_limit
 from app.database import get_db
 from app.models import ChatMessage, ChatSession, User
 from app.schemas.chat import (
@@ -40,6 +41,12 @@ from app.schemas.chat import (
 from app.services import chat_tools, llm
 
 router = APIRouter(prefix="/chat", tags=["chat"])
+
+# Each chat turn costs an LLM completion (and often tool fan-out). 30/min is
+# higher than the build budget because users hold a back-and-forth here, but
+# still well below what a script could push.
+_chat_turn_limit = rate_limit(bucket="chat_turn", max_requests=30, window_seconds=60.0)
+_chat_import_limit = rate_limit(bucket="chat_import", max_requests=5, window_seconds=300.0)
 
 
 # ---------------------------------------------------------------------------
@@ -258,6 +265,7 @@ async def create_session_streaming(
     request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_chat_turn_limit),
 ):
     sess = ChatSession(
         user_id=user.id,
@@ -456,6 +464,7 @@ async def send_message_streaming(
     request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_chat_turn_limit),
 ):
     sess = _own_session_or_404(db, session_id, user.id)
     prior = list(
@@ -593,6 +602,7 @@ def import_history(
     payload: HistoryImportRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_chat_import_limit),
 ):
     imported = 0
     skipped = 0

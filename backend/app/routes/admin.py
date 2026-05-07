@@ -1,10 +1,17 @@
-"""Admin routes — protected by a shared `admin_required` dependency.
+"""Admin routes — protected by a 2-hour cookie session.
 
-Auth is intentionally minimal: a constant header `X-Admin-Key` is matched in
-constant time against `ADMIN_SECRET_KEY`. There is no separate login flow;
-the URL prefix (`ADMIN_PATH`) is the second factor of obscurity. On any
-mismatch we return 403 with no detail — the goal is "this URL appears not
-to exist if you don't already have the key."
+Flow: visitor lands on the obscure `/<ADMIN_PATH>/...` URL → React routes
+them to the login form → they POST to `/admin/auth/login` with the shared
+`ADMIN_PASSWORD` from `.env`. On match we issue a `cirqet_admin` JWT cookie
+that's separate from the regular `cirqet_auth` user cookie and expires in
+two hours. Every other admin endpoint requires that cookie via
+`admin_required`. The user can sign out from the UI to clear it early.
+
+Why a separate cookie / token rather than reusing the user-auth path:
+  - There's exactly one admin (the founder); no user table involved.
+  - Admin sessions need a much shorter TTL than 30-day user logins.
+  - We refuse to honor a User-issued JWT here even if it leaks — the admin
+    JWT carries `kind: "admin"` and decode rejects anything else.
 
 The legacy `/admin/waitlist` route and the `/_int/{token}/components` HTML
 dashboard previously lived here. Both were removed when the React-based
@@ -14,40 +21,80 @@ because it's still useful for on-the-fly schema spelunking.
 """
 from __future__ import annotations
 
-import os
-import secrets
-
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import MetaData, inspect, select
 from sqlalchemy.orm import Session
 
+from app.auth.admin_session import (
+    admin_session_dependency,
+    clear_admin_cookie,
+    issue_admin_token,
+    password_matches,
+    set_admin_cookie,
+)
+from app.auth.rate_limit import rate_limit
 from app.config import DB_VIEWER_PAGE_SIZE
 from app.database import engine, get_db
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
-def admin_required(x_admin_key: str | None = Header(default=None)) -> None:
-    """Dependency: require a matching `X-Admin-Key` header.
+# Re-exported under the original name so other modules (admin_stats.py)
+# that import `from app.routes.admin import admin_required` keep working.
+admin_required = admin_session_dependency
 
-    The expected key lives in the env var `ADMIN_SECRET_KEY`. We use
-    `secrets.compare_digest` to neutralize timing-oracle attacks on the
-    comparison, and refuse to authenticate at all if the env var is empty
-    (so a misconfigured deploy can't accidentally accept any request).
 
-    On mismatch we raise 403 with no `detail` body — clients should treat
-    every failure mode as "the URL doesn't exist." The Header(...) call
-    has `default=None` instead of being required so a missing header
-    surfaces the same 403 instead of a 422 "field required" that would
-    leak the parameter's existence.
+# ---------------------------------------------------------------------------
+# Auth: login / logout / me
+# ---------------------------------------------------------------------------
+class AdminLoginRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+
+
+# Tight per-IP limit on the login endpoint — protects the shared password
+# against online guessing. 5 attempts per 5 minutes is plenty of head-room
+# for a fat-fingered admin and still kills a brute-force script.
+_admin_login_limit = rate_limit(
+    bucket="admin_login", max_requests=5, window_seconds=300.0, scope="ip",
+)
+
+
+@router.post("/auth/login")
+def admin_login(
+    payload: AdminLoginRequest,
+    response: Response,
+    _: None = Depends(_admin_login_limit),
+) -> dict:
+    """Verify the password and set the admin cookie.
+
+    On a wrong password we return a generic 401 so it can't be used as an
+    oracle for guessing the env var's prefix or shape.
     """
-    expected = os.getenv("ADMIN_SECRET_KEY", "").strip()
-    provided = (x_admin_key or "").strip()
-    if not expected or not provided:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
-    # Always compare equal-length encodings to keep `compare_digest` happy.
-    if not secrets.compare_digest(provided.encode("utf-8"), expected.encode("utf-8")):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+    if not password_matches(payload.password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials.",
+        )
+    set_admin_cookie(response, issue_admin_token())
+    return {"ok": True}
+
+
+@router.post("/auth/logout")
+def admin_logout(response: Response) -> dict:
+    """Always succeed and clear the cookie — even if the caller wasn't
+    authenticated. Idempotent so the UI can wire it up to a button without
+    branching on session state."""
+    clear_admin_cookie(response)
+    return {"ok": True}
+
+
+@router.get("/auth/me")
+def admin_me(_: None = Depends(admin_required)) -> dict:
+    """Sentinel endpoint the React layout calls on mount to decide whether
+    to render the panel or the login form. Returns 401 when the cookie is
+    missing / expired / invalid (handled by the dependency)."""
+    return {"authenticated": True}
 
 
 @router.get("/tables")

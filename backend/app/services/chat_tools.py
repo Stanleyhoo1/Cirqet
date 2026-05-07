@@ -643,6 +643,26 @@ async def finalize_build(
 # ---------------------------------------------------------------------------
 # Dispatcher
 # ---------------------------------------------------------------------------
+# Whitelist the kwargs each tool accepts so a model that hallucinates an
+# extra field can't pass it through to the Python function. Without this, a
+# rogue or compromised model output could try to slip in keys like `pool=`
+# (already passed) or trigger TypeErrors that surface as 500s.
+_TOOL_ALLOWED_ARGS: dict[str, set[str]] = {
+    "search_components": {"query", "max_price", "in_stock_only", "limit"},
+    "build_bom": {
+        "description", "platform", "voltage", "urgency", "budget", "special_requirements",
+    },
+    "finalize_build": {"components"},
+}
+
+
+def _filter_args(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    allowed = _TOOL_ALLOWED_ARGS.get(name, set())
+    if not isinstance(arguments, dict):
+        return {}
+    return {k: v for k, v in arguments.items() if k in allowed}
+
+
 async def dispatch(
     *,
     pool: Any,
@@ -650,10 +670,11 @@ async def dispatch(
     arguments: dict[str, Any],
     context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    safe_args = _filter_args(name, arguments)
     if name == "search_components":
-        return await search_components(pool=pool, **arguments)
+        return await search_components(pool=pool, **safe_args)
     if name == "build_bom":
-        return await build_bom(pool=pool, **arguments)
+        return await build_bom(pool=pool, **safe_args)
     if name == "finalize_build":
-        return await finalize_build(pool=pool, context=context, **arguments)
+        return await finalize_build(pool=pool, context=context, **safe_args)
     return {"error": f"Unknown tool: {name}"}

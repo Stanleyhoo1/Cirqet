@@ -100,7 +100,7 @@ const steps = [
 
 export default function Landing() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const [query, setQuery] = useState('')
   // Beta disclaimer banner. Defaults to visible; we hydrate from
   // localStorage on mount so SSR (if added later) won't flash a hidden
@@ -159,8 +159,21 @@ export default function Landing() {
           </nav>
 
           <div className="landing-nav-actions">
-            <Link to="/login" className="ui-btn ui-btn--ghost ui-btn--sm">Log in</Link>
-            <Link to="/signup" className="ui-btn ui-btn--primary ui-btn--sm">Get started</Link>
+            {/* Auth state controls which CTAs show. We render *nothing* while
+                /auth/me is still in flight so a logged-in user landing here
+                from the URL bar doesn't flash "Log in / Get started" before
+                the cookie check resolves. The fixed-height container in CSS
+                prevents the layout from jumping when the buttons appear. */}
+            {authLoading ? null : user ? (
+              <Link to="/app/explore" className="ui-btn ui-btn--primary ui-btn--sm">
+                Open app →
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="ui-btn ui-btn--ghost ui-btn--sm">Log in</Link>
+                <Link to="/signup" className="ui-btn ui-btn--primary ui-btn--sm">Get started</Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -208,9 +221,16 @@ export default function Landing() {
             <button type="submit" className="landing-search-submit">Search</button>
           </form>
 
-          <p className="landing-hero-foot">
-            New here? <Link to="/signup">Create a free account</Link> to save your builds.
-          </p>
+          {authLoading ? null : user ? (
+            <p className="landing-hero-foot">
+              Welcome back{user.name ? `, ${user.name.split(' ')[0]}` : ''}.{' '}
+              <Link to="/app/explore">Continue to your workspace →</Link>
+            </p>
+          ) : (
+            <p className="landing-hero-foot">
+              New here? <Link to="/signup">Create a free account</Link> to save your builds.
+            </p>
+          )}
         </div>
       </section>
 

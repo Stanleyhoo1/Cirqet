@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
+from app.auth.rate_limit import rate_limit
 from app.database import get_db
 from app.models import ChatMessage, ChatSession, User
 from app.schemas import (
@@ -31,6 +32,11 @@ from ingestion.embed import generate_embedding
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+# Each /build-components or /find-parts call fans out to multiple Claude
+# completions + supplier searches. 10/min per account is roughly an order
+# of magnitude over normal interactive use.
+_build_rate_limit = rate_limit(bucket="build", max_requests=10, window_seconds=60.0)
 
 _FIND_PARTS_PER_SUPPLIER = 5
 _FIND_PARTS_MAX_CANDIDATES = 8
@@ -61,7 +67,11 @@ def _row_to_part_option(row: dict) -> PartOption:
 
 
 @router.post("/build-components", response_model=BuildComponentsResponse, tags=["build"])
-def build_components(payload: BuildComponentsRequest):
+def build_components(
+    payload: BuildComponentsRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_build_rate_limit),
+):
     constraints = {
         k: v
         for k, v in payload.model_dump().items()
@@ -138,6 +148,7 @@ async def find_parts(
     payload: FindPartsRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_build_rate_limit),
 ):
     components = [c.model_dump() for c in payload.components]
     errors: list[str] = []

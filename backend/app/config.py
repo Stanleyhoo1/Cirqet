@@ -5,11 +5,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
-ADMIN_API_KEY = os.getenv("ADMIN_API_KEY", "")
-ADMIN_DASHBOARD_TOKEN = os.getenv(
-    "ADMIN_DASHBOARD_TOKEN",
-    "REMOVED",
-)
 
 # Vector DB cache tuning (Python-configurable).
 # Edit these values directly to tune cache behavior without .env changes.

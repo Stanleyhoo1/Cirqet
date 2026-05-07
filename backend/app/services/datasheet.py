@@ -1,9 +1,12 @@
+import ipaddress
 import re
+import socket
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from threading import Lock
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 from pypdf import PdfReader
@@ -15,6 +18,17 @@ from app.config import (
     DATASHEET_HTTP_TIMEOUT_SECONDS,
 )
 from app.schemas import AggregatedSearchItem, DatasheetParseResponse
+
+# Cap how much we'll download for any single datasheet. Real datasheets top
+# out at a few MB; anything bigger is either misclassified content or an
+# attempted DoS. Mirrors the upload limit in /datasheets/parse-file.
+_MAX_DATASHEET_BYTES = 20 * 1024 * 1024
+
+
+class UnsafeDatasheetUrlError(ValueError):
+    """Raised when a requested URL would resolve to a private / loopback IP
+    or otherwise looks like an SSRF probe. Raised before any HTTP call so
+    we don't leak whether the internal target exists."""
 
 # ---------------------------------------------------------------------------
 # PDF parsing
@@ -261,6 +275,82 @@ def looks_like_pdf(content: bytes) -> bool:
     return content[:1024].lstrip().startswith(b"%PDF-")
 
 
+def _validate_public_url(url: str) -> str:
+    """Reject URLs that would let the server-side fetch hit internal targets.
+
+    SSRF guards:
+      - Scheme must be http/https — `file://`, `gopher://`, etc. are out.
+      - Host must resolve to a public, routable IP. Private (RFC1918),
+        loopback, link-local, multicast, reserved ranges all rejected.
+      - Cloud metadata endpoints (`169.254.169.254`, `metadata.google.internal`)
+        fall out of the link-local block by IP and the explicit hostname check
+        below catches the DNS form.
+
+    We DNS-resolve here, then trust `requests` to connect to that same
+    resolution moments later. There's a TOCTOU window where a hostile DNS
+    could flip the answer between the check and the fetch (DNS rebinding);
+    closing that fully would require pinning the connection to the resolved
+    IP. For a datasheet fetch it's acceptable risk — the response still has
+    to be a parseable PDF, which kills most rebinding payloads.
+    """
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise UnsafeDatasheetUrlError("Datasheet URL must use http or https.")
+    host = parsed.hostname
+    if not host:
+        raise UnsafeDatasheetUrlError("Datasheet URL is missing a host.")
+
+    blocked_hosts = {"localhost", "metadata.google.internal", "metadata"}
+    if host.lower() in blocked_hosts or host.lower().endswith(".internal"):
+        raise UnsafeDatasheetUrlError("Datasheet URL host is not allowed.")
+
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror as exc:
+        raise UnsafeDatasheetUrlError("Datasheet URL host could not be resolved.") from exc
+
+    for info in infos:
+        ip_str = info[4][0]
+        try:
+            ip = ipaddress.ip_address(ip_str)
+        except ValueError:
+            continue
+        if (
+            ip.is_private
+            or ip.is_loopback
+            or ip.is_link_local
+            or ip.is_multicast
+            or ip.is_reserved
+            or ip.is_unspecified
+        ):
+            raise UnsafeDatasheetUrlError("Datasheet URL resolves to a non-public address.")
+    return url
+
+
+def _download_with_cap(url: str, max_bytes: int = _MAX_DATASHEET_BYTES) -> tuple[bytes, str]:
+    """Stream a URL into memory but stop once we've read `max_bytes`.
+
+    Returns (body, content_type). Raises ValueError when the upstream
+    advertises (or actually delivers) more than the cap — guards against a
+    malicious URL that would otherwise OOM the worker.
+    """
+    with requests.get(url, timeout=DATASHEET_HTTP_TIMEOUT_SECONDS, stream=True) as response:
+        response.raise_for_status()
+        declared = response.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > max_bytes:
+            raise ValueError(f"Datasheet exceeds {max_bytes} byte limit.")
+        chunks: list[bytes] = []
+        total = 0
+        for chunk in response.iter_content(chunk_size=64 * 1024):
+            if not chunk:
+                continue
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError(f"Datasheet exceeds {max_bytes} byte limit.")
+            chunks.append(chunk)
+        return b"".join(chunks), response.headers.get("content-type", "").lower()
+
+
 def parse_datasheet_from_url(url: str) -> DatasheetParseResponse:
     normalized_url = url.strip()
     cache_key = f"url:{normalized_url.lower()}"
@@ -268,17 +358,16 @@ def parse_datasheet_from_url(url: str) -> DatasheetParseResponse:
     if cached is not None:
         return cached.model_copy(update={"cache_hit": True})
 
-    response = requests.get(normalized_url, timeout=DATASHEET_HTTP_TIMEOUT_SECONDS)
-    response.raise_for_status()
+    _validate_public_url(normalized_url)
+    body, content_type = _download_with_cap(normalized_url)
 
-    content_type = response.headers.get("content-type", "").lower()
     if "pdf" not in content_type and not normalized_url.lower().endswith(".pdf"):
         raise ValueError("URL does not appear to point to a PDF datasheet.")
 
-    if not looks_like_pdf(response.content):
+    if not looks_like_pdf(body):
         raise ValueError("Datasheet URL did not return valid PDF content.")
 
-    return parse_datasheet_bytes(response.content, source=normalized_url, cache_key=cache_key)
+    return parse_datasheet_bytes(body, source=normalized_url, cache_key=cache_key)
 
 
 def enrich_with_datasheet_details(items: list[AggregatedSearchItem]) -> None:
@@ -296,6 +385,11 @@ def enrich_with_datasheet_details(items: list[AggregatedSearchItem]) -> None:
         try:
             parsed = parse_datasheet_from_url(item.datasheet_url or "")
             return item, parsed, None
+        except UnsafeDatasheetUrlError:
+            # Supplier-supplied URLs that resolve internally are almost
+            # certainly junk metadata, not exploit attempts — treat as a
+            # benign skip rather than surfacing the SSRF wording to users.
+            return item, None, "Datasheet URL skipped (non-public host)."
         except requests.RequestException as exc:
             return item, None, f"Failed to download datasheet: {exc}"
         except Exception as exc:

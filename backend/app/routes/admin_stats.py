@@ -6,7 +6,8 @@ JSON endpoints powering the React `/admin/*` panel:
     GET /admin/users/export    — CSV download of users
     GET /admin/components      — paginated component table (search, supplier filter)
 
-Every route is protected by `admin_required` (header `X-Admin-Key`). Routes
+Every route is protected by `admin_required` (2-hour `cirqet_admin` cookie
+issued by `/admin/auth/login`). Routes
 that need component data hit asyncpg via `request.app.state.pool`; routes
 that need user / chat data hit SQLAlchemy via the regular `get_db` session
 since those models live in `app.models`. Two different DB clients sharing

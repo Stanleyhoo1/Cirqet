@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.cookies import clear_auth_cookie, set_auth_cookie
 from app.auth.dependencies import get_current_user, is_user_banned
+from app.auth.rate_limit import rate_limit
 from app.auth.oauth import (
     OAUTH_SUCCESS_REDIRECT,
     callback_url,
@@ -31,6 +32,18 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+# Anti-bruteforce: per-IP because the caller is anonymous.
+# Login is the most attractive target so it gets the tightest budget.
+_login_limit = rate_limit(bucket="auth_login", max_requests=10, window_seconds=300.0, scope="ip")
+_signup_limit = rate_limit(bucket="auth_signup", max_requests=5, window_seconds=900.0, scope="ip")
+_oauth_start_limit = rate_limit(
+    bucket="auth_oauth_start", max_requests=20, window_seconds=300.0, scope="ip",
+)
+# Self-service export is heavy (full chat history dump). Tight per-user limit
+# because legitimate use is "press the button on Profile a couple times".
+_export_limit = rate_limit(bucket="auth_export", max_requests=5, window_seconds=3600.0)
+_profile_limit = rate_limit(bucket="auth_profile", max_requests=30, window_seconds=60.0)
 
 
 # ---------------------------------------------------------------------------
@@ -88,7 +101,12 @@ def _link_or_create_oauth_user(
 # Email + password
 # ---------------------------------------------------------------------------
 @router.post("/signup", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def signup(payload: SignupRequest, response: Response, db: Session = Depends(get_db)):
+def signup(
+    payload: SignupRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    _: None = Depends(_signup_limit),
+):
     if not password_meets_policy(payload.password):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -117,7 +135,12 @@ def signup(payload: SignupRequest, response: Response, db: Session = Depends(get
 
 
 @router.post("/login", response_model=UserResponse)
-def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)):
+def login(
+    payload: LoginRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+    _: None = Depends(_login_limit),
+):
     user = db.query(User).filter(User.email == payload.email.lower()).one_or_none()
     if user is None or not user.password_hash or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
@@ -162,6 +185,7 @@ def me(user: User = Depends(get_current_user)):
 def export_me(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_export_limit),
 ):
     """Self-serve data export for the authenticated user.
 
@@ -248,6 +272,7 @@ def update_profile(
     payload: UpdateProfileRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_profile_limit),
 ):
     if payload.name is not None:
         user.name = payload.name.strip() or None
@@ -265,7 +290,11 @@ def update_profile(
 # OAuth
 # ---------------------------------------------------------------------------
 @router.get("/oauth/{provider}")
-async def oauth_authorize(provider: str, request: Request):
+async def oauth_authorize(
+    provider: str,
+    request: Request,
+    _: None = Depends(_oauth_start_limit),
+):
     if not is_provider_configured(provider):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

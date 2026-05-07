@@ -49,10 +49,25 @@ def health():
 
 
 # Authlib stores OAuth state (nonce, code_verifier) in request.session,
-# which is backed by SessionMiddleware.
+# which is backed by SessionMiddleware. The secret signs that session cookie;
+# a leaked / committed default would let any reader forge OAuth state, so
+# require an explicit value in non-dev environments.
+def _session_secret() -> str:
+    secret = os.getenv("SESSION_SECRET", "").strip()
+    if secret:
+        return secret
+    env = os.getenv("ENV", "development").lower()
+    if env in ("production", "prod", "staging"):
+        raise RuntimeError(
+            "SESSION_SECRET environment variable is required in production. "
+            "Generate one with `openssl rand -hex 32` and set it before starting the server."
+        )
+    return "dev-only-session-secret-do-not-deploy"
+
+
 app.add_middleware(
     SessionMiddleware,
-    secret_key=os.getenv("SESSION_SECRET", "dev-only-session-secret-change-me"),
+    secret_key=_session_secret(),
     same_site="lax",
     https_only=os.getenv("COOKIE_SECURE", "false").lower() == "true",
 )

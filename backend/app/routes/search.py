@@ -5,7 +5,10 @@ from typing import Callable
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_user
+from app.auth.rate_limit import rate_limit
 from app.database import get_db
+from app.models import User
 from app.schemas import (
     AdafruitSearchResponse,
     AggregatedSearchItem,
@@ -59,9 +62,21 @@ from app.config import (
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
+# Two budgets — DB-only searches are cheap, supplier-API searches are not.
+# Both are per-user; an unauthenticated request now 401s before it hits
+# either limiter (we attach get_current_user to every route below).
+_db_search_limit = rate_limit(bucket="search_db", max_requests=60, window_seconds=60.0)
+_supplier_search_limit = rate_limit(bucket="search_supplier", max_requests=20, window_seconds=60.0)
+_llm_search_limit = rate_limit(bucket="search_llm", max_requests=15, window_seconds=60.0)
+
 
 @router.post("/search/products", response_model=ProductSearchResponse, tags=["search"])
-async def search_products(request: Request, payload: ProductSearchRequest):
+async def search_products(
+    request: Request,
+    payload: ProductSearchRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_db_search_limit),
+):
     keywords = payload.keywords.strip()
     rows = await search_components(
         request.app.state.pool,
@@ -86,7 +101,12 @@ async def search_products(request: Request, payload: ProductSearchRequest):
 
 
 @router.post("/search/database", response_model=DatabaseSearchResponse, tags=["search"])
-async def search_database(request: Request, payload: DatabaseSearchRequest):
+async def search_database(
+    request: Request,
+    payload: DatabaseSearchRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_llm_search_limit),
+):
     raw_query = payload.query.strip()
     # Bridge "10k resistor" / "10000 ohm resistor": embed the expanded text so
     # the embedding sees both variants. The trigram + strict filter use the
@@ -150,7 +170,11 @@ async def search_database(request: Request, payload: DatabaseSearchRequest):
 
 
 @router.post("/search/database/recommend", response_model=DatabaseRecommendResponse, tags=["search"])
-def recommend_database_results(payload: DatabaseRecommendRequest):
+def recommend_database_results(
+    payload: DatabaseRecommendRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_llm_search_limit),
+):
     if not payload.results:
         return DatabaseRecommendResponse(summary=None, recommendations=[])
 
@@ -190,7 +214,11 @@ def recommend_database_results(payload: DatabaseRecommendRequest):
 
 
 @router.post("/search/adafruit", response_model=AdafruitSearchResponse, tags=["search"])
-def search_adafruit_products(payload: ProductSearchRequest):
+def search_adafruit_products(
+    payload: ProductSearchRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_supplier_search_limit),
+):
     keywords = payload.keywords.strip()
     try:
         results = cached_supplier_search("adafruit", keywords, payload.limit, adafruit_client.search_products)
@@ -202,7 +230,11 @@ def search_adafruit_products(payload: ProductSearchRequest):
 
 
 @router.post("/search/rs-components", response_model=RSComponentsSearchResponse, tags=["search"])
-def search_rs_components_products(payload: ProductSearchRequest):
+def search_rs_components_products(
+    payload: ProductSearchRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_supplier_search_limit),
+):
     keywords = payload.keywords.strip()
     try:
         results = cached_supplier_search(
@@ -218,7 +250,11 @@ def search_rs_components_products(payload: ProductSearchRequest):
 
 
 @router.post("/search/element14", response_model=Element14SearchResponse, tags=["search"])
-def search_element14_products(payload: ProductSearchRequest):
+def search_element14_products(
+    payload: ProductSearchRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_supplier_search_limit),
+):
     keywords = payload.keywords.strip()
     try:
         results = cached_supplier_search(
@@ -234,7 +270,11 @@ def search_element14_products(payload: ProductSearchRequest):
 
 
 @router.post("/search/element14/raw", tags=["search"])
-def search_element14_raw(payload: ProductSearchRequest):
+def search_element14_raw(
+    payload: ProductSearchRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_supplier_search_limit),
+):
     try:
         return element14_client.fetch_raw(payload.keywords.strip(), payload.limit)
     except Element14ConfigError as exc:
@@ -244,7 +284,11 @@ def search_element14_raw(payload: ProductSearchRequest):
 
 
 @router.post("/search/mouser", response_model=MouserSearchResponse, tags=["search"])
-def search_mouser_products(payload: ProductSearchRequest):
+def search_mouser_products(
+    payload: ProductSearchRequest,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_supplier_search_limit),
+):
     keywords = payload.keywords.strip()
     try:
         results = cached_supplier_search("mouser", keywords, payload.limit, mouser_client.search_products)
@@ -258,7 +302,12 @@ def search_mouser_products(payload: ProductSearchRequest):
 
 
 @router.post("/search/all", response_model=AggregatedSearchResponse, tags=["search"])
-def search_all_suppliers(payload: ProductSearchRequest, db: Session = Depends(get_db)):
+def search_all_suppliers(
+    payload: ProductSearchRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: None = Depends(_supplier_search_limit),
+):
     keywords = payload.keywords.strip()
     limit = payload.limit
 

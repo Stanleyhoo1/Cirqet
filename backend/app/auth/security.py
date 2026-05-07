@@ -31,7 +31,25 @@ def password_meets_policy(pw: str) -> bool:
 
 
 # ----- JWT ------------------------------------------------------------------
-JWT_SECRET = os.getenv("JWT_SECRET", "dev-only-change-in-prod-32+chars-please")
+def _load_jwt_secret() -> str:
+    """JWT_SECRET must be set explicitly. A weak fallback would let any
+    attacker who reads the source forge auth tokens, so we refuse to start
+    in production without one. In dev (`ENV` unset / `development`) we fall
+    back to a clearly-marked placeholder so `uvicorn --reload` still works.
+    """
+    secret = os.getenv("JWT_SECRET", "").strip()
+    if secret:
+        return secret
+    env = os.getenv("ENV", "development").lower()
+    if env in ("production", "prod", "staging"):
+        raise RuntimeError(
+            "JWT_SECRET environment variable is required in production. "
+            "Generate one with `openssl rand -hex 32` and set it before starting the server."
+        )
+    return "dev-only-change-in-prod-do-not-deploy"
+
+
+JWT_SECRET = _load_jwt_secret()
 JWT_ALGO = "HS256"
 COOKIE_NAME = "cirqet_auth"
 COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60  # 30 days

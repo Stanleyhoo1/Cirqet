@@ -1,19 +1,15 @@
 /**
- * Admin API client — every fetch goes through this wrapper so the
- * `X-Admin-Key` header is attached automatically.
+ * Admin API client. The admin panel authenticates by calling
+ * `/api/admin/auth/login` with the shared password from `.env`; the backend
+ * sets a 2-hour httpOnly cookie (`cirqet_admin`). Every request below just
+ * needs `credentials: 'include'` so the cookie rides along — there's no
+ * key in the JS bundle anymore.
  *
- * The key is read from `import.meta.env.VITE_ADMIN_SECRET_KEY` and is
- * therefore visible to anyone who pulls the JS bundle. That's intentional
- * for a single-tenant private beta — pair it with `VITE_ADMIN_PATH` so a
- * leaked URL on its own doesn't grant access. Treat the value as you would
- * a deploy secret and rotate it on any frontend rotation.
- *
- * Any 403 response sets a module-level "access denied" flag and notifies
- * subscribers via `useSyncExternalStore` so the gate can render its
- * minimal "Access denied" screen without page-by-page state plumbing.
+ * 401/403 responses still trip a module-level "access denied" flag and
+ * notify subscribers via `useSyncExternalStore` so the layout can drop the
+ * panel and re-render the login form. The flag is cleared on a fresh
+ * successful login (`resetAccessDenied`).
  */
-
-const ADMIN_KEY: string = (import.meta.env.VITE_ADMIN_SECRET_KEY as string | undefined) ?? ''
 
 let accessDenied = false
 const subscribers = new Set<() => void>()
@@ -33,19 +29,24 @@ export function getAccessDenied(): boolean {
   return accessDenied
 }
 
+/** Called by the layout right after a successful login so previous
+ *  401s don't keep us pinned on the "access denied" screen. */
+export function resetAccessDenied(): void {
+  if (!accessDenied) return
+  accessDenied = false
+  notify()
+}
+
 /**
- * Fetch wrapper: prepends `/api`, attaches credentials and the admin
- * header, and trips the access-denied flag on 403. Caller still gets the
- * Response — they're free to read the body, parse JSON, or check `ok`.
+ * Fetch wrapper: prepends `/api`, attaches credentials, and trips the
+ * access-denied flag on 401/403. Caller still gets the Response — they're
+ * free to read the body, parse JSON, or check `ok`.
  */
 export async function adminFetch(
   url: string,
   options: RequestInit = {},
 ): Promise<Response> {
   const headers = new Headers(options.headers ?? {})
-  headers.set('X-Admin-Key', ADMIN_KEY)
-  // Don't clobber an explicit JSON content-type already supplied by the
-  // caller; only set it when we're sending a body without one.
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
@@ -60,7 +61,7 @@ export async function adminFetch(
     headers,
   })
 
-  if (res.status === 403 && !accessDenied) {
+  if ((res.status === 401 || res.status === 403) && !accessDenied) {
     accessDenied = true
     notify()
   }
@@ -81,7 +82,7 @@ export async function adminFetchJson<T = unknown>(
 
 /**
  * Trigger a file download for an admin endpoint that returns a stream
- * (CSV exports). Reuses `adminFetch` so the auth header is attached, then
+ * (CSV exports). Reuses `adminFetch` so the cookie is attached, then
  * blob-converts and clicks a hidden anchor. Filename comes from the
  * Content-Disposition header when present, falling back to `defaultName`.
  */

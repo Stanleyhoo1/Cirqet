@@ -2,8 +2,10 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_user
+from app.auth.rate_limit import rate_limit
 from app.database import get_db
-from app.models import PartEmbedding
+from app.models import PartEmbedding, User
 from app.schemas import (
     PartEmbeddingSearchRequest,
     PartEmbeddingSearchResponse,
@@ -14,6 +16,8 @@ from app.schemas import (
 
 router = APIRouter()
 
+_vectors_rate_limit = rate_limit(bucket="vectors", max_requests=60, window_seconds=60.0)
+
 
 @router.post(
     "/vectors/parts/upsert",
@@ -21,7 +25,12 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
     tags=["vectors"],
 )
-def upsert_part_embedding(payload: PartEmbeddingUpsertRequest, db: Session = Depends(get_db)):
+def upsert_part_embedding(
+    payload: PartEmbeddingUpsertRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: None = Depends(_vectors_rate_limit),
+):
     existing = db.scalar(select(PartEmbedding).where(PartEmbedding.part_key == payload.part_key))
 
     if existing is None:
@@ -53,7 +62,12 @@ def upsert_part_embedding(payload: PartEmbeddingUpsertRequest, db: Session = Dep
     response_model=PartEmbeddingSearchResponse,
     tags=["vectors"],
 )
-def search_part_embeddings(payload: PartEmbeddingSearchRequest, db: Session = Depends(get_db)):
+def search_part_embeddings(
+    payload: PartEmbeddingSearchRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: None = Depends(_vectors_rate_limit),
+):
     distance_expr = PartEmbedding.embedding.cosine_distance(payload.embedding)
     rows = db.execute(
         select(PartEmbedding, distance_expr.label("distance"))
