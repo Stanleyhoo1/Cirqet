@@ -5,8 +5,14 @@ import { CartProvider } from './cart/CartContext'
 import RequireAuth from './auth/RequireAuth'
 import AppLayout from './layouts/AppLayout'
 import Landing from './pages/Landing'
+import About from './pages/About'
+import Pricing from './pages/Pricing'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import AdminKeyGate from './pages/admin/AdminKeyGate'
+import AdminDashboard from './pages/admin/Dashboard'
+import AdminUsers from './pages/admin/Users'
+import AdminComponents from './pages/admin/Components'
 import Builder from './pages/Builder'
 import MyProjects from './pages/MyProjects'
 import Projects from './pages/Projects'
@@ -32,11 +38,18 @@ function SearchRedirect() {
   return <Navigate to={`/app/explore${search}`} replace />
 }
 
+/* Admin panel mount path lives in env so the URL itself is part of the
+ * "secret." If it's missing we render no admin routes at all — better to
+ * 404 than expose them at a predictable default. */
+const ADMIN_PATH: string = (import.meta.env.VITE_ADMIN_PATH as string | undefined) ?? ''
+
 export default function App() {
   return (
     <AuthProvider>
       <Routes>
         <Route path="/" element={<PublicFade><Landing /></PublicFade>} />
+        <Route path="/about" element={<PublicFade><About /></PublicFade>} />
+        <Route path="/pricing" element={<PublicFade><Pricing /></PublicFade>} />
         <Route path="/login" element={<PublicFade><Login /></PublicFade>} />
         <Route path="/signup" element={<PublicFade><Signup /></PublicFade>} />
 
@@ -62,6 +75,15 @@ export default function App() {
           <Route path="checkout/success" element={<CheckoutSuccess />} />
           <Route path="profile" element={<Profile />} />
         </Route>
+
+        {ADMIN_PATH ? (
+          <Route path={`/${ADMIN_PATH}`} element={<AdminKeyGate />}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="components" element={<AdminComponents />} />
+          </Route>
+        ) : null}
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

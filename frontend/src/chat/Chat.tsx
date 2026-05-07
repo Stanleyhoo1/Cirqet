@@ -21,6 +21,7 @@ import {
 } from '../lib/chat'
 import {
   dismissStream,
+  getStreamByKey,
   getStreamBySession,
   startStream,
   subscribe as subscribeStreams,
@@ -683,6 +684,7 @@ function BomComponentBlock({
 /* Main Chat component                                                       */
 /* ------------------------------------------------------------------------ */
 export interface ChatProps {
+  /** Kind used for NEW sessions started from the kickoff form here. */
   kind: ChatKind
   /** When set, load this session on mount. */
   activeSessionId: number | null
@@ -699,6 +701,14 @@ export interface ChatProps {
   /** Optional collapsed-mode summary text to show above an active session. */
   kickoffSummary?: (session: ChatSessionFull) => ReactNode
   composerPlaceholder?: string
+  /** When true, the sessions sidebar lists EVERY conversation the user
+   *  owns (search + build), not just `kind`. Follow-up messages still
+   *  use the active session's own kind so a search thread keeps its
+   *  search system prompt and a build thread keeps its build prompt. */
+  listAllKinds?: boolean
+  /** Override for the sidebar header title. Defaults to "Component
+   *  Searches" / "Project Builds" based on `kind`. */
+  sidebarTitle?: string
 }
 
 export default function Chat({
@@ -709,6 +719,8 @@ export default function Chat({
   renderKickoff,
   kickoffSummary,
   composerPlaceholder,
+  listAllKinds = false,
+  sidebarTitle,
 }: ChatProps) {
   // Sidebar state
   const [sessions, setSessions] = useState<ChatSessionSummary[]>([])
@@ -719,12 +731,29 @@ export default function Chat({
   const [activeSession, setActiveSession] = useState<ChatSessionFull | null>(null)
   const [loadingThread, setLoadingThread] = useState(false)
 
+  // When the user submits in the kickoff form, startStream() returns
+  // an internal stream key BEFORE the backend assigns a real sessionId
+  // (it lands later via the `session_created` SSE event). Until then we
+  // can't look up the stream by sessionId — so we hold onto the key and
+  // resolve via getStreamByKey as a fallback. Without this, kickoff
+  // messages sent on a search-kind chat would just disappear: the
+  // stream existed in the store but Chat had nothing to subscribe to.
+  const [kickoffStreamKey, setKickoffStreamKey] = useState<number | null>(null)
+
   // Streaming state lives in a module-level store so navigating away mid-reply
   // doesn't kill the in-flight request. Subscribe to whatever stream targets
-  // the currently active session.
+  // the currently active session, falling back to the kickoff key during the
+  // brief window between submit and session_created.
   const activeStream = useSyncExternalStore(
     subscribeStreams,
-    () => (activeSessionId != null ? getStreamBySession(activeSessionId) : null),
+    () => {
+      if (activeSessionId != null) {
+        const s = getStreamBySession(activeSessionId)
+        if (s) return s
+      }
+      if (kickoffStreamKey != null) return getStreamByKey(kickoffStreamKey)
+      return null
+    },
     () => null,
   )
   const sending = activeStream?.status === 'pending'
@@ -751,7 +780,12 @@ export default function Chat({
   const loadSidebar = useCallback(async (cursor?: string) => {
     if (!cursor) setLoadingSessions(true)
     try {
-      const res = await listSessions({ kind, cursor, limit: 30 })
+      // listAllKinds: omit `kind` so the backend returns search + build.
+      const res = await listSessions({
+        kind: listAllKinds ? undefined : kind,
+        cursor,
+        limit: 30,
+      })
       setSessions((prev) => (cursor ? [...prev, ...res.sessions] : res.sessions))
       setNextCursor(res.next_cursor)
     } catch (err) {
@@ -759,7 +793,7 @@ export default function Chat({
     } finally {
       setLoadingSessions(false)
     }
-  }, [kind])
+  }, [kind, listAllKinds])
 
   useEffect(() => { void loadSidebar() }, [loadSidebar])
 
@@ -791,11 +825,34 @@ export default function Chat({
     if (!trimmed || sending) return
     setError(null)
     if (activeSession) {
-      startStream({ kind, message: trimmed, sessionId: activeSession.id })
+      // Follow-ups use the SESSION's own kind, not the prop kind. This
+      // matters when `listAllKinds` is true (e.g. /app/my-projects shows
+      // search + build sessions): a search-kind chat must keep using
+      // the search system prompt even though Chat is mounted with
+      // kind="build" for new sessions.
+      startStream({
+        kind: activeSession.kind,
+        message: trimmed,
+        sessionId: activeSession.id,
+      })
     } else {
-      startStream({ kind, message: trimmed })
+      // Kickoff path: capture the key so the lookup above can find this
+      // stream before session_created lands a real sessionId.
+      const key = startStream({ kind, message: trimmed })
+      setKickoffStreamKey(key)
     }
   }, [activeSession, kind, sending])
+
+  // Drop the kickoff key once the stream has either:
+  //   - acquired a real sessionId we can resolve via getStreamBySession, OR
+  //   - disappeared from the store (dismissed / aborted).
+  // After dropping, `activeStream` still resolves through the sessionId
+  // path so there's no flicker.
+  useEffect(() => {
+    if (kickoffStreamKey == null) return
+    const s = getStreamByKey(kickoffStreamKey)
+    if (s == null || s.sessionId != null) setKickoffStreamKey(null)
+  }, [kickoffStreamKey, activeStream])
 
   /* -------- Stream completion: merge final messages + dismiss entry -------- */
   useEffect(() => {
@@ -999,7 +1056,7 @@ export default function Chat({
       <aside className="chat-sidebar">
         <div className="chat-sidebar-head">
           <h2 className="chat-sidebar-title">
-            {kind === 'search' ? 'Component Searches' : 'Project Builds'}
+            {sidebarTitle ?? (kind === 'search' ? 'Component Searches' : 'Project Builds')}
           </h2>
           <button type="button" className="chat-new-btn" onClick={handleNewSession}>
             <PlusSVG /><span style={{ marginLeft: 4 }}>New</span>
@@ -1016,6 +1073,7 @@ export default function Chat({
                 key={s.id}
                 session={s}
                 isActive={activeSession?.id === s.id}
+                showKind={listAllKinds}
                 onSelect={() => handleSelectSession(s)}
                 onDelete={() => handleDeleteSession(s.id)}
                 onRename={(newTitle) => handleRenameSession(s.id, newTitle)}
@@ -1223,12 +1281,16 @@ function MessageRow({
 function SessionRow({
   session,
   isActive,
+  showKind,
   onSelect,
   onDelete,
   onRename,
 }: {
   session: ChatSessionSummary
   isActive: boolean
+  /** Render a small Search/Build pill next to the meta — used when the
+   *  sidebar is mixed-kind (e.g. /app/my-projects with listAllKinds). */
+  showKind: boolean
   onSelect: () => void
   onDelete: () => void
   onRename: (title: string) => void
@@ -1306,6 +1368,11 @@ function SessionRow({
         <div className="chat-session-row-meta">
           <span>{session.message_count} msg</span>
           <span>{formatRelative(session.updated_at)}</span>
+          {showKind ? (
+            <span className={`chat-session-row-kind chat-session-row-kind--${session.kind}`}>
+              {session.kind === 'search' ? 'Search' : 'Build'}
+            </span>
+          ) : null}
         </div>
         <div className="chat-session-row-actions">
           <button

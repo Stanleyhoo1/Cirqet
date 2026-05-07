@@ -30,10 +30,22 @@
 }
 
 .landing-nav-inner {
-  display: flex;
+  /* Three-column grid so the nav links land at the geometric centre of the
+     row regardless of how wide the brand block on the left or the auth
+     buttons on the right are. A `flex: 1; justify-content: center` middle
+     child only centres within the leftover space, which is asymmetric
+     when the side children are different sizes. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 32px;
   padding: 18px 0;
+}
+
+/* Pin the right-hand actions to the end of column 3 so the centre column
+   stays geometrically centred. */
+.landing-nav-inner > .landing-nav-actions {
+  justify-self: end;
 }
 
 .landing-brand {
@@ -57,7 +69,6 @@
   display: flex;
   align-items: center;
   gap: 28px;
-  flex: 1;
   justify-content: center;
 }
 
@@ -79,7 +90,64 @@
 
 @media (max-width: 720px) {
   .landing-nav-links { display: none; }
-  .landing-nav-inner { gap: 16px; }
+  .landing-nav-inner {
+    /* With the centre column hidden, collapse the grid so the brand stays
+       on the left and the auth buttons hug the right edge cleanly. */
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+  }
+}
+
+/* ----- Beta banner ------------------------------------------------------- */
+.landing-beta-banner {
+  background: #1a1f2e;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-display);
+}
+
+.landing-beta-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 10px 32px;
+  position: relative;
+  text-align: center;
+}
+
+.landing-beta-banner-text {
+  color: var(--color-text);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.landing-beta-banner-close {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--color-muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s, background 0.15s;
+}
+.landing-beta-banner-close:hover {
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 720px) {
+  .landing-beta-banner-inner { padding: 10px 44px 10px 16px; }
+  .landing-beta-banner-text { font-size: 0.8rem; }
 }
 
 /* ----- Hero -------------------------------------------------------------- */
@@ -348,8 +416,17 @@
 
 .landing-how-cta {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   margin-top: 56px;
+}
+
+.landing-how-cta-sub {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
 @media (max-width: 800px) {
@@ -364,11 +441,34 @@
 }
 
 .landing-footer-inner {
-  display: flex;
+  /* Three columns: brand block on the left, links centred, email on the right.
+     `space-between` flex doesn't actually centre the middle child when the
+     left/right children have different widths — a 3-column grid does. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 24px;
-  flex-wrap: wrap;
+}
+
+/* The right-hand mailto sits at the end of column 3 so the centre column
+   stays geometrically centred regardless of the left side's width. */
+.landing-footer-inner > a[href^="mailto:"] {
+  justify-self: end;
+}
+
+@media (max-width: 720px) {
+  /* Stack on narrow screens — the geometric-centre trick stops mattering once
+     each item gets its own row, and a single-column stack reads better. */
+  .landing-footer-inner {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .landing-footer-inner > a[href^="mailto:"] {
+    justify-self: center;
+  }
+  .landing-footer-brand {
+    justify-content: center;
+  }
 }
 
 .landing-footer-brand {
@@ -380,11 +480,17 @@
   font-size: 1rem;
   text-decoration: none;
   color: var(--color-text);
+  flex-wrap: wrap;
+}
+.landing-footer-brand .landing-footer-copy {
+  margin-left: 4px;
+  font-weight: 400;
 }
 
 .landing-footer-links {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 24px;
 }
 

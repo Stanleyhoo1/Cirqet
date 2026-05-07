@@ -1,7 +1,15 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import './landing.css'
+
+const BETA_BANNER_DISMISSED_KEY = 'beta_banner_dismissed'
+
+/** Where the hero search query is parked when the user isn't logged in or
+ *  needs to be redirected via /signup. The Explore page picks this up on
+ *  mount, opens the chat drawer, sends the query, and clears the slot. */
+const PENDING_CHAT_QUERY_KEY = 'pending_chat_query'
 
 const stroke = {
   fill: 'none',
@@ -92,7 +100,25 @@ const steps = [
 
 export default function Landing() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [query, setQuery] = useState('')
+  // Beta disclaimer banner. Defaults to visible; we hydrate from
+  // localStorage on mount so SSR (if added later) won't flash a hidden
+  // banner. Cheap and explicit beats sniffing window in render.
+  const [bannerVisible, setBannerVisible] = useState(true)
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(BETA_BANNER_DISMISSED_KEY) === 'true') {
+        setBannerVisible(false)
+      }
+    } catch { /* private mode / disabled storage — keep banner visible */ }
+  }, [])
+
+  const dismissBanner = () => {
+    setBannerVisible(false)
+    try { localStorage.setItem(BETA_BANNER_DISMISSED_KEY, 'true') } catch { /* ignore */ }
+  }
 
   useDocumentMeta(
     'Find the right component, instantly',
@@ -102,7 +128,19 @@ export default function Landing() {
   const handleSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const q = query.trim()
-    navigate(q ? `/app/explore?q=${encodeURIComponent(q)}` : '/app/explore')
+    if (!q) {
+      navigate('/app/explore')
+      return
+    }
+    // Hand the query off via sessionStorage. The Explore page picks it up
+    // on mount, auto-opens the chat drawer, and sends it as the first
+    // message. Storage survives the /signup → /app/explore redirect for
+    // the not-logged-in path, and the same channel is used for the
+    // logged-in path so both behave identically once Explore mounts.
+    try {
+      sessionStorage.setItem(PENDING_CHAT_QUERY_KEY, q)
+    } catch { /* quota — fall through */ }
+    navigate(user ? '/app/explore' : '/signup')
   }
 
   return (
@@ -116,8 +154,8 @@ export default function Landing() {
 
           <nav className="landing-nav-links" aria-label="Primary">
             <a href="#how-it-works" className="landing-nav-link">How it works</a>
-            <a href="#pricing" className="landing-nav-link">Pricing</a>
-            <a href="#about" className="landing-nav-link">About</a>
+            <Link to="/pricing" className="landing-nav-link">Pricing</Link>
+            <Link to="/about" className="landing-nav-link">About</Link>
           </nav>
 
           <div className="landing-nav-actions">
@@ -126,6 +164,25 @@ export default function Landing() {
           </div>
         </div>
       </header>
+
+      {bannerVisible ? (
+        <div className="landing-beta-banner" role="status">
+          <div className="landing-shell landing-beta-banner-inner">
+            <span className="landing-beta-banner-text">
+              🚧 CirqetAI is in private beta. We collect your email and usage data to improve the
+              product. We don't sell your data.
+            </span>
+            <button
+              type="button"
+              className="landing-beta-banner-close"
+              onClick={dismissBanner}
+              aria-label="Dismiss beta notice"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <section className="landing-hero">
         <div className="landing-shell">
@@ -196,23 +253,28 @@ export default function Landing() {
           </div>
 
           <div className="landing-how-cta">
-            <Link to="/signup" className="ui-btn ui-btn--primary ui-btn--md">Get started — it's free</Link>
+            <Link to="/signup" className="ui-btn ui-btn--primary ui-btn--md">Get Free Beta Access →</Link>
+            <p className="landing-how-cta-sub">Free while we're building — no credit card required</p>
           </div>
         </div>
       </section>
 
-      <footer className="landing-footer" id="about">
+      <footer className="landing-footer">
         <div className="landing-shell landing-footer-inner">
           <Link to="/" className="landing-footer-brand">
             <img src="/Circut_Logo.png" alt="" aria-hidden="true" className="landing-brand-icon" />
             <span>cirqet<span className="brand-ai">AI</span></span>
+            <span className="landing-footer-copy">© 2026 CirqetAI</span>
           </Link>
           <nav className="landing-footer-links" aria-label="Footer">
-            <a href="#about" className="landing-footer-link">About</a>
-            <Link to="/contact" className="landing-footer-link">Contact</Link>
-            <Link to="/privacy" className="landing-footer-link">Privacy</Link>
+            <Link to="/about" className="landing-footer-link">About</Link>
+            <Link to="/pricing" className="landing-footer-link">Pricing</Link>
+            {/* TODO: replace with real /privacy route when the policy is published. */}
+            <a href="#" className="landing-footer-link">Privacy</a>
+            {/* TODO: replace with real /terms route when the ToS is published. */}
+            <a href="#" className="landing-footer-link">Terms</a>
           </nav>
-          <p className="landing-footer-copy">© {new Date().getFullYear()} CirqetAI</p>
+          <a href="mailto:cirqetai@gmail.com" className="landing-footer-link">cirqetai@gmail.com</a>
         </div>
       </footer>
     </div>

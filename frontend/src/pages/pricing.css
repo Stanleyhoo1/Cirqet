@@ -1,0 +1,188 @@
+/* ==========================================================================
+   /pricing — page-specific layout. Card surface and typography reuse the
+   landing-page primitives so the dark theme stays consistent.
+   ========================================================================== */
+
+.pricing-card-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+}
+
+.pricing-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 36px 30px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+.pricing-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(79, 142, 247, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.pricing-card-label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+  color: var(--color-text);
+}
+
+.pricing-card-price {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3rem;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.pricing-card-features {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pricing-card-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.pricing-card-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--tint-blue);
+  color: var(--color-blue);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.pricing-card-check svg { width: 14px; height: 14px; }
+
+.pricing-card-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  background: var(--color-blue);
+  color: #fff;
+  border: none;
+  padding: 13px 18px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.98rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+  margin-top: 8px;
+}
+.pricing-card-cta:hover {
+  background: var(--color-blue-hover);
+  transform: translateY(-1px);
+}
+
+/* Waitlist capture below the card. */
+.pricing-waitlist {
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pricing-waitlist-line {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.pricing-waitlist-form {
+  display: flex;
+  gap: 8px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 6px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.pricing-waitlist-form:focus-within {
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 4px var(--glow-blue);
+}
+
+.pricing-waitlist-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  padding: 8px 12px;
+  min-width: 0;
+}
+.pricing-waitlist-input::placeholder { color: var(--color-muted); }
+.pricing-waitlist-input:disabled { opacity: 0.6; }
+
+.pricing-waitlist-submit {
+  background: var(--color-blue);
+  color: #fff;
+  border: none;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.pricing-waitlist-submit:hover:not(:disabled) { background: var(--color-blue-hover); }
+.pricing-waitlist-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.pricing-waitlist-success {
+  margin: 0;
+  color: var(--color-blue);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.pricing-waitlist-error {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+.pricing-waitlist-error a {
+  color: var(--color-blue);
+  text-decoration: none;
+}
+.pricing-waitlist-error a:hover { text-decoration: underline; }
+
+@media (max-width: 560px) {
+  .pricing-waitlist-form { flex-direction: column; padding: 8px; }
+  .pricing-waitlist-submit { padding: 12px; }
+}

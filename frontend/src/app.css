@@ -279,6 +279,11 @@
 .app-content {
   flex: 1;
   overflow-y: auto;
+  /* The Project Ideas slide-over panel sits off-screen via
+     `position: fixed; right: 0; transform: translateX(100%)`. Without
+     this clip, the 480px panel contributes to the scroll area and the
+     page can be dragged horizontally with nothing visible on the right. */
+  overflow-x: hidden;
 }
 
 /* ----- Narrow viewports: force the sidebar into compressed mode --------- */

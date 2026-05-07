@@ -8,7 +8,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import FRONTEND_ORIGIN
-from app.routes import admin, auth, build, chat, datasheets, search, vectors, waitlist
+from app.routes import (
+    admin,
+    admin_stats,
+    auth,
+    build,
+    chat,
+    datasheets,
+    search,
+    vectors,
+    waitlist,
+)
 from ingestion import db as ingestion_db
 
 load_dotenv()
@@ -56,7 +66,7 @@ app.add_middleware(
 )
 
 app.include_router(admin.router)
-app.include_router(admin.dashboard_router)
+app.include_router(admin_stats.router)
 app.include_router(auth.router)
 app.include_router(build.router)
 app.include_router(chat.router)

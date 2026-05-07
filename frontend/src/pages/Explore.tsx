@@ -1,4 +1,4 @@
-import { ChangeEvent, FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import DiscoveryLayout from '../layouts/DiscoveryLayout'
 import { Badge, EmptyState, Skeleton } from '../components/ui'
@@ -15,8 +15,17 @@ import {
   type SearchHistoryEntry,
 } from '../lib/searchHistory'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
+import ExploreChatPanel from '../explore/ExploreChatPanel'
 import './search.css'
 import './explore.css'
+
+/** Mirrors the constant in Landing.tsx — duplicated rather than exported
+ *  because the two pages don't otherwise share a module. */
+const PENDING_CHAT_QUERY_KEY = 'pending_chat_query'
+/** Persists the user's preference for the "Ask AI" toggle next to the
+ *  search bar. Off by default; flipping it changes submit behavior to
+ *  open the chat drawer instead of running a vector/text search. */
+const NLP_MODE_KEY = 'explore_nlp_mode'
 
 /* -------------------------------------------------------------------------- */
 /* API shape (mirrors backend /search/database response)                       */
@@ -400,6 +409,40 @@ export default function Explore() {
   const [history, setHistory] = useState<SearchHistoryEntry[]>(() => getSearchHistory())
   const [historyOpen, setHistoryOpen] = useState(false)
 
+  // Chat drawer + "Ask AI" toggle. They're now coupled: the toggle's
+  // visual `on` state == drawer is open, so clicking the toggle pops
+  // the drawer immediately (no double-typing) and clicking the backdrop
+  // / close button / Esc deselects the toggle. `nlpMode` is still
+  // persisted in localStorage so a user who left the drawer open last
+  // visit lands back in chat mode.
+  const [chatOpen, setChatOpen] = useState<boolean>(() => {
+    try { return window.localStorage.getItem(NLP_MODE_KEY) === '1' } catch { return false }
+  })
+  const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(null)
+  // `initialChatDraft` prefills the kickoff textarea WITHOUT auto-sending.
+  // Used when the user types in the search bar then clicks Ask AI — we
+  // carry the text over so they don't have to retype, but they still get
+  // to refine + click Send.
+  const [initialChatDraft, setInitialChatDraft] = useState<string | null>(null)
+
+  useEffect(() => {
+    try { window.localStorage.setItem(NLP_MODE_KEY, chatOpen ? '1' : '0') } catch { /* ignore */ }
+  }, [chatOpen])
+
+  // Hand-off from Landing's hero search: a `pending_chat_query` in
+  // sessionStorage means the user submitted on / and bounced through
+  // /signup or arrived already-logged-in. Auto-open the drawer and ship
+  // the query as the first message, then drain the slot so a refresh
+  // doesn't re-fire it.
+  useEffect(() => {
+    let q: string | null = null
+    try { q = window.sessionStorage.getItem(PENDING_CHAT_QUERY_KEY) } catch { /* ignore */ }
+    if (!q) return
+    try { window.sessionStorage.removeItem(PENDING_CHAT_QUERY_KEY) } catch { /* ignore */ }
+    setPendingChatMessage(q)
+    setChatOpen(true)
+  }, [])
+
   const { addItem, items: cartItems } = useCart()
   const { isSaved, toggle: toggleSaved } = useSaved()
 
@@ -548,6 +591,25 @@ export default function Explore() {
     }
   }
 
+  const handleAskAiClick = () => {
+    if (chatOpen) {
+      // Toggle is on → close the drawer (deselects the toggle visually).
+      setChatOpen(false)
+      return
+    }
+    // Toggle was off → open the drawer. Carry whatever the user typed in
+    // the search bar over to the chat composer so they don't have to type
+    // it twice; this is a draft (pre-fill, no auto-send) so they can
+    // still refine before hitting send.
+    const draft = query.trim()
+    if (draft) {
+      setInitialChatDraft(draft)
+      setQuery('')
+      setHistoryOpen(false)
+    }
+    setChatOpen(true)
+  }
+
   const pickHistory = (entry: SearchHistoryEntry) => {
     setHistoryOpen(false)
     setQuery(entry.query)
@@ -659,19 +721,33 @@ export default function Explore() {
               placeholder='Try: "low-noise rail-to-rail op-amp in SOIC-8"'
               aria-label="Search query"
               aria-autocomplete="list"
-              aria-expanded={historyOpen && visibleHistory.length > 0}
+              aria-expanded={!chatOpen && historyOpen && visibleHistory.length > 0}
             />
+            <button
+              type="button"
+              className={`explore-ask-ai-toggle${chatOpen ? ' is-on' : ''}`}
+              onClick={handleAskAiClick}
+              aria-pressed={chatOpen}
+              title={chatOpen ? 'Close the AI chat panel' : 'Open the AI chat panel'}
+            >
+              <span className="explore-ask-ai-toggle-dot" aria-hidden="true" />
+              Ask AI
+            </button>
             {hasSearched ? (
               <button type="button" className="search-bar-clear" onClick={clearSearch} aria-label="Clear search">
                 Clear
               </button>
             ) : null}
-            <button type="submit" className="search-bar-submit" disabled={loading || !query.trim()}>
+            <button
+              type="submit"
+              className="search-bar-submit"
+              disabled={loading || !query.trim()}
+            >
               {loading ? 'Searching…' : 'Search'}
             </button>
           </form>
 
-          {historyOpen && visibleHistory.length > 0 ? (
+          {!chatOpen && historyOpen && visibleHistory.length > 0 ? (
             <ul className="search-history" role="listbox">
               {visibleHistory.map((entry) => (
                 <li key={entry.timestamp}>
@@ -981,6 +1057,15 @@ export default function Explore() {
 
         <ComponentDetailModal part={selectedPart} onClose={() => setSelectedPart(null)} />
       </div>
+
+      <ExploreChatPanel
+        open={chatOpen}
+        onClose={() => setChatOpen(false)}
+        pendingMessage={pendingChatMessage}
+        onPendingConsumed={() => setPendingChatMessage(null)}
+        initialDraft={initialChatDraft}
+        onInitialDraftConsumed={() => setInitialChatDraft(null)}
+      />
     </DiscoveryLayout>
   )
 }

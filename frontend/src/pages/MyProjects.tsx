@@ -38,6 +38,14 @@ export default function MyProjects() {
   return (
     <Chat
       kind="build"
+      // The sidebar lists EVERY conversation (search + build). Search-kind
+      // chats started from the Explore drawer surface here too so the user
+      // can resume them from one place. Per-session sends still go out
+      // with the session's own kind, so a search chat keeps using the
+      // search prompt even though kind="build" is the default for new
+      // sessions launched from this page.
+      listAllKinds
+      sidebarTitle="All conversations"
       activeSessionId={Number.isFinite(sessionId as number) ? sessionId : null}
       onSessionCreated={(id) => navigate(`/app/my-projects?session=${id}`, { replace: true })}
       onSessionDeleted={() => {

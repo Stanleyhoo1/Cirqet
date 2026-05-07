@@ -101,6 +101,7 @@ def signup(payload: SignupRequest, response: Response, db: Session = Depends(get
         name=payload.name.strip(),
         role="Engineer",
         password_hash=hash_password(payload.password),
+        marketing_opt_in=bool(payload.marketing_opt_in),
     )
     db.add(user)
     try:
