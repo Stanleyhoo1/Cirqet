@@ -16,6 +16,33 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
+  cursor: pointer;
+  list-style: none; /* Hide default triangle */
+  user-select: none;
+}
+
+.explore-section-head::-webkit-details-marker {
+  display: none; /* Hide default triangle in WebKit */
+}
+
+.explore-section-head-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.explore-section-chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--color-muted);
+  transition: transform 0.2s ease;
+  margin-bottom: 4px;
+}
+
+details.explore-section[open] .explore-section-chevron {
+  transform: rotate(180deg);
 }
 
 .explore-section-title {
