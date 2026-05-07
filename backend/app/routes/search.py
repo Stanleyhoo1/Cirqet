@@ -13,6 +13,7 @@ from app.schemas import (
     AdafruitSearchResponse,
     AggregatedSearchItem,
     AggregatedSearchResponse,
+    CategoryImageResponse,
     DatabaseRecommendation,
     DatabaseRecommendRequest,
     DatabaseRecommendResponse,
@@ -167,6 +168,54 @@ async def search_database(
         for r in rows
     ]
     return DatabaseSearchResponse(results=items, count=len(items))
+
+
+@router.get("/search/category-image", response_model=CategoryImageResponse, tags=["search"])
+async def get_category_image(
+    query: str,
+    request: Request,
+    user: User = Depends(get_current_user),
+    _: None = Depends(_db_search_limit),
+):
+    """Fetch a representative component image for a given search term.
+    
+    Used by the Explore page to show real component images instead of 
+    generic static images. Returns the first component with an image_url.
+    """
+    search_term = query.strip()
+    if not search_term or len(search_term) < 2:
+        return CategoryImageResponse(image_url=None, mpn=None, manufacturer=None, description=None)
+    
+    try:
+        # Use simple text search with limit=3 to quickly find components with images
+        rows = await search_components(
+            request.app.state.pool,
+            search_term,
+            {"limit": 3},
+        )
+        
+        # Find the first result that has an image in supplier listings
+        for row in rows:
+            component_id = row.get("id")
+            # Query supplier listings for this component to find an image
+            async with request.app.state.pool.acquire() as conn:
+                listing_rows = await conn.fetch(
+                    "SELECT image_url FROM supplier_listings WHERE component_id = $1 AND image_url IS NOT NULL LIMIT 1",
+                    component_id,
+                )
+                if listing_rows:
+                    return CategoryImageResponse(
+                        image_url=listing_rows[0]["image_url"],
+                        mpn=row.get("mpn"),
+                        manufacturer=row.get("manufacturer"),
+                        description=row.get("description"),
+                    )
+        
+        # No image found in any supplier listing
+        return CategoryImageResponse(image_url=None, mpn=None, manufacturer=None, description=None)
+    except Exception as exc:
+        logger.warning(f"Failed to fetch category image for '{search_term}': {exc}")
+        return CategoryImageResponse(image_url=None, mpn=None, manufacturer=None, description=None)
 
 
 @router.post("/search/database/recommend", response_model=DatabaseRecommendResponse, tags=["search"])

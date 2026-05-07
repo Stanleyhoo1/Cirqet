@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import DiscoveryLayout from '../layouts/DiscoveryLayout'
 import { Badge } from '../components/ui'
@@ -19,7 +20,7 @@ interface ProjectIdea {
   description: string
   fullDescription: string
   difficulty: Difficulty
-  partCount: number
+
   tags: string[]
   bom: BomItem[]
   builderQuery: string
@@ -41,7 +42,7 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A battery- or solar-powered indoor/outdoor monitor that samples soil capacitance, ambient temperature, and humidity every few minutes. Wakes from deep sleep, transmits over BLE or Wi-Fi to a phone app, and sends push alerts on threshold breaches. Designed to last a growing season on a single battery.',
     difficulty: 'Beginner',
-    partCount: 18,
+
     tags: ['BLE', 'Sensors', 'Battery'],
     bom: [
       { name: 'ESP32-C3 / NRF52840 Module', qty: 1 },
@@ -64,7 +65,7 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A pocket-sized BLE tag that pairs with your phone, reports last-known location, and alerts when motion is detected outside a geofence. Uses an accelerometer to wake the radio only on movement, dramatically extending CR2032 battery life.',
     difficulty: 'Intermediate',
-    partCount: 24,
+
     tags: ['BLE', 'Accelerometer', 'CR2032'],
     bom: [
       { name: 'NRF52832 BLE SoC', qty: 1 },
@@ -86,7 +87,7 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A USB-C powered desk sensor that displays VOC index, CO2 estimate, particulate matter, temperature, and humidity on a small OLED. Logs to MQTT for long-term trending and integrates with home automation.',
     difficulty: 'Intermediate',
-    partCount: 22,
+
     tags: ['Air quality', 'OLED', 'USB-C', 'Wi-Fi'],
     bom: [
       { name: 'ESP32-S2 / ESP32-WROOM', qty: 1 },
@@ -109,13 +110,15 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'An outdoor weatherproof station with anemometer, rain gauge, and ambient sensors. Solar-charged Li-ion power, LoRaWAN backhaul to a base station miles away, with weeks of autonomy in cloudy weather.',
     difficulty: 'Advanced',
-    partCount: 31,
+
     tags: ['Solar', 'LoRa', 'Weather', 'Outdoor'],
     bom: [
       { name: 'STM32L0 Ultra-low-power MCU', qty: 1 },
       { name: 'RFM95W LoRa Transceiver', qty: 1 },
       { name: 'CN3065 Solar Charger', qty: 1 },
       { name: 'BME280 Environmental Sensor', qty: 1 },
+      { name: 'Davis Cup Anemometer', qty: 1 },
+      { name: 'Davis Tipping Bucket Rain Gauge', qty: 1 },
       { name: 'RJ11 Connectors (Wind/Rain)', qty: 2 },
       { name: 'Li-ion 18650 Battery', qty: 1 },
       { name: 'TVS Protection Diodes', qty: 4 },
@@ -132,7 +135,7 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A bench fixture for characterizing brushed and brushless motor drivers across PWM frequencies and supply rails. Onboard current sensing and thermistor reads stream over USB-CDC to a host plotter.',
     difficulty: 'Beginner',
-    partCount: 16,
+
     tags: ['Motors', 'Power', 'Test'],
     bom: [
       { name: 'ATmega328P / Arduino Nano', qty: 1 },
@@ -154,13 +157,14 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A handheld logger with 4 analog channels, 4 digital inputs, an SD card slot, and a small e-ink display. USB-C charging, configurable sampling rates, CSV export.',
     difficulty: 'Intermediate',
-    partCount: 20,
+
     tags: ['Logger', 'SD card', 'E-ink'],
     bom: [
       { name: 'RP2040 / STM32F4', qty: 1 },
       { name: 'MicroSD Card Socket', qty: 1 },
       { name: '1.54" E-Ink Display', qty: 1 },
       { name: 'MCP3204 12-bit ADC', qty: 1 },
+      { name: 'USB-C Receptacle (16-pin)', qty: 1 },
       { name: 'TP4056 Charger IC', qty: 1 },
       { name: 'Tactile Switches', qty: 4 },
     ],
@@ -176,18 +180,19 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A sleek, battery-powered dashboard that wakes up once an hour to fetch your calendar, weather, and tasks over Wi-Fi, updates an e-paper display, and goes back to deep sleep. Can run for months on a single charge.',
     difficulty: 'Intermediate',
-    partCount: 15,
+
     tags: ['E-ink', 'Wi-Fi', 'Battery'],
     bom: [
       { name: 'ESP32-WROOM-32 / ESP32-S3', qty: 1 },
       { name: '4.2" E-Paper Display Module', qty: 1 },
       { name: 'TPS63000 Buck-Boost Converter', qty: 1 },
-      { name: '18650 Battery Holder', qty: 1 },
+      { name: '18650 Li-ion Battery', qty: 1 },
+      { name: '18650 Battery Holder w/ JST', qty: 1 },
       { name: '100uF Tantalum Capacitor', qty: 1 },
       { name: 'Push Buttons for Menu', qty: 3 },
     ],
     builderQuery:
-      'Battery powered e-paper dashboard using ESP32. Needs a 4.2" e-ink display SPI interface, an efficient buck-boost converter for Li-ion, 18650 holder, and tactile switches for menu navigation.',
+      'Battery powered e-paper dashboard using ESP32. Needs a 4.2" e-ink display SPI interface, an efficient buck-boost converter for Li-ion battery, 18650 holder with JST connector, and tactile switches for menu navigation.',
     platform: 'ESP32',
     voltage: 'Battery',
   },
@@ -198,7 +203,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A high-performance controller board designed for Klipper firmware. Features 4+ TMC2209 silent stepper motor drivers, heated bed MOSFET control, thermistor inputs, and multiple fan channels.',
     difficulty: 'Advanced',
-    partCount: 65,
     tags: ['Motors', 'STM32', 'Power'],
     bom: [
       { name: 'STM32F446 MCU', qty: 1 },
@@ -221,7 +225,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Build your own custom USB MIDI interface. Uses an RP2040 (or ATmega32U4) to read an array of linear potentiometers (sliders), rotary encoders, and arcade buttons, sending standard MIDI commands to your DAW.',
     difficulty: 'Beginner',
-    partCount: 30,
     tags: ['Audio', 'USB', 'RP2040'],
     bom: [
       { name: 'RP2040 MCU', qty: 1 },
@@ -243,7 +246,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A portable tool that grabs GPS coordinates and transmits them over LoRaWAN (e.g., Helium or TTN). Has a small OLED screen to show signal strength, satellites locked, and transmission success.',
     difficulty: 'Intermediate',
-    partCount: 22,
     tags: ['LoRa', 'GPS', 'Portable'],
     bom: [
       { name: 'ESP32 / NRF52840 MCU', qty: 1 },
@@ -265,7 +267,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'No code required! Build a simple audio amplifier using the legendary LM386 IC. Perfect for amplifying an aux signal to drive a small 8-ohm speaker. Great for learning analog layouts and decoupling.',
     difficulty: 'Beginner',
-    partCount: 12,
     tags: ['Audio', 'Analog', 'Beginner'],
     bom: [
       { name: 'LM386 Audio Amp IC', qty: 1 },
@@ -288,7 +289,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Build your own custom 60% layout mechanical keyboard. Uses an ATmega32U4 for native USB HID support, Kailh hot-swap sockets, and 1N4148 diodes for the key matrix anti-ghosting.',
     difficulty: 'Beginner',
-    partCount: 135,
     tags: ['Keyboard', 'USB', 'QMK'],
     bom: [
       { name: 'ATmega32U4 MCU', qty: 1 },
@@ -311,7 +311,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A beautiful desk clock that synchronizes time via NTP over Wi-Fi. Features an ambient light sensor to automatically dim the WS2812B RGB LED matrix at night, powered from a standard 5V USB wall adapter.',
     difficulty: 'Intermediate',
-    partCount: 12,
     tags: ['LED', 'Wi-Fi', 'Clock'],
     bom: [
       { name: 'ESP32-WROOM-32', qty: 1 },
@@ -334,7 +333,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A custom quadcopter flight controller. Integrates an MPU6050 6-axis gyro/accelerometer, an OSD chip for FPV video overlays, and multiple hardware UARTs for receivers and GPS. Designed for high-speed PID loops.',
     difficulty: 'Advanced',
-    partCount: 45,
     tags: ['Drone', 'STM32', 'IMU'],
     bom: [
       { name: 'STM32F405 MCU', qty: 1 },
@@ -357,7 +355,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Perfect first keyboard project. Features 9 mechanical switches and one rotary encoder (with push-button). Uses an RP2040 microcontroller running CircuitPython for incredibly easy custom key mapping.',
     difficulty: 'Beginner',
-    partCount: 22,
     tags: ['Keyboard', 'RP2040', 'USB'],
     bom: [
       { name: 'RP2040 MCU', qty: 1 },
@@ -380,7 +377,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A simple beginner project that uses a capacitive soil moisture sensor to monitor your plant. When the soil gets too dry, it uses an N-channel MOSFET to trigger a small 5V water pump.',
     difficulty: 'Beginner',
-    partCount: 18,
     tags: ['Sensors', 'Analog', 'Beginner'],
     bom: [
       { name: 'ATmega328P MCU / Arduino Nano', qty: 1 },
@@ -402,7 +398,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Build your own Home Assistant hub. Integrates a Raspberry Pi Compute Module 4 with an EFR32MG21 radio module for Zigbee/Thread communication, plus an NVMe slot for reliable storage.',
     difficulty: 'Advanced',
-    partCount: 85,
     tags: ['IoT', 'Zigbee', 'Compute'],
     bom: [
       { name: 'Raspberry Pi CM4 Socket', qty: 1 },
@@ -424,7 +419,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A powerful 3-phase motor controller designed for e-bikes. Uses an STM32G4 microcontroller for high-speed FOC, reading hall effect sensors and driving heavy-duty MOSFETs to push up to 50A at 48V.',
     difficulty: 'Advanced',
-    partCount: 110,
     tags: ['Motors', 'STM32', 'Power'],
     bom: [
       { name: 'STM32G431 MCU', qty: 1 },
@@ -446,7 +440,7 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A custom pocket-sized game console running NES/GameBoy emulators. Features an ESP32-S3 for plenty of processing power and PSRAM, a 2.8" TFT display, a Li-Po battery circuit, and tactile buttons.',
     difficulty: 'Intermediate',
-    partCount: 38,
+
     tags: ['Gaming', 'Display', 'ESP32'],
     bom: [
       { name: 'ESP32-S3 WROOM Module', qty: 1 },
@@ -468,7 +462,7 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Turn an RP2040 into a capable pocket oscilloscope. Uses the built-in ADC and PIO state machines to sample analog signals at 1Msps, displaying waveforms on a small OLED screen with rotary encoder controls.',
     difficulty: 'Intermediate',
-    partCount: 25,
+
     tags: ['RP2040', 'Analog', 'Display'],
     bom: [
       { name: 'RP2040 MCU', qty: 1 },
@@ -490,7 +484,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Build a USB-to-CAN adapter using an STM32F042 with a built-in CAN peripheral. Pairs with an MCP2551 transceiver to interface with a real CAN bus. Shows up as a standard USB CDC device for use with candump/Wireshark.',
     difficulty: 'Intermediate',
-    partCount: 20,
     tags: ['Automotive', 'STM32', 'USB'],
     bom: [
       { name: 'STM32F042 MCU', qty: 1 },
@@ -512,7 +505,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Stream live video from your front door using an ESP32-S3 with a camera module. Includes an I2S MEMS microphone for two-way audio, a piezo buzzer for the chime, and connects to your phone via MQTT.',
     difficulty: 'Advanced',
-    partCount: 30,
     tags: ['IoT', 'Wi-Fi', 'ESP32'],
     bom: [
       { name: 'ESP32-S3 WROOM Module', qty: 1 },
@@ -534,7 +526,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Drive a HUB75 RGB LED matrix panel from an ESP32. Displays scrolling text, animations, or sensor data. The ESP32 bit-bangs the HUB75 protocol using I2S DMA for flicker-free output at high refresh rates.',
     difficulty: 'Intermediate',
-    partCount: 15,
     tags: ['Display', 'ESP32', 'Wi-Fi'],
     bom: [
       { name: 'ESP32-WROOM Module', qty: 1 },
@@ -556,7 +547,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Build your own adjustable bench PSU with voltage and current readout on an OLED screen. Uses a buck converter topology driven by an STM32 DAC for precise voltage control, with a high-side current sense amplifier for overcurrent protection.',
     difficulty: 'Advanced',
-    partCount: 55,
     tags: ['Power', 'Analog', 'STM32'],
     bom: [
       { name: 'STM32G071 MCU', qty: 1 },
@@ -578,7 +568,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Protect your custom lithium-ion battery packs. This 4-series BMS monitors individual cell voltages via an analog front end, performs passive cell balancing, and includes over-current, over-voltage, and under-voltage protection with a load disconnect MOSFET.',
     difficulty: 'Advanced',
-    partCount: 45,
     tags: ['Power', 'Analog', 'Safety'],
     bom: [
       { name: 'BQ76920 Battery Monitor IC', qty: 1 },
@@ -600,7 +589,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A coin-cell-friendly tracker that wakes periodically to get a GPS fix and transmits the coordinates over LoRa to a gateway up to 10km away. Uses an ultra-low-power STM32L0 MCU with aggressive sleep scheduling to last months on a single battery.',
     difficulty: 'Intermediate',
-    partCount: 22,
     tags: ['IoT', 'LoRa', 'GPS'],
     bom: [
       { name: 'STM32L072 MCU', qty: 1 },
@@ -622,18 +610,18 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A contactless musical instrument that uses two ultrasonic distance sensors to control pitch and volume independently. An ESP32 generates audio tones via I2S DAC output, creating an eerie theremin-like sound that responds to hand proximity.',
     difficulty: 'Beginner',
-    partCount: 14,
+
     tags: ['Audio', 'Sensors', 'Beginner'],
     bom: [
       { name: 'ESP32-WROOM Module', qty: 1 },
       { name: 'HC-SR04 Ultrasonic Sensor', qty: 2 },
       { name: 'PCM5102A I2S DAC Breakout', qty: 1 },
       { name: '3.5mm Audio Jack', qty: 1 },
-      { name: '3.3V LDO Regulator', qty: 1 },
+      { name: 'AMS1117-3.3 LDO Regulator', qty: 1 },
       { name: '10uF Decoupling Capacitors', qty: 3 },
     ],
     builderQuery:
-      'Digital theremin instrument. Needs ESP32-WROOM, two HC-SR04 ultrasonic distance sensors, PCM5102A I2S DAC, 3.5mm audio jack, 3.3V LDO regulator, and decoupling capacitors.',
+      'Digital theremin instrument. Needs ESP32-WROOM, two HC-SR04 ultrasonic distance sensors, PCM5102A I2S DAC, 3.5mm audio jack, AMS1117-3.3 LDO regulator, and decoupling capacitors.',
     platform: 'ESP32',
     voltage: 'USB 5V',
   },
@@ -644,11 +632,11 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'A dedicated servo driver board using the PCA9685 PWM controller IC. Connects over I2C to any MCU (Arduino, Pi, ESP32) and provides 16 independent 12-bit PWM channels. Includes a separate power input for servos to avoid brownouts.',
     difficulty: 'Beginner',
-    partCount: 20,
     tags: ['Motors', 'I2C', 'Beginner'],
     bom: [
       { name: 'PCA9685 PWM Driver IC', qty: 1 },
       { name: '25MHz Crystal Oscillator', qty: 1 },
+      { name: '0.1uF Decoupling Capacitors', qty: 2 },
       { name: '3-Pin Servo Headers', qty: 16 },
       { name: '10k I2C Pull-up Resistors', qty: 2 },
       { name: 'Screw Terminal (V+ Servo)', qty: 1 },
@@ -666,7 +654,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Replace mechanical switches with copper touch pads. Uses the MPR121 capacitive touch controller to detect 12 independent touch inputs, connected over I2C to an ATmega32U4 (the same chip in Arduino Leonardo) which appears as a native USB HID keyboard.',
     difficulty: 'Intermediate',
-    partCount: 18,
     tags: ['Keyboard', 'USB', 'I2C'],
     bom: [
       { name: 'ATmega32U4 MCU', qty: 1 },
@@ -688,7 +675,6 @@ const projects: ProjectIdea[] = [
     fullDescription:
       'Build a wideband SDR front-end around the RTL2832U + R820T2 chipset. This board adds proper impedance-matched antenna input, a band-pass filter bank switchable via GPIO, an LNA for weak signals, and a bias-tee output for powering active antennas.',
     difficulty: 'Advanced',
-    partCount: 60,
     tags: ['RF', 'Analog', 'USB'],
     bom: [
       { name: 'RTL2832U DVB-T Demodulator', qty: 1 },
@@ -726,6 +712,8 @@ export default function Projects() {
 
   useEffect(() => {
     if (!openProject) return
+    // Scroll to top when panel opens
+    window.scrollTo(0, 0)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpenProject(null)
     }
@@ -811,7 +799,7 @@ export default function Projects() {
             </div>
             <p className="proj-card-desc">{p.description}</p>
             <div className="proj-card-meta">
-              <span>{p.partCount} parts</span>
+              <span>{p.bom.reduce((acc, i) => acc + i.qty, 0)} parts</span>
             </div>
             <div className="proj-card-tags">
               {p.tags.map((t) => (
@@ -822,92 +810,96 @@ export default function Projects() {
         ))}
       </div>
 
-      {/* Slide-over */}
-      <div
-        className={`slideover-backdrop${openProject ? ' is-open' : ''}`}
-        onClick={() => setOpenProject(null)}
-        aria-hidden={!openProject}
-      />
-      <aside
-        className={`slideover-panel${openProject ? ' is-open' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={openProject ? `slide-title-${openProject.id}` : undefined}
-        aria-hidden={!openProject}
-      >
-        {openProject ? (
-          <>
-            <header className="slideover-head">
-              <div>
-                <p className="slideover-eyebrow">Project</p>
-                <h2 id={`slide-title-${openProject.id}`} className="slideover-title">
-                  {openProject.title}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="slideover-close"
-                onClick={() => setOpenProject(null)}
-                aria-label="Close panel"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6 18 18M18 6 6 18" />
-                </svg>
-              </button>
-            </header>
+      {createPortal(
+        <>
+          <div
+            className={`slideover-backdrop${openProject ? ' is-open' : ''}`}
+            onClick={() => setOpenProject(null)}
+            aria-hidden={!openProject}
+          />
+          <aside
+            className={`slideover-panel${openProject ? ' is-open' : ''}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={openProject ? `slide-title-${openProject.id}` : undefined}
+            aria-hidden={!openProject}
+          >
+            {openProject ? (
+              <>
+                <header className="slideover-head">
+                  <div>
+                    <p className="slideover-eyebrow">Project</p>
+                    <h2 id={`slide-title-${openProject.id}`} className="slideover-title">
+                      {openProject.title}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    className="slideover-close"
+                    onClick={() => setOpenProject(null)}
+                    aria-label="Close panel"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+                      <path d="M6 6 18 18M18 6 6 18" />
+                    </svg>
+                  </button>
+                </header>
 
-            <div className="slideover-body">
-              <div className="slideover-meta">
-                <Badge variant={difficultyVariant(openProject.difficulty)}>{openProject.difficulty}</Badge>
-                <span>{openProject.partCount} parts</span>
-              </div>
+                <div className="slideover-body">
+                  <div className="slideover-meta">
+                    <Badge variant={difficultyVariant(openProject.difficulty)}>{openProject.difficulty}</Badge>
+                    <span>{openProject.bom.reduce((acc, i) => acc + i.qty, 0)} parts</span>
+                  </div>
 
-              <p className="slideover-desc">{openProject.fullDescription}</p>
+                  <p className="slideover-desc">{openProject.fullDescription}</p>
 
-              <div className="bom-section">
-                <p className="slideover-section-title">Bill of Materials</p>
-                <div className="bom-table-container">
-                  <table className="bom-table">
-                    <thead>
-                      <tr>
-                        <th>Qty</th>
-                        <th>Component</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {openProject.bom.map((item, idx) => (
-                        <tr key={idx}>
-                          <td className="bom-qty">{item.qty}</td>
-                          <td className="bom-name">{item.name}</td>
-                        </tr>
+                  <div className="bom-section">
+                    <p className="slideover-section-title">Bill of Materials</p>
+                    <div className="bom-table-container">
+                      <table className="bom-table">
+                        <thead>
+                          <tr>
+                            <th>Qty</th>
+                            <th>Component</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {openProject.bom.map((item, idx) => (
+                            <tr key={idx}>
+                              <td className="bom-qty">{item.qty}</td>
+                              <td className="bom-name">{item.name}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="slideover-section-title">Tags</p>
+                    <div className="slideover-tags">
+                      {openProject.tags.map((t) => (
+                        <span key={t} className="proj-tag">{t}</span>
                       ))}
-                    </tbody>
-                  </table>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <p className="slideover-section-title">Tags</p>
-                <div className="slideover-tags">
-                  {openProject.tags.map((t) => (
-                    <span key={t} className="proj-tag">{t}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <footer className="slideover-foot">
-              <button
-                type="button"
-                className="slideover-cta"
-                onClick={() => findParts(openProject)}
-              >
-                Find these parts →
-              </button>
-            </footer>
-          </>
-        ) : null}
-      </aside>
+                <footer className="slideover-foot">
+                  <button
+                    type="button"
+                    className="slideover-cta"
+                    onClick={() => findParts(openProject)}
+                  >
+                    Find these parts →
+                  </button>
+                </footer>
+              </>
+            ) : null}
+          </aside>
+        </>,
+        document.body
+      )}
     </DiscoveryLayout>
   )
 }

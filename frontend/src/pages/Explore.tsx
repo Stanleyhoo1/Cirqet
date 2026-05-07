@@ -18,6 +18,88 @@ import { useDocumentMeta } from '../lib/useDocumentMeta'
 import ExploreChatPanel from '../explore/ExploreChatPanel'
 import './search.css'
 import './explore.css'
+import exploreImages from './exploreImages.json'
+
+
+/* -------------------------------------------------------------------------- */
+/* Category Image Cache — fetch real component images from database           */
+/* -------------------------------------------------------------------------- */
+interface CategoryImageCache {
+  [searchTerm: string]: {
+    image_url: string | null
+    mpn?: string | null
+    manufacturer?: string | null
+    description?: string | null
+    timestamp: number
+  }
+}
+
+const CATEGORY_IMAGE_CACHE_KEY = 'category_image_cache'
+const CATEGORY_IMAGE_CACHE_TTL = 24 * 60 * 60 * 1000 // 24 hours
+
+function getCategoryImageCache(): CategoryImageCache {
+  try {
+    const cached = sessionStorage.getItem(CATEGORY_IMAGE_CACHE_KEY)
+    return cached ? JSON.parse(cached) : {}
+  } catch {
+    return {}
+  }
+}
+
+function saveCategoryImageCache(cache: CategoryImageCache) {
+  try {
+    sessionStorage.setItem(CATEGORY_IMAGE_CACHE_KEY, JSON.stringify(cache))
+  } catch {
+    // ignore
+  }
+}
+
+async function fetchCategoryImage(searchTerm: string): Promise<string | null> {
+  // Check cache first
+  const cache = getCategoryImageCache()
+  const cached = cache[searchTerm]
+  if (cached && Date.now() - cached.timestamp < CATEGORY_IMAGE_CACHE_TTL) {
+    return cached.image_url
+  }
+
+  try {
+    const res = await fetch(`/api/search/category-image?query=${encodeURIComponent(searchTerm)}`, {
+      credentials: 'include',
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    
+    // Update cache
+    cache[searchTerm] = {
+      image_url: data.image_url,
+      mpn: data.mpn,
+      manufacturer: data.manufacturer,
+      description: data.description,
+      timestamp: Date.now(),
+    }
+    saveCategoryImageCache(cache)
+    
+    return data.image_url || null
+  } catch (err) {
+    console.warn(`Failed to fetch category image for "${searchTerm}":`, err)
+    return null
+  }
+}
+
+function useCategoryImage(searchTerm: string) {
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    setLoading(true)
+    void fetchCategoryImage(searchTerm).then((url) => {
+      setImageUrl(url)
+      setLoading(false)
+    })
+  }, [searchTerm])
+
+  return { imageUrl, loading }
+}
 
 /** Mirrors the constant in Landing.tsx — duplicated rather than exported
  *  because the two pages don't otherwise share a module. */
@@ -217,6 +299,7 @@ interface ExploreCategory {
   id: string
   title: string
   subtitle: string
+  image: string
   items: ExploreItem[]
 }
 
@@ -225,6 +308,7 @@ const exploreCategories: ExploreCategory[] = [
     id: 'passives',
     title: 'Passive Components',
     subtitle: 'The foundation of every circuit — resistors, capacitors, inductors, and more.',
+    image: '/images/explore/explore_passives.png',
     items: [
       { id: 'resistor', name: 'Resistors', desc: 'Limits current and divides voltages.', search: 'resistor' },
       { id: 'capacitor', name: 'Capacitors', desc: 'Stores energy temporarily, smooths power.', search: 'capacitor' },
@@ -238,6 +322,7 @@ const exploreCategories: ExploreCategory[] = [
     id: 'microcontrollers',
     title: 'Microcontrollers & Dev Boards',
     subtitle: 'The brains of your project — pick a platform and start building.',
+    image: '/images/explore/explore_microcontrollers.png',
     items: [
       { id: 'mcu', name: 'Microcontrollers', desc: 'Programmable ICs that run your firmware.', search: 'microcontroller' },
       { id: 'esp32', name: 'ESP32 Modules', desc: 'Wi-Fi and Bluetooth enabled MCUs.', search: 'ESP32' },
@@ -251,6 +336,7 @@ const exploreCategories: ExploreCategory[] = [
     id: 'power',
     title: 'Power & Regulation',
     subtitle: 'Voltage regulators, converters, and battery management.',
+    image: '/images/explore/explore_power.png',
     items: [
       { id: 'ldo', name: 'LDO Regulators', desc: 'Low dropout linear voltage regulators.', search: 'LDO voltage regulator' },
       { id: 'buck', name: 'Buck Converters', desc: 'Efficient step-down switching regulators.', search: 'buck converter' },
@@ -264,6 +350,7 @@ const exploreCategories: ExploreCategory[] = [
     id: 'sensors',
     title: 'Sensors & Measurement',
     subtitle: 'Temperature, motion, light, pressure, and environmental sensing.',
+    image: '/images/explore/explore_sensors.png',
     items: [
       { id: 'temperature', name: 'Temperature Sensors', desc: 'Measure temperature digitally or analog.', search: 'temperature sensor' },
       { id: 'imu', name: 'IMU / Accelerometers', desc: 'Motion sensing — acceleration, gyro, magnetometer.', search: 'accelerometer gyroscope IMU' },
@@ -277,6 +364,7 @@ const exploreCategories: ExploreCategory[] = [
     id: 'robotics',
     title: 'Robotics & Motors',
     subtitle: 'Motor drivers, encoders, servos, and everything to make things move.',
+    image: '/images/explore/explore_robotics.png',
     items: [
       { id: 'motor-driver', name: 'Motor Drivers', desc: 'H-bridge and gate drivers for DC and stepper motors.', search: 'motor driver' },
       { id: 'servo', name: 'Servo Motors', desc: 'Precision angular positioning actuators.', search: 'servo motor' },
@@ -290,6 +378,7 @@ const exploreCategories: ExploreCategory[] = [
     id: 'connectivity',
     title: 'Connectivity & Communication',
     subtitle: 'Wireless modules, transceivers, and interface ICs.',
+    image: '/images/explore/explore_connectivity.png',
     items: [
       { id: 'wifi', name: 'Wi-Fi Modules', desc: 'Add wireless internet connectivity.', search: 'WiFi module' },
       { id: 'bluetooth', name: 'Bluetooth / BLE', desc: 'Short-range wireless communication.', search: 'Bluetooth module' },
@@ -303,6 +392,7 @@ const exploreCategories: ExploreCategory[] = [
     id: 'audio-display',
     title: 'Audio & Displays',
     subtitle: 'Screens, speakers, LEDs, and audio processing.',
+    image: '/images/explore/explore_audio.png',
     items: [
       { id: 'oled', name: 'OLED Displays', desc: 'Small crisp displays for embedded UIs.', search: 'OLED display' },
       { id: 'tft', name: 'TFT LCD Displays', desc: 'Color screens with SPI or parallel interface.', search: 'TFT LCD display' },
@@ -379,6 +469,45 @@ function readSearchCache(): SearchCache | null {
 /* -------------------------------------------------------------------------- */
 /* Page                                                                        */
 /* -------------------------------------------------------------------------- */
+interface AnatomyCardProps {
+  item: ExploreItem
+  onSearch: (q: string) => void
+}
+
+function AnatomyCardWithImage({ item, onSearch }: AnatomyCardProps) {
+  const { imageUrl, loading } = useCategoryImage(item.search)
+  
+  // Fallback to static exploreImages if database image fetch fails
+  const displayImageUrl = imageUrl || exploreImages[item.search as keyof typeof exploreImages]
+
+  return (
+    <div className="theme-card anatomy-card">
+      <div className="anatomy-img-container">
+        {displayImageUrl ? (
+          <img 
+            src={displayImageUrl} 
+            alt={item.name}
+            className="anatomy-img"
+          />
+        ) : loading ? (
+          <Skeleton width="100%" height="100%" />
+        ) : (
+          <div className="anatomy-img-placeholder">
+            <span style={{ opacity: 0.5 }}>{item.name[0]}</span>
+          </div>
+        )}
+      </div>
+      <div style={{ flex: 1 }}>
+        <h3 className="theme-name">{item.name}</h3>
+        <p className="theme-desc">{item.desc}</p>
+        <button className="anatomy-btn" onClick={() => onSearch(item.search)}>
+          Search {item.name} →
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function Explore() {
   useDocumentMeta('Explore')
 
@@ -1018,29 +1147,26 @@ export default function Explore() {
         </p>
       </header>
 
-      <div className="explore-categories" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div className="explore-categories" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem', alignItems: 'start' }}>
         {exploreCategories.map((category) => (
           <details key={category.id} className="explore-section" id={category.id}>
-            <summary className="explore-section-head">
-              <div className="explore-section-head-left">
-                <h2 className="explore-section-title">{category.title}</h2>
-                <p className="explore-section-sub">{category.subtitle}</p>
-              </div>
-              <div className="explore-section-chevron">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m6 9 6 6 6-6" />
-                </svg>
+            <summary className="explore-section-head" style={{ backgroundImage: `url(${category.image})` }}>
+              <div className="explore-section-head-overlay"></div>
+              <div className="explore-section-head-content">
+                <div className="explore-section-head-left">
+                  <h2 className="explore-section-title">{category.title}</h2>
+                  <p className="explore-section-sub">{category.subtitle}</p>
+                </div>
+                <div className="explore-section-chevron">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </div>
               </div>
             </summary>
             <div className="theme-grid anatomy-grid">
               {category.items.map((item) => (
-                <div key={item.id} className="theme-card anatomy-card">
-                  <h3 className="theme-name">{item.name}</h3>
-                  <p className="theme-desc">{item.desc}</p>
-                  <button className="anatomy-btn" onClick={() => seedSearch(item.search)}>
-                    Search {item.name} →
-                  </button>
-                </div>
+                <AnatomyCardWithImage key={item.id} item={item} onSearch={seedSearch} />
               ))}
             </div>
           </details>

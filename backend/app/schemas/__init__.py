@@ -55,6 +55,13 @@ class DatabaseSearchResponse(BaseModel):
     count: int
 
 
+class CategoryImageResponse(BaseModel):
+    image_url: str | None
+    mpn: str | None
+    manufacturer: str | None
+    description: str | None
+
+
 class DatabaseRecommendRequest(BaseModel):
     query: str = Field(min_length=2, max_length=2000)
     max_price: float | None = Field(default=None, ge=0)
