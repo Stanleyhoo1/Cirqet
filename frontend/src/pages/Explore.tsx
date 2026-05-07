@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import DiscoveryLayout from '../layouts/DiscoveryLayout'
 import { Badge, EmptyState, Skeleton } from '../components/ui'
 import ComponentDetailModal, {
@@ -18,95 +18,15 @@ import { useDocumentMeta } from '../lib/useDocumentMeta'
 import ExploreChatPanel from '../explore/ExploreChatPanel'
 import './search.css'
 import './explore.css'
-import exploreImages from './exploreImages.json'
-
 
 /* -------------------------------------------------------------------------- */
-/* Category Image Cache — fetch real component images from database           */
+/* Constants                                                                   */
 /* -------------------------------------------------------------------------- */
-interface CategoryImageCache {
-  [searchTerm: string]: {
-    image_url: string | null
-    mpn?: string | null
-    manufacturer?: string | null
-    description?: string | null
-    timestamp: number
-  }
-}
-
-const CATEGORY_IMAGE_CACHE_KEY = 'category_image_cache'
-const CATEGORY_IMAGE_CACHE_TTL = 24 * 60 * 60 * 1000 // 24 hours
-
-function getCategoryImageCache(): CategoryImageCache {
-  try {
-    const cached = sessionStorage.getItem(CATEGORY_IMAGE_CACHE_KEY)
-    return cached ? JSON.parse(cached) : {}
-  } catch {
-    return {}
-  }
-}
-
-function saveCategoryImageCache(cache: CategoryImageCache) {
-  try {
-    sessionStorage.setItem(CATEGORY_IMAGE_CACHE_KEY, JSON.stringify(cache))
-  } catch {
-    // ignore
-  }
-}
-
-async function fetchCategoryImage(searchTerm: string): Promise<string | null> {
-  // Check cache first
-  const cache = getCategoryImageCache()
-  const cached = cache[searchTerm]
-  if (cached && Date.now() - cached.timestamp < CATEGORY_IMAGE_CACHE_TTL) {
-    return cached.image_url
-  }
-
-  try {
-    const res = await fetch(`/api/search/category-image?query=${encodeURIComponent(searchTerm)}`, {
-      credentials: 'include',
-    })
-    if (!res.ok) return null
-    const data = await res.json()
-    
-    // Update cache
-    cache[searchTerm] = {
-      image_url: data.image_url,
-      mpn: data.mpn,
-      manufacturer: data.manufacturer,
-      description: data.description,
-      timestamp: Date.now(),
-    }
-    saveCategoryImageCache(cache)
-    
-    return data.image_url || null
-  } catch (err) {
-    console.warn(`Failed to fetch category image for "${searchTerm}":`, err)
-    return null
-  }
-}
-
-function useCategoryImage(searchTerm: string) {
-  const [imageUrl, setImageUrl] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    setLoading(true)
-    void fetchCategoryImage(searchTerm).then((url) => {
-      setImageUrl(url)
-      setLoading(false)
-    })
-  }, [searchTerm])
-
-  return { imageUrl, loading }
-}
 
 /** Mirrors the constant in Landing.tsx — duplicated rather than exported
  *  because the two pages don't otherwise share a module. */
 const PENDING_CHAT_QUERY_KEY = 'pending_chat_query'
-/** Persists the user's preference for the "Ask AI" toggle next to the
- *  search bar. Off by default; flipping it changes submit behavior to
- *  open the chat drawer instead of running a vector/text search. */
+/** Persists the user's preference for the "Ask AI" toggle. */
 const NLP_MODE_KEY = 'explore_nlp_mode'
 
 /* -------------------------------------------------------------------------- */
@@ -197,10 +117,7 @@ function flattenItems(items: RawItem[]): ResultCardModel[] {
     }
     const score = relevanceScore(item.distance)
     // Drop listings without a product_url — there's nowhere for the user
-    // to actually buy the part, so it shouldn't pollute the results. If
-    // a component has zero buyable listings left after the filter, skip
-    // the whole component (we don't render the no-listings fallback card
-    // either, since "no buy link anywhere" is functionally a dead row).
+    // to actually buy the part, so it shouldn't pollute the results.
     const listings = (item.listings ?? []).filter((l) => !!l.product_url)
     if (listings.length === 0) {
       continue
@@ -242,7 +159,7 @@ function rawItemToPartDetail(item: RawItem): PartDetail {
     datasheet_url: item.datasheet_url,
     image_url: item.image_url,
     // Same filter as flattenItems — the modal shouldn't list suppliers
-    // we have no buy link for, since the user can't act on them.
+    // we have no buy link for.
     listings: (item.listings ?? [])
       .filter((l) => !!l.product_url)
       .map((l) => ({
@@ -288,121 +205,216 @@ const BookmarkSVG = ({ filled }: { filled: boolean }) => (
   </svg>
 )
 
-interface ExploreItem {
-  id: string
-  name: string
-  desc: string
-  search: string
-}
+/* -------------------------------------------------------------------------- */
+/* Homepage category data                                                      */
+/* -------------------------------------------------------------------------- */
 
-interface ExploreCategory {
-  id: string
-  title: string
-  subtitle: string
-  image: string
-  items: ExploreItem[]
-}
-
-const exploreCategories: ExploreCategory[] = [
-  {
-    id: 'passives',
-    title: 'Passive Components',
-    subtitle: 'The foundation of every circuit — resistors, capacitors, inductors, and more.',
-    image: '/images/explore/explore_passives.png',
-    items: [
-      { id: 'resistor', name: 'Resistors', desc: 'Limits current and divides voltages.', search: 'resistor' },
-      { id: 'capacitor', name: 'Capacitors', desc: 'Stores energy temporarily, smooths power.', search: 'capacitor' },
-      { id: 'inductor', name: 'Inductors', desc: 'Stores energy in a magnetic field, used in filters and power supplies.', search: 'inductor' },
-      { id: 'diode', name: 'Diodes', desc: 'One-way valve for electricity.', search: 'diode' },
-      { id: 'crystal', name: 'Crystals & Oscillators', desc: 'Provides precise clock signals for MCUs.', search: 'crystal oscillator' },
-      { id: 'fuse', name: 'Fuses', desc: 'Overcurrent protection for your circuit.', search: 'fuse' },
-    ],
-  },
-  {
-    id: 'microcontrollers',
-    title: 'Microcontrollers & Dev Boards',
-    subtitle: 'The brains of your project — pick a platform and start building.',
-    image: '/images/explore/explore_microcontrollers.png',
-    items: [
-      { id: 'mcu', name: 'Microcontrollers', desc: 'Programmable ICs that run your firmware.', search: 'microcontroller' },
-      { id: 'esp32', name: 'ESP32 Modules', desc: 'Wi-Fi and Bluetooth enabled MCUs.', search: 'ESP32' },
-      { id: 'stm32', name: 'STM32', desc: 'ARM Cortex-M microcontrollers for professional use.', search: 'STM32' },
-      { id: 'rp2040', name: 'RP2040', desc: 'Raspberry Pi dual-core MCU with PIO.', search: 'RP2040' },
-      { id: 'arduino', name: 'Arduino', desc: 'Beginner-friendly boards and modules.', search: 'Arduino' },
-      { id: 'fpga', name: 'FPGAs', desc: 'Reconfigurable logic for custom hardware.', search: 'FPGA' },
-    ],
-  },
-  {
-    id: 'power',
-    title: 'Power & Regulation',
-    subtitle: 'Voltage regulators, converters, and battery management.',
-    image: '/images/explore/explore_power.png',
-    items: [
-      { id: 'ldo', name: 'LDO Regulators', desc: 'Low dropout linear voltage regulators.', search: 'LDO voltage regulator' },
-      { id: 'buck', name: 'Buck Converters', desc: 'Efficient step-down switching regulators.', search: 'buck converter' },
-      { id: 'boost', name: 'Boost Converters', desc: 'Step-up voltage from low sources.', search: 'boost converter' },
-      { id: 'mosfet', name: 'MOSFETs', desc: 'Electronic switches for high-current loads.', search: 'MOSFET' },
-      { id: 'battery-charger', name: 'Battery Chargers', desc: 'Li-Po and Li-Ion charging ICs.', search: 'battery charger IC' },
-      { id: 'usb-pd', name: 'USB Power Delivery', desc: 'USB-C PD controllers and negotiation ICs.', search: 'USB PD controller' },
-    ],
-  },
-  {
-    id: 'sensors',
-    title: 'Sensors & Measurement',
-    subtitle: 'Temperature, motion, light, pressure, and environmental sensing.',
-    image: '/images/explore/explore_sensors.png',
-    items: [
-      { id: 'temperature', name: 'Temperature Sensors', desc: 'Measure temperature digitally or analog.', search: 'temperature sensor' },
-      { id: 'imu', name: 'IMU / Accelerometers', desc: 'Motion sensing — acceleration, gyro, magnetometer.', search: 'accelerometer gyroscope IMU' },
-      { id: 'pressure', name: 'Pressure Sensors', desc: 'Barometric and differential pressure.', search: 'pressure sensor' },
-      { id: 'light', name: 'Light Sensors', desc: 'Ambient light, UV, and color sensing.', search: 'light sensor' },
-      { id: 'current', name: 'Current Sensors', desc: 'Measure current flow non-invasively.', search: 'current sensor' },
-      { id: 'distance', name: 'Distance / Proximity', desc: 'Ultrasonic, ToF, and IR distance measurement.', search: 'distance sensor' },
-    ],
-  },
-  {
-    id: 'robotics',
-    title: 'Robotics & Motors',
-    subtitle: 'Motor drivers, encoders, servos, and everything to make things move.',
-    image: '/images/explore/explore_robotics.png',
-    items: [
-      { id: 'motor-driver', name: 'Motor Drivers', desc: 'H-bridge and gate drivers for DC and stepper motors.', search: 'motor driver' },
-      { id: 'servo', name: 'Servo Motors', desc: 'Precision angular positioning actuators.', search: 'servo motor' },
-      { id: 'stepper', name: 'Stepper Motors', desc: 'Precise multi-step rotational motors.', search: 'stepper motor driver' },
-      { id: 'encoder', name: 'Encoders', desc: 'Rotary and linear position feedback.', search: 'rotary encoder' },
-      { id: 'relay', name: 'Relays', desc: 'Electromechanical switches for high-power loads.', search: 'relay' },
-      { id: 'solenoid', name: 'Solenoid Drivers', desc: 'Drive linear actuators and valves.', search: 'solenoid driver' },
-    ],
-  },
-  {
-    id: 'connectivity',
-    title: 'Connectivity & Communication',
-    subtitle: 'Wireless modules, transceivers, and interface ICs.',
-    image: '/images/explore/explore_connectivity.png',
-    items: [
-      { id: 'wifi', name: 'Wi-Fi Modules', desc: 'Add wireless internet connectivity.', search: 'WiFi module' },
-      { id: 'bluetooth', name: 'Bluetooth / BLE', desc: 'Short-range wireless communication.', search: 'Bluetooth module' },
-      { id: 'lora', name: 'LoRa', desc: 'Long-range, low-power IoT communication.', search: 'LoRa transceiver' },
-      { id: 'can', name: 'CAN Bus', desc: 'Automotive and industrial networking.', search: 'CAN transceiver' },
-      { id: 'usb', name: 'USB Controllers', desc: 'USB interface and hub controller ICs.', search: 'USB controller' },
-      { id: 'ethernet', name: 'Ethernet', desc: 'Wired networking PHYs and transformers.', search: 'Ethernet PHY' },
-    ],
-  },
-  {
-    id: 'audio-display',
-    title: 'Audio & Displays',
-    subtitle: 'Screens, speakers, LEDs, and audio processing.',
-    image: '/images/explore/explore_audio.png',
-    items: [
-      { id: 'oled', name: 'OLED Displays', desc: 'Small crisp displays for embedded UIs.', search: 'OLED display' },
-      { id: 'tft', name: 'TFT LCD Displays', desc: 'Color screens with SPI or parallel interface.', search: 'TFT LCD display' },
-      { id: 'led', name: 'LEDs', desc: 'Indicator, power, and addressable RGB LEDs.', search: 'LED' },
-      { id: 'audio-amp', name: 'Audio Amplifiers', desc: 'Class-D and Class-AB speaker drivers.', search: 'audio amplifier' },
-      { id: 'dac', name: 'DACs', desc: 'Digital-to-analog converters for audio output.', search: 'DAC audio' },
-      { id: 'codec', name: 'Audio Codecs', desc: 'Combined ADC+DAC for full audio I/O.', search: 'audio codec' },
-    ],
-  },
+const QUICK_CATS = [
+  { id: 'microcontrollers', title: 'Microcontrollers', image: '/images/explore/explore_microcontrollers.png', search: 'microcontroller' },
+  { id: 'sensors', title: 'Sensors', image: '/images/explore/explore_sensors.png', search: 'sensor' },
+  { id: 'power', title: 'Power & Regulation', image: '/images/explore/explore_power.png', search: 'voltage regulator' },
+  { id: 'passives', title: 'Passives', image: '/images/explore/explore_passives.png', search: 'resistor capacitor' },
+  { id: 'wireless', title: 'Wireless & RF', image: '/images/explore/explore_connectivity.png', search: 'WiFi bluetooth module' },
+  { id: 'motors', title: 'Motors & Robotics', image: '/images/explore/explore_robotics.png', search: 'motor driver' },
+  { id: 'displays', title: 'Displays & Lighting', image: '/images/explore/explore_audio.png', search: 'OLED display LED' },
 ]
+
+const SHELF_DEFS = [
+  { id: 'microcontrollers', title: 'Microcontrollers & Dev Boards', search: 'microcontroller' },
+  { id: 'sensors', title: 'Sensors & Measurement', search: 'sensor' },
+  { id: 'power', title: 'Power & Regulation', search: 'voltage regulator' },
+  { id: 'passives', title: 'Passive Components', search: 'resistor' },
+  { id: 'wireless', title: 'Wireless & Connectivity', search: 'WiFi bluetooth' },
+  { id: 'motors', title: 'Motors & Robotics', search: 'motor driver' },
+  { id: 'displays', title: 'Displays & Lighting', search: 'OLED display' },
+]
+
+/* -------------------------------------------------------------------------- */
+/* CategoryShelf — lazy-loaded horizontal product row                         */
+/* -------------------------------------------------------------------------- */
+
+interface CategoryShelfProps {
+  title: string
+  searchTerm: string
+  onSearch: (q: string) => void
+  onPartSelect: (part: PartDetail) => void
+  onAddToCart: (c: ResultCardModel) => void
+  onToggleSaved: (c: ResultCardModel) => void
+  cartHas: (partNo: string) => boolean
+  isSaved: (partNo: string) => boolean
+}
+
+function CategoryShelf({
+  title,
+  searchTerm,
+  onSearch,
+  onPartSelect,
+  onAddToCart,
+  onToggleSaved,
+  cartHas,
+  isSaved,
+}: CategoryShelfProps) {
+  const [items, setItems] = useState<ResultCardModel[]>([])
+  const [loading, setLoading] = useState(false)
+  const [fetched, setFetched] = useState(false)
+  const shelfRef = useRef<HTMLElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (fetched) return
+    const el = shelfRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0].isIntersecting) return
+        setFetched(true)
+        observer.disconnect()
+        setLoading(true)
+        fetch('/api/search/database', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: searchTerm, limit: 20 }),
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (!data?.results) return
+            const flat = flattenItems(data.results as RawItem[])
+            // One card per unique component — show the best-price listing only.
+            const seen = new Set<string>()
+            const deduped: ResultCardModel[] = []
+            for (const card of flat) {
+              if (!seen.has(card.raw.id)) {
+                seen.add(card.raw.id)
+                deduped.push(card)
+              }
+            }
+            setItems(deduped.slice(0, 12))
+          })
+          .catch(() => {/* ignore — shelf just stays empty */})
+          .finally(() => setLoading(false))
+      },
+      { rootMargin: '300px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [fetched, searchTerm])
+
+  const scroll = (dir: 1 | -1) => {
+    scrollRef.current?.scrollBy({ left: dir * (186 + 12) * 3, behavior: 'smooth' })
+  }
+
+  const showNav = !loading && items.length > 4
+
+  return (
+    <section className="category-shelf" ref={shelfRef}>
+      <div className="category-shelf-header">
+        <h2 className="category-shelf-title">{title}</h2>
+        <button type="button" className="category-shelf-see-all" onClick={() => onSearch(searchTerm)}>
+          See all →
+        </button>
+      </div>
+      <div className="category-shelf-container">
+        {showNav && (
+          <button
+            type="button"
+            className="category-shelf-nav prev"
+            onClick={() => scroll(-1)}
+            aria-label="Scroll left"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+        )}
+
+        <div className="category-shelf-scroll" ref={scrollRef}>
+          {loading ? (
+            Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="mini-product-card-skeleton">
+                <Skeleton width="100%" height={140} />
+                <div style={{ padding: '11px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <Skeleton width="72%" height={13} />
+                  <Skeleton width="100%" height={10} />
+                  <Skeleton width="50%" height={10} />
+                  <Skeleton width={50} height={18} style={{ marginTop: 3 }} />
+                  <Skeleton width="100%" height={30} radius={8} style={{ marginTop: 2 }} />
+                </div>
+              </div>
+            ))
+          ) : (
+            items.map((c) => {
+              const added = cartHas(c.partNo)
+              const saved = isSaved(c.partNo)
+              return (
+                <article
+                  key={c.cardId}
+                  className="mini-product-card"
+                  onClick={() => onPartSelect(rawItemToPartDetail(c.raw))}
+                >
+                  <div className="mini-product-card-img">
+                    {c.imageUrl
+                      ? <img src={c.imageUrl} alt={c.partNo} />
+                      : <span className="mini-product-card-placeholder">IC</span>
+                    }
+                  </div>
+                  <div className="mini-product-card-body">
+                    <span className="mini-product-card-pn">{c.partNo}</span>
+                    {c.description && (
+                      <p className="mini-product-card-desc">{c.description}</p>
+                    )}
+                    <span className="mini-product-card-price">{fmtPrice(c.price)}</span>
+                    <div className="mini-product-card-meta">
+                      <span className="mini-product-card-supplier">{c.supplier}</span>
+                      {c.stock === 'in_stock' && <Badge variant="blue">In Stock</Badge>}
+                      {c.stock === 'low' && <Badge variant="orange">Low</Badge>}
+                    </div>
+                    <div
+                      className="mini-product-card-actions"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        className={`mini-product-card-add${added ? ' is-added' : ''}`}
+                        onClick={() => onAddToCart(c)}
+                        aria-label={added ? `${c.partNo} added` : `Add ${c.partNo} to cart`}
+                      >
+                        {added ? <CheckSVG /> : <PlusSVG />}
+                        <span>{added ? 'Added' : 'Add'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`mini-product-card-save${saved ? ' is-saved' : ''}`}
+                        onClick={() => onToggleSaved(c)}
+                        aria-pressed={saved}
+                        aria-label={saved ? 'Remove from saved' : 'Save'}
+                      >
+                        <BookmarkSVG filled={saved} />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              )
+            })
+          )}
+        </div>
+
+        {showNav && (
+          <button
+            type="button"
+            className="category-shelf-nav next"
+            onClick={() => scroll(1)}
+            aria-label="Scroll right"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
 
 /* -------------------------------------------------------------------------- */
 /* Dual-handle slider                                                          */
@@ -441,7 +453,7 @@ function DualSlider({ min, max, step = 1, value, onChange }: DualSliderProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Persistence — keep the latest results around when navigating between tabs    */
+/* Persistence — keep the latest results around when navigating between tabs  */
 /* -------------------------------------------------------------------------- */
 const SEARCH_CACHE_KEY = 'cirqet_search_state'
 const SEARCH_CACHE_TTL_MS = 60 * 60 * 1000
@@ -469,45 +481,6 @@ function readSearchCache(): SearchCache | null {
 /* -------------------------------------------------------------------------- */
 /* Page                                                                        */
 /* -------------------------------------------------------------------------- */
-interface AnatomyCardProps {
-  item: ExploreItem
-  onSearch: (q: string) => void
-}
-
-function AnatomyCardWithImage({ item, onSearch }: AnatomyCardProps) {
-  const { imageUrl, loading } = useCategoryImage(item.search)
-  
-  // Fallback to static exploreImages if database image fetch fails
-  const displayImageUrl = imageUrl || exploreImages[item.search as keyof typeof exploreImages]
-
-  return (
-    <div className="theme-card anatomy-card">
-      <div className="anatomy-img-container">
-        {displayImageUrl ? (
-          <img 
-            src={displayImageUrl} 
-            alt={item.name}
-            className="anatomy-img"
-          />
-        ) : loading ? (
-          <Skeleton width="100%" height="100%" />
-        ) : (
-          <div className="anatomy-img-placeholder">
-            <span style={{ opacity: 0.5 }}>{item.name[0]}</span>
-          </div>
-        )}
-      </div>
-      <div style={{ flex: 1 }}>
-        <h3 className="theme-name">{item.name}</h3>
-        <p className="theme-desc">{item.desc}</p>
-        <button className="anatomy-btn" onClick={() => onSearch(item.search)}>
-          Search {item.name} →
-        </button>
-      </div>
-    </div>
-  )
-}
-
 export default function Explore() {
   useDocumentMeta('Explore')
 
@@ -532,31 +505,18 @@ export default function Explore() {
   const [history, setHistory] = useState<SearchHistoryEntry[]>(() => getSearchHistory())
   const [historyOpen, setHistoryOpen] = useState(false)
 
-  // Chat drawer + "Ask AI" toggle. They're now coupled: the toggle's
-  // visual `on` state == drawer is open, so clicking the toggle pops
-  // the drawer immediately (no double-typing) and clicking the backdrop
-  // / close button / Esc deselects the toggle. `nlpMode` is still
-  // persisted in localStorage so a user who left the drawer open last
-  // visit lands back in chat mode.
+  // Chat drawer + "Ask AI" toggle.
   const [chatOpen, setChatOpen] = useState<boolean>(() => {
     try { return window.localStorage.getItem(NLP_MODE_KEY) === '1' } catch { return false }
   })
   const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(null)
-  // `initialChatDraft` prefills the kickoff textarea WITHOUT auto-sending.
-  // Used when the user types in the search bar then clicks Ask AI — we
-  // carry the text over so they don't have to retype, but they still get
-  // to refine + click Send.
   const [initialChatDraft, setInitialChatDraft] = useState<string | null>(null)
 
   useEffect(() => {
     try { window.localStorage.setItem(NLP_MODE_KEY, chatOpen ? '1' : '0') } catch { /* ignore */ }
   }, [chatOpen])
 
-  // Hand-off from Landing's hero search: a `pending_chat_query` in
-  // sessionStorage means the user submitted on / and bounced through
-  // /signup or arrived already-logged-in. Auto-open the drawer and ship
-  // the query as the first message, then drain the slot so a refresh
-  // doesn't re-fire it.
+  // Hand-off from Landing's hero search.
   useEffect(() => {
     let q: string | null = null
     try { q = window.sessionStorage.getItem(PENDING_CHAT_QUERY_KEY) } catch { /* ignore */ }
@@ -588,16 +548,6 @@ export default function Explore() {
     }
     return out
   }, [history, query])
-
-  const location = useLocation()
-  const anatomyRef = useRef<HTMLElement | null>(null)
-
-  // Scroll to the matching section when arriving with #hash in the URL.
-  useEffect(() => {
-    if (location.hash === '#anatomy' && anatomyRef.current) {
-      anatomyRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }, [location.hash])
 
   // Close the dropdown when clicking anywhere outside.
   useEffect(() => {
@@ -716,14 +666,9 @@ export default function Explore() {
 
   const handleAskAiClick = () => {
     if (chatOpen) {
-      // Toggle is on → close the drawer (deselects the toggle visually).
       setChatOpen(false)
       return
     }
-    // Toggle was off → open the drawer. Carry whatever the user typed in
-    // the search bar over to the chat composer so they don't have to type
-    // it twice; this is a draft (pre-fill, no auto-send) so they can
-    // still refine before hitting send.
     const draft = query.trim()
     if (draft) {
       setInitialChatDraft(draft)
@@ -804,9 +749,6 @@ export default function Explore() {
       }
       return true
     })
-    // Sort by relevance (highest matchScore first). Tie-break: in-stock before
-    // out-of-stock, then by price ascending so the cheapest in-stock listing of
-    // an equally-relevant part wins.
     const stockRank: Record<StockLevel, number> = { in_stock: 0, low: 1, unknown: 2, out: 3 }
     return filtered.sort((a, b) => {
       if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore
@@ -827,6 +769,35 @@ export default function Explore() {
     else next.add(key)
     setter(next)
   }
+
+  const handleAddToCart = (c: ResultCardModel) =>
+    addItem({
+      partNo: c.partNo,
+      name: c.name || c.partNo,
+      description: c.description,
+      supplier: c.supplier,
+      unitPrice: c.price ?? 0,
+      imageUrl: c.imageUrl,
+      category: c.category,
+      datasheetUrl: c.datasheetUrl,
+      productUrl: c.productUrl,
+      manufacturer: c.raw.manufacturer ?? undefined,
+      mpn: c.raw.mpn ?? undefined,
+    })
+
+  const handleToggleSaved = (c: ResultCardModel) =>
+    toggleSaved({
+      partNo: c.partNo,
+      name: c.name || c.partNo,
+      description: c.description,
+      supplier: c.supplier,
+      unitPrice: c.price,
+      stock: c.stock,
+      category: c.category,
+      imageUrl: c.imageUrl,
+      productUrl: c.productUrl,
+      savedAt: Date.now(),
+    })
 
   return (
     <DiscoveryLayout>
@@ -877,7 +848,7 @@ export default function Explore() {
                   <button
                     type="button"
                     className="search-history-row"
-                    onMouseDown={(e) => e.preventDefault() /* keep input focus */}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => pickHistory(entry)}
                   >
                     <span className="search-history-icon" aria-hidden="true">
@@ -1139,39 +1110,43 @@ export default function Explore() {
           </div>
         ) : (
           <>
-      <header className="discovery-page-header">
-        <p className="discovery-page-eyebrow">Explore & Learn</p>
-        <h1 className="discovery-page-title">Hardware building blocks.</h1>
-        <p className="discovery-page-sub">
-          Learn the basics of component anatomy, find starter kits for your next PCB, or decode standard terminology.
-        </p>
-      </header>
+            <header className="discovery-page-header">
+              <p className="discovery-page-eyebrow">Component Catalog</p>
+              <h1 className="discovery-page-title">Find exactly what you need.</h1>
+              <p className="discovery-page-sub">
+                Browse thousands of parts from top suppliers, organized by category.
+              </p>
+            </header>
 
-      <div className="explore-categories" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem', alignItems: 'start' }}>
-        {exploreCategories.map((category) => (
-          <details key={category.id} className="explore-section" id={category.id}>
-            <summary className="explore-section-head" style={{ backgroundImage: `url(${category.image})` }}>
-              <div className="explore-section-head-overlay"></div>
-              <div className="explore-section-head-content">
-                <div className="explore-section-head-left">
-                  <h2 className="explore-section-title">{category.title}</h2>
-                  <p className="explore-section-sub">{category.subtitle}</p>
-                </div>
-                <div className="explore-section-chevron">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </div>
-              </div>
-            </summary>
-            <div className="theme-grid anatomy-grid">
-              {category.items.map((item) => (
-                <AnatomyCardWithImage key={item.id} item={item} onSearch={seedSearch} />
+            <div className="explore-quick-cats">
+              {QUICK_CATS.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className="explore-quick-cat"
+                  onClick={() => seedSearch(cat.search)}
+                  aria-label={`Browse ${cat.title}`}
+                >
+                  <div className="explore-quick-cat-bg" style={{ backgroundImage: `url(${cat.image})` }} />
+                  <div className="explore-quick-cat-overlay" />
+                  <span className="explore-quick-cat-label">{cat.title}</span>
+                </button>
               ))}
             </div>
-          </details>
-        ))}
-      </div>
+
+            {SHELF_DEFS.map((shelf) => (
+              <CategoryShelf
+                key={shelf.id}
+                title={shelf.title}
+                searchTerm={shelf.search}
+                onSearch={seedSearch}
+                onPartSelect={setSelectedPart}
+                onAddToCart={handleAddToCart}
+                onToggleSaved={handleToggleSaved}
+                cartHas={cartHas}
+                isSaved={isSaved}
+              />
+            ))}
           </>
         )}
 

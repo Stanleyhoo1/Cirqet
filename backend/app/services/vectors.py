@@ -102,6 +102,58 @@ def upsert_aggregated_embeddings(db: Session, items: list[AggregatedSearchItem])
         )
 
 
+def part_embeddings_fallback_search(
+    keywords: str,
+    db: Session,
+    limit: int,
+) -> list[tuple[AggregatedSearchItem, float]]:
+    """Search part_embeddings using keyword matching on the content column.
+
+    Used as a fallback by /search/database when the components table is empty.
+    Hash-based vectors aren't suited for semantic similarity (all distances ~1.0),
+    so we use ILIKE on the pre-built content string instead. Returns a fixed
+    distance of 0.40 (~80% relevance in the frontend's scoring).
+    """
+    from sqlalchemy import or_
+
+    terms = [t for t in re.split(r"[^a-z0-9]+", keywords.lower()) if len(t) >= 3]
+
+    if terms:
+        # AND-match first: every term must appear somewhere in the content.
+        and_filters = [PartEmbedding.content.ilike(f"%{t}%") for t in terms]
+        parts = (
+            db.query(PartEmbedding)
+            .filter(PartEmbedding.raw_payload.is_not(None), *and_filters)
+            .limit(limit)
+            .all()
+        )
+        if not parts:
+            # Relax to OR-match: at least one term matches.
+            or_filters = [PartEmbedding.content.ilike(f"%{t}%") for t in terms]
+            parts = (
+                db.query(PartEmbedding)
+                .filter(PartEmbedding.raw_payload.is_not(None), or_(*or_filters))
+                .limit(limit)
+                .all()
+            )
+    else:
+        parts = (
+            db.query(PartEmbedding)
+            .filter(PartEmbedding.raw_payload.is_not(None))
+            .limit(limit)
+            .all()
+        )
+
+    results: list[tuple[AggregatedSearchItem, float]] = []
+    for part in parts:
+        try:
+            item_data = json.loads(part.raw_payload)
+            results.append((AggregatedSearchItem(**item_data), 0.40))
+        except Exception as exc:
+            logger.error("Failed to decode raw_payload for %s: %s", part.part_key, exc)
+    return results
+
+
 def vector_cache_search(
     keywords: str,
     db: Session,

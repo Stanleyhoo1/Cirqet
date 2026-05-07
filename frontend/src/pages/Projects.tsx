@@ -41,7 +41,7 @@ const projects: ProjectIdea[] = [
     description: 'Track soil moisture, temperature, and humidity with phone alerts.',
     fullDescription:
       'A battery- or solar-powered indoor/outdoor monitor that samples soil capacitance, ambient temperature, and humidity every few minutes. Wakes from deep sleep, transmits over BLE or Wi-Fi to a phone app, and sends push alerts on threshold breaches. Designed to last a growing season on a single battery.',
-    difficulty: 'Beginner',
+    difficulty: 'Intermediate',
 
     tags: ['BLE', 'Sensors', 'Battery'],
     bom: [
@@ -50,6 +50,7 @@ const projects: ProjectIdea[] = [
       { name: 'Capacitive Soil Moisture Probe', qty: 1 },
       { name: '18650 Li-ion Battery Holder', qty: 1 },
       { name: 'TP4056 Lipo Charger IC', qty: 1 },
+      { name: 'AMS1117-3.3 LDO Regulator', qty: 1 },
       { name: '10k Pull-up Resistors', qty: 4 },
       { name: '10uF Decoupling Capacitors', qty: 3 },
     ],
@@ -64,14 +65,16 @@ const projects: ProjectIdea[] = [
     description: 'Compact Bluetooth tracker with motion detection and battery reporting.',
     fullDescription:
       'A pocket-sized BLE tag that pairs with your phone, reports last-known location, and alerts when motion is detected outside a geofence. Uses an accelerometer to wake the radio only on movement, dramatically extending CR2032 battery life.',
-    difficulty: 'Intermediate',
+    difficulty: 'Advanced',
 
     tags: ['BLE', 'Accelerometer', 'CR2032'],
     bom: [
       { name: 'NRF52832 BLE SoC', qty: 1 },
       { name: 'LIS3DH Accelerometer', qty: 1 },
       { name: 'CR2032 Coin Cell Holder', qty: 1 },
+      { name: '32MHz Crystal + 12pF Load Caps', qty: 1 },
       { name: '32.768kHz Crystal', qty: 1 },
+      { name: 'Chip Antenna (2.4GHz)', qty: 1 },
       { name: 'SMD Push Button', qty: 1 },
       { name: '0.1uF & 1uF Capacitors', qty: 6 },
     ],
@@ -134,7 +137,7 @@ const projects: ProjectIdea[] = [
     description: 'Evaluate 5V and 12V drivers with current sensing + thermal feedback.',
     fullDescription:
       'A bench fixture for characterizing brushed and brushless motor drivers across PWM frequencies and supply rails. Onboard current sensing and thermistor reads stream over USB-CDC to a host plotter.',
-    difficulty: 'Beginner',
+    difficulty: 'Intermediate',
 
     tags: ['Motors', 'Power', 'Test'],
     bom: [
@@ -161,11 +164,13 @@ const projects: ProjectIdea[] = [
     tags: ['Logger', 'SD card', 'E-ink'],
     bom: [
       { name: 'RP2040 / STM32F4', qty: 1 },
+      { name: 'W25Q16JV External SPI Flash', qty: 1 },
       { name: 'MicroSD Card Socket', qty: 1 },
       { name: '1.54" E-Ink Display', qty: 1 },
       { name: 'MCP3204 12-bit ADC', qty: 1 },
       { name: 'USB-C Receptacle (16-pin)', qty: 1 },
       { name: 'TP4056 Charger IC', qty: 1 },
+      { name: 'AMS1117-3.3 LDO Regulator', qty: 1 },
       { name: 'Tactile Switches', qty: 4 },
     ],
     builderQuery:
@@ -228,6 +233,7 @@ const projects: ProjectIdea[] = [
     tags: ['Audio', 'USB', 'RP2040'],
     bom: [
       { name: 'RP2040 MCU', qty: 1 },
+      { name: 'W25Q16JV External SPI Flash', qty: 1 },
       { name: '10k Linear Potentiometers', qty: 4 },
       { name: 'Rotary Encoders', qty: 4 },
       { name: 'Arcade Buttons', qty: 8 },
@@ -364,6 +370,7 @@ const projects: ProjectIdea[] = [
       { name: '1N4148 Diodes', qty: 9 },
       { name: 'USB-C Receptacle', qty: 1 },
       { name: '12MHz Crystal', qty: 1 },
+      { name: '12pF Crystal Load Capacitors', qty: 2 },
     ],
     builderQuery:
       '9-key macro pad with a rotary encoder for volume control. Uses RP2040 MCU, 16Mbit external flash, EC11 rotary encoder, 9 mechanical switches with 1N4148 diodes, and a 12MHz crystal.',
@@ -446,6 +453,7 @@ const projects: ProjectIdea[] = [
       { name: 'ESP32-S3 WROOM Module', qty: 1 },
       { name: '2.8" ILI9341 SPI TFT Display', qty: 1 },
       { name: 'TP4056 Li-Po Charger', qty: 1 },
+      { name: 'AMS1117-3.3 LDO Regulator', qty: 1 },
       { name: 'I2S Audio DAC (MAX98357A)', qty: 1 },
       { name: 'Tactile Switches (D-Pad/A/B)', qty: 6 },
       { name: 'Micro SD Card Slot', qty: 1 },
@@ -458,22 +466,23 @@ const projects: ProjectIdea[] = [
   {
     id: 'oscilloscope',
     title: 'Digital Oscilloscope',
-    description: 'A 1Msps pocket oscilloscope built around the Raspberry Pi Pico.',
+    description: 'A 500ksps pocket oscilloscope built around the Raspberry Pi Pico.',
     fullDescription:
-      'Turn an RP2040 into a capable pocket oscilloscope. Uses the built-in ADC and PIO state machines to sample analog signals at 1Msps, displaying waveforms on a small OLED screen with rotary encoder controls.',
-    difficulty: 'Intermediate',
+      'Turn an RP2040 into a capable pocket oscilloscope. Uses the built-in ADC and PIO state machines to sample analog signals at up to 500ksps, displaying waveforms on a small OLED screen with rotary encoder controls.',
+    difficulty: 'Advanced',
 
     tags: ['RP2040', 'Analog', 'Display'],
     bom: [
       { name: 'RP2040 MCU', qty: 1 },
+      { name: 'W25Q16JV External SPI Flash', qty: 1 },
       { name: '1.3" I2C OLED Display', qty: 1 },
       { name: 'Rotary Encoder', qty: 1 },
       { name: 'BNC Connector', qty: 1 },
-      { name: 'TL072 Op-Amp (Buffer)', qty: 1 },
+      { name: 'MCP6002 RRIO Op-Amp (Buffer)', qty: 1 },
       { name: 'Voltage Divider Resistors', qty: 4 },
     ],
     builderQuery:
-      'Pocket digital oscilloscope. Needs an RP2040 MCU, a 1.3 inch OLED display, rotary encoder for UI, BNC connector for probes, and a TL072 op-amp for the analog input buffer circuit.',
+      'Pocket digital oscilloscope. Needs an RP2040 MCU, W25Q16 external flash, a 1.3 inch OLED display, rotary encoder for UI, BNC connector for probes, and an MCP6002 single-supply RRIO op-amp for the analog input buffer circuit.',
     platform: 'RP2040',
     voltage: 'USB',
   },
@@ -487,14 +496,14 @@ const projects: ProjectIdea[] = [
     tags: ['Automotive', 'STM32', 'USB'],
     bom: [
       { name: 'STM32F042 MCU', qty: 1 },
-      { name: 'MCP2551 CAN Transceiver', qty: 1 },
+      { name: 'SN65HVD230 CAN Transceiver', qty: 1 },
       { name: 'USB-C Receptacle', qty: 1 },
       { name: 'DB9 or Screw Terminal (CAN)', qty: 1 },
       { name: 'ESD Protection TVS Diode', qty: 2 },
       { name: '8MHz Crystal', qty: 1 },
     ],
     builderQuery:
-      'USB to CAN bus analyzer. Needs STM32F042 MCU, MCP2551 CAN transceiver, USB-C connector, DB9 connector for CAN bus, TVS ESD diodes, and an 8MHz crystal.',
+      'USB to CAN bus analyzer. Needs STM32F042 MCU, SN65HVD230 3.3V CAN transceiver, USB-C connector, DB9 connector for CAN bus, TVS ESD diodes, and an 8MHz crystal.',
     platform: 'STM32',
     voltage: 'USB',
   },
@@ -572,13 +581,13 @@ const projects: ProjectIdea[] = [
     bom: [
       { name: 'BQ76920 Battery Monitor IC', qty: 1 },
       { name: 'STM32L011 Low-Power MCU', qty: 1 },
-      { name: 'Cell Balancing Resistors (10Ω 1W)', qty: 4 },
+      { name: 'Cell Balancing Resistors (10Ω 3W)', qty: 4 },
       { name: 'N-Channel MOSFET (Load Switch)', qty: 2 },
       { name: 'NTC Thermistors (10k)', qty: 2 },
       { name: '18650 Battery Holders', qty: 4 },
     ],
     builderQuery:
-      'Battery management system for 4S lithium-ion. Needs BQ76920 battery monitor, STM32L011 low-power MCU, 10 ohm 1W balancing resistors, N-channel MOSFETs for load switching, NTC thermistors, and 18650 holders.',
+      'Battery management system for 4S lithium-ion. Needs BQ76920 battery monitor, STM32L011 low-power MCU, 10 ohm 3W balancing resistors, N-channel MOSFETs for load switching, NTC thermistors, and 18650 holders.',
     platform: 'STM32',
     voltage: '16.8V (4S Li-Ion)',
   },
@@ -615,6 +624,7 @@ const projects: ProjectIdea[] = [
     bom: [
       { name: 'ESP32-WROOM Module', qty: 1 },
       { name: 'HC-SR04 Ultrasonic Sensor', qty: 2 },
+      { name: '5V→3.3V Level Shifter (ECHO lines)', qty: 1 },
       { name: 'PCM5102A I2S DAC Breakout', qty: 1 },
       { name: '3.5mm Audio Jack', qty: 1 },
       { name: 'AMS1117-3.3 LDO Regulator', qty: 1 },
@@ -635,7 +645,6 @@ const projects: ProjectIdea[] = [
     tags: ['Motors', 'I2C', 'Beginner'],
     bom: [
       { name: 'PCA9685 PWM Driver IC', qty: 1 },
-      { name: '25MHz Crystal Oscillator', qty: 1 },
       { name: '0.1uF Decoupling Capacitors', qty: 2 },
       { name: '3-Pin Servo Headers', qty: 16 },
       { name: '10k I2C Pull-up Resistors', qty: 2 },
@@ -643,7 +652,7 @@ const projects: ProjectIdea[] = [
       { name: '470uF Bulk Capacitor', qty: 1 },
     ],
     builderQuery:
-      'I2C servo controller board. Needs PCA9685 PWM driver, 25MHz crystal, 16 three-pin servo headers, 10k I2C pull-up resistors, screw terminal for servo power, and a 470uF bulk capacitor.',
+      'I2C servo controller board. Needs PCA9685 PWM driver (has internal oscillator), 16 three-pin servo headers, 10k I2C pull-up resistors, screw terminal for servo power, and a 470uF bulk capacitor.',
     platform: 'I2C (any MCU)',
     voltage: '5-6V Servo',
   },

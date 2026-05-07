@@ -34,7 +34,7 @@ from ingestion.embed import generate_embedding
 from ingestion.query_expand import expand_query
 from ingestion.search import search_components
 from app.services.datasheet import enrich_with_datasheet_details
-from app.services.vectors import upsert_aggregated_embeddings, vector_cache_search
+from app.services.vectors import upsert_aggregated_embeddings, vector_cache_search, part_embeddings_fallback_search
 from app.services.suppliers import (
     adafruit_client,
     digikey_client,
@@ -107,6 +107,7 @@ async def search_database(
     payload: DatabaseSearchRequest,
     user: User = Depends(get_current_user),
     _: None = Depends(_llm_search_limit),
+    db: Session = Depends(get_db),
 ):
     raw_query = payload.query.strip()
     # Bridge "10k resistor" / "10000 ohm resistor": embed the expanded text so
@@ -141,31 +142,64 @@ async def search_database(
         min_stock=effective_min_stock,
     )
 
+    if rows:
+        items = [
+            DatabaseSearchItem(
+                id=r["id"],
+                mpn=r.get("mpn"),
+                manufacturer=r.get("manufacturer"),
+                description=r.get("description"),
+                category=r.get("category"),
+                datasheet_url=r.get("datasheet_url"),
+                image_url=r.get("image_url"),
+                distance=float(r["distance"]) if r.get("distance") is not None else None,
+                listings=[
+                    DatabaseSearchListing(
+                        supplier=l["supplier"],
+                        supplier_pn=l.get("supplier_pn"),
+                        unit_price=float(l["unit_price"]) if l.get("unit_price") is not None else None,
+                        stock_qty=l.get("stock_qty"),
+                        min_order_qty=l.get("min_order_qty"),
+                        lead_time_days=l.get("lead_time_days"),
+                        image_url=l.get("image_url"),
+                        product_url=l.get("product_url"),
+                    )
+                    for l in r.get("listings") or []
+                ],
+            )
+            for r in rows
+        ]
+        return DatabaseSearchResponse(results=items, count=len(items))
+
+    # components table is empty (ingestion pipeline not run yet) — fall back to
+    # the part_embeddings cache which holds supplier results from previous searches.
+    logger.info("search_database components_empty=true falling_back_to_part_embeddings query=%r", raw_query)
+    cache_pairs = part_embeddings_fallback_search(raw_query, db, limit=payload.limit)
     items = [
         DatabaseSearchItem(
-            id=r["id"],
-            mpn=r.get("mpn"),
-            manufacturer=r.get("manufacturer"),
-            description=r.get("description"),
-            category=r.get("category"),
-            datasheet_url=r.get("datasheet_url"),
-            image_url=r.get("image_url"),
-            distance=float(r["distance"]) if r.get("distance") is not None else None,
+            id=f"{item.provider}:{item.supplier_part_number or item.manufacturer_part_number or 'unknown'}",
+            mpn=item.manufacturer_part_number,
+            manufacturer=item.manufacturer,
+            description=item.title,
+            category=None,
+            datasheet_url=item.datasheet_url,
+            image_url=item.image_url,
+            distance=dist,
             listings=[
                 DatabaseSearchListing(
-                    supplier=l["supplier"],
-                    supplier_pn=l.get("supplier_pn"),
-                    unit_price=float(l["unit_price"]) if l.get("unit_price") is not None else None,
-                    stock_qty=l.get("stock_qty"),
-                    min_order_qty=l.get("min_order_qty"),
-                    lead_time_days=l.get("lead_time_days"),
-                    image_url=l.get("image_url"),
-                    product_url=l.get("product_url"),
+                    supplier=item.provider,
+                    supplier_pn=item.supplier_part_number,
+                    unit_price=item.unit_price,
+                    stock_qty=item.in_stock_quantity,
+                    min_order_qty=None,
+                    lead_time_days=None,
+                    image_url=item.image_url,
+                    product_url=item.product_url,
                 )
-                for l in r.get("listings") or []
             ],
         )
-        for r in rows
+        for item, dist in cache_pairs
+        if item.product_url  # drop entries with no buy link
     ]
     return DatabaseSearchResponse(results=items, count=len(items))
 
