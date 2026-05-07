@@ -636,18 +636,18 @@ async def _run_hybrid_candidates(
         ),
         lex_mpn AS (
             SELECT c.id,
-                   ROW_NUMBER() OVER (ORDER BY c.mpn <-> $2) AS rank
+                   ROW_NUMBER() OVER (ORDER BY c.mpn <-> $2::text) AS rank
             FROM components c
             WHERE c.mpn IS NOT NULL {extra_where}
-            ORDER BY c.mpn <-> $2
+            ORDER BY c.mpn <-> $2::text
             LIMIT {_HYBRID_CANDIDATE_POOL}
         ),
         lex_desc AS (
             SELECT c.id,
-                   ROW_NUMBER() OVER (ORDER BY c.description <-> $2) AS rank
+                   ROW_NUMBER() OVER (ORDER BY c.description <-> $2::text) AS rank
             FROM components c
             WHERE c.description IS NOT NULL {extra_where}
-            ORDER BY c.description <-> $2
+            ORDER BY c.description <-> $2::text
             LIMIT {_HYBRID_CANDIDATE_POOL}
         ),
         combined AS (
@@ -817,18 +817,18 @@ async def _run_hybrid_query(
         ),
         lex_mpn AS (
             SELECT c.id,
-                   ROW_NUMBER() OVER (ORDER BY c.mpn <-> $2) AS rank
+                   ROW_NUMBER() OVER (ORDER BY c.mpn <-> $2::text) AS rank
             FROM components c
             WHERE c.mpn IS NOT NULL {extra_where}
-            ORDER BY c.mpn <-> $2
+            ORDER BY c.mpn <-> $2::text
             LIMIT {_HYBRID_CANDIDATE_POOL}
         ),
         lex_desc AS (
             SELECT c.id,
-                   ROW_NUMBER() OVER (ORDER BY c.description <-> $2) AS rank
+                   ROW_NUMBER() OVER (ORDER BY c.description <-> $2::text) AS rank
             FROM components c
             WHERE c.description IS NOT NULL {extra_where}
-            ORDER BY c.description <-> $2
+            ORDER BY c.description <-> $2::text
             LIMIT {_HYBRID_CANDIDATE_POOL}
         ),
         combined AS (

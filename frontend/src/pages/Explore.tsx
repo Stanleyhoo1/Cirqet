@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import DiscoveryLayout from '../layouts/DiscoveryLayout'
 import { Badge, EmptyState, Skeleton } from '../components/ui'
 import ComponentDetailModal, {
@@ -18,9 +18,6 @@ import { useDocumentMeta } from '../lib/useDocumentMeta'
 import './search.css'
 import './explore.css'
 
-<<<<<<< HEAD
-
-=======
 /* -------------------------------------------------------------------------- */
 /* API shape (mirrors backend /search/database response)                       */
 /* -------------------------------------------------------------------------- */
@@ -205,46 +202,6 @@ const BookmarkSVG = ({ filled }: { filled: boolean }) => (
     <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z" />
   </svg>
 )
-const WatchIcon = () => (
-  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
-    <rect x="6" y="6" width="12" height="12" rx="3" />
-    <path d="M9 6V3h6v3" />
-    <path d="M9 18v3h6v-3" />
-    <path d="M12 10v3l2 1" />
-  </svg>
-)
-const RobotIcon = () => (
-  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
-    <rect x="4" y="8" width="16" height="11" rx="3" />
-    <circle cx="9" cy="13" r="1.4" />
-    <circle cx="15" cy="13" r="1.4" />
-    <path d="M12 4v4" />
-    <circle cx="12" cy="3" r="1" />
-  </svg>
-)
-const CloudIcon = () => (
-  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
-    <path d="M7 19a4 4 0 1 1 1.2-7.83A6 6 0 0 1 19 13a3 3 0 0 1 0 6Z" />
-  </svg>
-)
-const FactoryIcon = () => (
-  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
-    <path d="M3 21V10l5 4V10l5 4V8l5 4v9z" />
-    <path d="M3 21h18" />
-  </svg>
-)
-const AudioIcon = () => (
-  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
-    <path d="M3 12h2l3-7 4 14 3-9 2 5h4" />
-  </svg>
-)
-const SchoolIcon = () => (
-  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
-    <path d="m3 10 9-5 9 5-9 5z" />
-    <path d="M7 12v5a5 5 0 0 0 10 0v-5" />
-  </svg>
-)
->>>>>>> d1793a6497ed7e7d8e273a32a23e2ef55cd4946b
 
 const anatomy = [
   {
@@ -308,7 +265,6 @@ const starterKits = [
   },
 ]
 
-<<<<<<< HEAD
 const glossary = [
   { term: 'SMD / SMT', def: 'Surface Mount Device / Technology. Components soldered flat on the PCB.' },
   { term: 'THT', def: 'Through-Hole Technology. Components with legs that go through holes in the PCB.' },
@@ -316,15 +272,6 @@ const glossary = [
   { term: 'I2C', def: 'A 2-wire communication protocol (SDA, SCL) perfect for connecting multiple sensors.' },
   { term: 'SPI', def: 'A 4-wire communication protocol. Much faster than I2C, used for displays and SD cards.' },
   { term: 'UART', def: 'Standard serial communication (TX/RX). Used for debugging and GPS modules.' },
-=======
-const themes: Theme[] = [
-  { id: 'wearables', name: 'Wearables', description: 'Ultra-low-power MCUs, compact sensors, and battery-safe charging paths.', icon: <WatchIcon />, searchQuery: 'wearable BLE low-power MCU coin cell' },
-  { id: 'robotics', name: 'Robotics', description: 'Motor drivers, current sensing, and robust power delivery for motion systems.', icon: <RobotIcon />, searchQuery: 'motor driver current sense IMU encoder' },
-  { id: 'iot', name: 'IoT Monitoring', description: 'Connectivity modules and environmental sensors for remote telemetry.', icon: <CloudIcon />, searchQuery: 'IoT environmental sensor LoRa Wi-Fi' },
-  { id: 'industrial', name: 'Industrial Controls', description: 'Isolation, protection, and reliable interfaces for noisy environments.', icon: <FactoryIcon />, searchQuery: 'industrial isolated RS-485 24V protection' },
-  { id: 'audio', name: 'Audio + DSP', description: 'Low-noise codecs, amplifiers, and processing components for signal paths.', icon: <AudioIcon />, searchQuery: 'audio codec class-D amplifier op-amp' },
-  { id: 'education', name: 'Education Kits', description: 'Beginner-friendly modules with clear availability and easy integration.', icon: <SchoolIcon />, searchQuery: 'education kit Arduino sensor breakout' },
->>>>>>> d1793a6497ed7e7d8e273a32a23e2ef55cd4946b
 ]
 
 /* -------------------------------------------------------------------------- */
@@ -393,16 +340,6 @@ function readSearchCache(): SearchCache | null {
 /* Page                                                                        */
 /* -------------------------------------------------------------------------- */
 export default function Explore() {
-<<<<<<< HEAD
-  const navigate = useNavigate()
-  const location = useLocation()
-  const anatomyRef = useRef<HTMLElement | null>(null)
-
-  // Scroll to the matching section when arriving with #hash in the URL.
-  useEffect(() => {
-    if (location.hash === '#anatomy' && anatomyRef.current) {
-      anatomyRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
-=======
   useDocumentMeta('Explore')
 
   const [params, setParams] = useSearchParams()
@@ -445,10 +382,19 @@ export default function Explore() {
       seen.add(key)
       out.push(entry)
       if (out.length >= 8) break
->>>>>>> d1793a6497ed7e7d8e273a32a23e2ef55cd4946b
     }
     return out
   }, [history, query])
+
+  const location = useLocation()
+  const anatomyRef = useRef<HTMLElement | null>(null)
+
+  // Scroll to the matching section when arriving with #hash in the URL.
+  useEffect(() => {
+    if (location.hash === '#anatomy' && anatomyRef.current) {
+      anatomyRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [location.hash])
 
   // Close the dropdown when clicking anywhere outside.
   useEffect(() => {
@@ -662,77 +608,6 @@ export default function Explore() {
 
   return (
     <DiscoveryLayout>
-<<<<<<< HEAD
-      <header className="discovery-page-header">
-        <p className="discovery-page-eyebrow">Explore & Learn</p>
-        <h1 className="discovery-page-title">Hardware building blocks.</h1>
-        <p className="discovery-page-sub">
-          Learn the basics of component anatomy, find starter kits for your next PCB, or decode standard terminology.
-        </p>
-      </header>
-
-      <section className="explore-section" id="anatomy" ref={anatomyRef}>
-        <div className="explore-section-head">
-          <div>
-            <h2 className="explore-section-title">Component Anatomy</h2>
-            <p className="explore-section-sub">
-              Quick reference for what components do and when to use them.
-            </p>
-          </div>
-        </div>
-        <div className="theme-grid anatomy-grid">
-          {anatomy.map((item) => (
-            <div key={item.id} className="theme-card anatomy-card">
-              <h3 className="theme-name">{item.name}</h3>
-              <p className="theme-desc"><strong>What it is:</strong> {item.desc}</p>
-              <p className="theme-desc"><strong>Use for:</strong> {item.use}</p>
-              <button className="anatomy-btn" onClick={() => goToSearch(item.search)}>
-                Shop {item.name} →
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="explore-section" id="starter-kits">
-        <div className="explore-section-head">
-          <div>
-            <h2 className="explore-section-title">Starter Kits</h2>
-            <p className="explore-section-sub">
-              Pre-filled searches for the standard parts you need to build common circuits.
-            </p>
-          </div>
-        </div>
-        <div className="starter-grid">
-          {starterKits.map((kit) => (
-            <div key={kit.id} className="theme-card kit-card" onClick={() => goToSearch(kit.search)}>
-              <h3 className="theme-name">{kit.name}</h3>
-              <p className="theme-desc">{kit.desc}</p>
-              <p className="kit-parts"><strong>Includes:</strong> {kit.parts}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="explore-section" id="glossary">
-        <div className="explore-section-head">
-          <div>
-            <h2 className="explore-section-title">Quick Glossary</h2>
-            <p className="explore-section-sub">
-              Decoding the jargon of electronics.
-            </p>
-          </div>
-        </div>
-        <div className="glossary-grid">
-          {glossary.map((g) => (
-            <div key={g.term} className="glossary-item">
-              <span className="glossary-term">{g.term}</span>
-              <span className="glossary-def">{g.def}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-=======
       <div className="search-page" style={{ padding: 0 }}>
         <div className="search-bar-wrap" ref={historyWrapRef}>
           <form className="search-bar" onSubmit={handleSubmit} role="search" aria-label="Component search">
@@ -1028,70 +903,80 @@ export default function Explore() {
           </div>
         ) : (
           <>
-            <header className="discovery-page-header">
-              <p className="discovery-page-eyebrow">Explore</p>
-              <h1 className="discovery-page-title">Search components, or browse by brand and theme.</h1>
-              <p className="discovery-page-sub">
-                Type a part description above to search the database, or pick a starting point below.
-              </p>
-            </header>
+      <header className="discovery-page-header">
+        <p className="discovery-page-eyebrow">Explore & Learn</p>
+        <h1 className="discovery-page-title">Hardware building blocks.</h1>
+        <p className="discovery-page-sub">
+          Learn the basics of component anatomy, find starter kits for your next PCB, or decode standard terminology.
+        </p>
+      </header>
 
-            <section className="explore-section" id="brand" aria-labelledby="brand-title">
-              <div className="explore-section-head">
-                <div>
-                  <h2 id="brand-title" className="explore-section-title">By Brand</h2>
-                  <p className="explore-section-sub">
-                    Click a manufacturer to filter search to that ecosystem.
-                  </p>
-                </div>
-              </div>
-              <div className="brand-cloud" role="list">
-                {brands.map((b) => (
-                  <button
-                    key={b}
-                    type="button"
-                    className="brand-tag"
-                    onClick={() => seedSearch(b)}
-                    role="listitem"
-                    aria-label={`Search for parts by ${b}`}
-                  >
-                    {b}
-                  </button>
-                ))}
-              </div>
-            </section>
+      <section className="explore-section" id="anatomy" ref={anatomyRef}>
+        <div className="explore-section-head">
+          <div>
+            <h2 className="explore-section-title">Component Anatomy</h2>
+            <p className="explore-section-sub">
+              Quick reference for what components do and when to use them.
+            </p>
+          </div>
+        </div>
+        <div className="theme-grid anatomy-grid">
+          {anatomy.map((item) => (
+            <div key={item.id} className="theme-card anatomy-card">
+              <h3 className="theme-name">{item.name}</h3>
+              <p className="theme-desc"><strong>What it is:</strong> {item.desc}</p>
+              <p className="theme-desc"><strong>Use for:</strong> {item.use}</p>
+              <button className="anatomy-btn" onClick={() => seedSearch(item.search)}>
+                Shop {item.name} →
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
 
-            <section className="explore-section" id="theme" aria-labelledby="theme-title">
-              <div className="explore-section-head">
-                <div>
-                  <h2 id="theme-title" className="explore-section-title">By Theme</h2>
-                  <p className="explore-section-sub">
-                    Pick a use case and we'll pre-fill the search with the right keywords.
-                  </p>
-                </div>
-              </div>
-              <div className="theme-grid">
-                {themes.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className="theme-card"
-                    onClick={() => seedSearch(t.searchQuery)}
-                    aria-label={`Explore ${t.name} parts`}
-                  >
-                    <span className="theme-icon" aria-hidden="true">{t.icon}</span>
-                    <h3 className="theme-name">{t.name}</h3>
-                    <p className="theme-desc">{t.description}</p>
-                  </button>
-                ))}
-              </div>
-            </section>
+      <section className="explore-section" id="starter-kits">
+        <div className="explore-section-head">
+          <div>
+            <h2 className="explore-section-title">Starter Kits</h2>
+            <p className="explore-section-sub">
+              Pre-filled searches for the standard parts you need to build common circuits.
+            </p>
+          </div>
+        </div>
+        <div className="starter-grid">
+          {starterKits.map((kit) => (
+            <div key={kit.id} className="theme-card kit-card" onClick={() => seedSearch(kit.search)}>
+              <h3 className="theme-name">{kit.name}</h3>
+              <p className="theme-desc">{kit.desc}</p>
+              <p className="kit-parts"><strong>Includes:</strong> {kit.parts}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="explore-section" id="glossary">
+        <div className="explore-section-head">
+          <div>
+            <h2 className="explore-section-title">Quick Glossary</h2>
+            <p className="explore-section-sub">
+              Decoding the jargon of electronics.
+            </p>
+          </div>
+        </div>
+        <div className="glossary-grid">
+          {glossary.map((g) => (
+            <div key={g.term} className="glossary-item">
+              <span className="glossary-term">{g.term}</span>
+              <span className="glossary-def">{g.def}</span>
+            </div>
+          ))}
+        </div>
+      </section>
           </>
         )}
 
         <ComponentDetailModal part={selectedPart} onClose={() => setSelectedPart(null)} />
       </div>
->>>>>>> d1793a6497ed7e7d8e273a32a23e2ef55cd4946b
     </DiscoveryLayout>
   )
 }
