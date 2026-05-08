@@ -5,7 +5,7 @@ from typing import Callable
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, get_optional_user
 from app.auth.rate_limit import rate_limit
 from app.database import get_db
 from app.models import User
@@ -330,7 +330,7 @@ async def search_by_keywords(
 async def search_by_mpns(
     request: Request,
     payload: DatabaseSearchByMpnsRequest,
-    user: User = Depends(get_current_user),
+    user: User | None = Depends(get_optional_user),
     _: None = Depends(_db_search_limit),
 ):
     """Hydrate a curated list of MPN patterns into full component rows.
