@@ -87,6 +87,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // On mount, ask the backend who's signed in.
   useEffect(() => { void refresh() }, [refresh])
 
+  // The OAuth callback used to append `?new=1` to the success redirect so
+  // we'd know to wipe a previous account's cart. Per-user cart storage
+  // makes that handshake unnecessary, but if a stale `?new=1` lingers in
+  // the URL after a deploy, strip it so it doesn't sit there forever.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('new') == null) return
+    params.delete('new')
+    const qs = params.toString()
+    const cleanUrl =
+      window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash
+    window.history.replaceState({}, '', cleanUrl)
+  }, [])
+
   const signIn = useCallback(async (email: string, password: string) => {
     const next = await jsonRequest<User>('/api/auth/login', {
       method: 'POST',

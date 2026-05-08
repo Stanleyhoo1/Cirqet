@@ -44,6 +44,21 @@ _oauth_start_limit = rate_limit(
 # because legitimate use is "press the button on Profile a couple times".
 _export_limit = rate_limit(bucket="auth_export", max_requests=5, window_seconds=3600.0)
 _profile_limit = rate_limit(bucket="auth_profile", max_requests=30, window_seconds=60.0)
+# /me is hit on every page load by the SPA. Cap is generous so SPA polling
+# never trips it but a script that opens thousands of tabs (or hammers the
+# endpoint as a probe) gets cut off.
+_me_limit = rate_limit(bucket="auth_me", max_requests=120, window_seconds=60.0, scope="user_or_ip")
+# /logout is cheap but should still bound. Per-IP because the server-side
+# action is just clearing a cookie; an attacker forging logout calls would
+# do it from one client.
+_logout_limit = rate_limit(bucket="auth_logout", max_requests=30, window_seconds=300.0, scope="ip")
+# OAuth callback talks to the provider's token endpoint — that exchange has
+# real cost. 30/5min per IP is enough head-room for the legitimate "user
+# clicked the button twice" but kills a script that tries to abuse our
+# server as a free OAuth probe.
+_oauth_callback_limit = rate_limit(
+    bucket="auth_oauth_callback", max_requests=30, window_seconds=300.0, scope="ip",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -171,13 +186,19 @@ def login(
 
 
 @router.post("/logout", response_model=MessageResponse)
-def logout(response: Response):
+def logout(
+    response: Response,
+    _: None = Depends(_logout_limit),
+):
     clear_auth_cookie(response)
     return MessageResponse(message="Signed out.")
 
 
 @router.get("/me", response_model=UserResponse)
-def me(user: User = Depends(get_current_user)):
+def me(
+    user: User = Depends(get_current_user),
+    _: None = Depends(_me_limit),
+):
     return UserResponse.model_validate(user)
 
 
@@ -305,8 +326,28 @@ async def oauth_authorize(
     return await client.authorize_redirect(request, redirect_uri)
 
 
+def _oauth_error_redirect(reason: str) -> RedirectResponse:
+    """Bounce the user back to /login with a flash-able query flag rather
+    than 500'ing them on a blank page. The Login page treats `?oauth_error=
+    `network` | `provider` | `noid`` as a banner. Always lands on the
+    frontend origin (parsed from OAUTH_SUCCESS_REDIRECT) so the user can
+    actually see and re-try."""
+    from urllib.parse import urlencode, urlparse
+    parsed = urlparse(OAUTH_SUCCESS_REDIRECT)
+    base = f"{parsed.scheme}://{parsed.netloc}" if parsed.netloc else ""
+    return RedirectResponse(
+        url=f"{base}/login?{urlencode({'oauth_error': reason})}",
+        status_code=302,
+    )
+
+
 @router.get("/oauth/{provider}/callback")
-async def oauth_callback(provider: str, request: Request, db: Session = Depends(get_db)):
+async def oauth_callback(
+    provider: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    _: None = Depends(_oauth_callback_limit),
+):
     if not is_provider_configured(provider):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown provider.")
 
@@ -314,17 +355,26 @@ async def oauth_callback(provider: str, request: Request, db: Session = Depends(
     try:
         token = await client.authorize_access_token(request)
     except OAuthError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"OAuth error: {exc.description or str(exc)}",
-        )
+        # Provider-side rejection — usually a misconfigured client secret
+        # or the user clicked "Cancel" on the consent screen. Surface as
+        # a flash on /login so the user has somewhere to go.
+        log = __import__("logging").getLogger(__name__)
+        log.warning("OAuth provider error (%s): %s", provider, exc.description or str(exc))
+        return _oauth_error_redirect("provider")
+    except Exception as exc:  # noqa: BLE001
+        # Catches httpx.ConnectTimeout / ConnectError / ReadTimeout when
+        # the backend can't reach the provider's token endpoint. This is
+        # almost always a network problem on the host (Docker container
+        # has no outbound, DNS broken, firewall, etc.) — not the user's
+        # fault. Log loudly so the operator can diagnose; redirect the
+        # user instead of stranding them on a 500.
+        log = __import__("logging").getLogger(__name__)
+        log.exception("OAuth network error reaching %s: %s", provider, exc)
+        return _oauth_error_redirect("network")
 
     provider_user_id, email, display_name = await fetch_user_info(provider, token)
     if not provider_user_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OAuth provider did not return a user id.",
-        )
+        return _oauth_error_redirect("noid")
 
     user = _link_or_create_oauth_user(db, provider, provider_user_id, email, display_name)
 

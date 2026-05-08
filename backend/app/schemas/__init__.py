@@ -362,3 +362,12 @@ class FindPartsResponse(BaseModel):
     # LLM-generated review of the selected parts as a system. Advisory: hints
     # at voltage / protocol / current clashes, never blocks the response.
     compatibility: CompatibilityReport | None = None
+
+
+class FindPartsV2Request(BaseModel):
+    """Request for the agentic /find-parts-v2 SSE endpoint. The agent plans
+    its own BOM from the project description, so we don't take a `components`
+    list — that's the legacy /find-parts contract. `constraints` is a free-
+    form dict the agent prepends to the description (urgency, budget, etc.)."""
+    project_description: str = Field(min_length=20, max_length=4000)
+    constraints: dict | None = None

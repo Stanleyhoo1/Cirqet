@@ -30,6 +30,14 @@
 
 .about-founder {
   text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Bio fills remaining vertical space so the LinkedIn icon below it
+ * lines up at the bottom across all three cards regardless of bio length. */
+.about-founder .landing-step-desc {
+  flex: 1;
 }
 
 /* The placeholder avatar — solid grey circle with the founder's initials.
@@ -38,23 +46,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 72px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   color: var(--color-muted);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: 1.6rem;
   letter-spacing: 0.04em;
   margin: 0 auto 18px;
 }
 
 .about-founder-photo {
   display: block;
-  width: 72px;
-  height: 72px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid rgba(255, 255, 255, 0.1);
@@ -75,6 +83,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: center;
   width: 22px;
   height: 22px;
   margin-top: 14px;

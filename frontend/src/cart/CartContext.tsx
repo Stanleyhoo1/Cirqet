@@ -1,4 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react'
+import {
+  createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode,
+} from 'react'
+import { useAuth } from '../auth/AuthContext'
 
 export type CartItem = {
   partNo: string
@@ -30,20 +33,35 @@ type CartContextValue = {
   clearCart: () => void
 }
 
-const STORAGE_KEY = 'cirqet_cart_items'
+/**
+ * Cart storage is scoped per user: each account keeps its items under
+ * `cirqet_cart_items_<userId>`. That gives us all the behavior the product
+ * needs for free:
+ *   - Sign out, sign back in as the same user → same key → cart preserved.
+ *   - Sign out, sign in as a different account → different key → that
+ *     account's own cart (or empty if it has none yet).
+ *   - Brand-new account on any path (password signup, OAuth signup) → new
+ *     user id → no prior key → empty cart, no special-case wipe needed.
+ *
+ * The pre-per-user code path used a single global key (`cirqet_cart_items`),
+ * which is what caused the cross-account bleed. We clear that legacy key
+ * once on mount so it doesn't sit in localStorage forever.
+ */
+const CART_KEY_PREFIX = 'cirqet_cart_items_'
+const LEGACY_CART_KEY = 'cirqet_cart_items'
 
-const seedItems: CartItem[] = [
-  { partNo: 'NRF52810-QFAA',     name: 'nRF52810 BLE SoC',        description: 'BLE 5 system-on-chip, 192 KB flash, QFN-48.',  supplier: 'Mouser',   unitPrice: 2.14, quantity: 1, selected: true },
-  { partNo: 'SHT31-DIS-B',       name: 'SHT31 Temp/Humidity',     description: 'Digital temperature + humidity sensor, ±2% RH.', supplier: 'Digi-Key', unitPrice: 3.40, quantity: 1, selected: true },
-  { partNo: 'BK-912',            name: 'CR2032 Coin Cell Holder', description: 'Through-hole CR2032 holder with retention tab.', supplier: 'LCSC',     unitPrice: 0.18, quantity: 1, selected: true },
-  { partNo: 'MIC5504-1.8YM5',    name: 'LDO 1.8V Regulator',      description: '300 mA low-dropout linear regulator, SOT-23-5.', supplier: 'Mouser',   unitPrice: 0.57, quantity: 1, selected: true },
-  { partNo: 'GRM155R71C104KA88', name: 'Decoupling Cap 100nF',    description: '100 nF X7R 16 V 0402 ceramic capacitor.',         supplier: 'Digi-Key', unitPrice: 0.08, quantity: 4, selected: true },
-]
+export const CART_STORAGE_KEY_PREFIX = CART_KEY_PREFIX
 
-function readStoredItems(): CartItem[] {
+function cartKeyFor(userId: number | string | null | undefined): string | null {
+  if (userId === null || userId === undefined || userId === '') return null
+  return `${CART_KEY_PREFIX}${userId}`
+}
+
+function readCartFor(key: string | null): CartItem[] {
+  if (!key) return []
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw == null) return seedItems
+    const raw = localStorage.getItem(key)
+    if (raw == null) return []
     const parsed = JSON.parse(raw)
     return Array.isArray(parsed) ? (parsed as CartItem[]) : []
   } catch {
@@ -54,15 +72,44 @@ function readStoredItems(): CartItem[] {
 const CartContext = createContext<CartContextValue | null>(null)
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(readStoredItems)
+  const { user } = useAuth()
+  const storageKey = cartKeyFor(user?.id ?? null)
 
+  const [items, setItems] = useState<CartItem[]>(() => readCartFor(storageKey))
+
+  // One-time cleanup of the pre-per-user cart slot. It was global ("whoever
+  // last touched the cart on this browser") and is the source of the
+  // cross-account bleed we're fixing here. Remove it so it doesn't sit
+  // around forever.
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
+      localStorage.removeItem(LEGACY_CART_KEY)
+    } catch {
+      /* noop */
+    }
+  }, [])
+
+  // When the active user changes — sign-in, sign-out, switching accounts on
+  // the same browser — load that user's cart from their slot. We track the
+  // previous key in a ref so the effect only fires on actual identity
+  // changes, not every render.
+  const previousKeyRef = useRef<string | null>(storageKey)
+  useEffect(() => {
+    if (storageKey === previousKeyRef.current) return
+    previousKeyRef.current = storageKey
+    setItems(readCartFor(storageKey))
+  }, [storageKey])
+
+  // Persist on change. Skip if there's no key (no user) — we have nowhere
+  // safe to write, and we don't want to clobber another account's cart.
+  useEffect(() => {
+    if (!storageKey) return
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(items))
     } catch {
       /* ignore */
     }
-  }, [items])
+  }, [items, storageKey])
 
   const updateItem: CartContextValue['updateItem'] = (partNo, patch) => {
     setItems((prev) => prev.map((it) => (it.partNo === partNo ? { ...it, ...patch } : it)))

@@ -5,6 +5,7 @@ import time
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
@@ -19,8 +20,10 @@ from app.schemas import (
     ComponentBuild,
     FindPartsRequest,
     FindPartsResponse,
+    FindPartsV2Request,
     PartOption,
 )
+from app.services.bom_agent import run_bom_agent
 from app.services.claude import (
     call_claude,
     call_claude_compatibility_check,
@@ -348,3 +351,167 @@ async def find_parts(
             )
 
     return response
+
+
+def _format_sse(event: str, data: dict) -> str:
+    """SSE frame: one event line + one data line + blank line terminator.
+    Single-line `data:` keeps the parser simple on the JS side (no need to
+    accumulate multi-line `data` continuations)."""
+    return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
+
+
+def _persist_v2_run_to_session(
+    db: Session,
+    *,
+    user_id: int,
+    description: str,
+    complete_payload: dict,
+) -> int:
+    """Mint a fresh ChatSession for a v2 BOM-agent run and stuff the result
+    in as a synthetic `find_parts` tool turn.
+
+    Mirrors the legacy `_persist_find_parts_to_session` shape (assistant
+    message with `tool_calls` + a `tool` message keyed by `tool_call_id`)
+    so the chat view can pick the session up and render it the same way as
+    the legacy build → find-parts → chat flow. Returns the new session_id.
+    """
+    bom = complete_payload.get("bom") or []
+
+    title = (description.strip().splitlines() or [""])[0][:80] or "New project"
+    sess = ChatSession(user_id=user_id, kind="build", title=title)
+    db.add(sess)
+    db.flush()  # populate sess.id
+
+    db.add(ChatMessage(
+        session_id=sess.id,
+        role="user",
+        content=description,
+    ))
+
+    tool_call_id = f"v2_find_parts_{sess.id}_{int(time.time() * 1000)}"
+    arguments = {"project_description": description}
+    # Reshape the v2 complete payload into the FindPartsResponse shape the
+    # chat view's PartCards already know how to render.
+    result_dict = {
+        "build": bom,
+        "errors": list(complete_payload.get("warnings") or []),
+        "compatibility": complete_payload.get("compatibility"),
+    }
+
+    db.add(ChatMessage(
+        session_id=sess.id,
+        role="assistant",
+        content="",
+        payload={
+            "tool_calls": [{
+                "id": tool_call_id,
+                "type": "function",
+                "function": {
+                    "name": "find_parts",
+                    "arguments": json.dumps(arguments),
+                },
+            }],
+        },
+    ))
+    db.add(ChatMessage(
+        session_id=sess.id,
+        role="tool",
+        content=json.dumps(result_dict)[:8000],
+        payload={
+            "tool_call_id": tool_call_id,
+            "name": "find_parts",
+            "arguments": arguments,
+            "result": result_dict,
+        },
+    ))
+    sess.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    return sess.id
+
+
+@router.post("/find-parts-v2", tags=["build"])
+async def find_parts_v2(
+    request: Request,
+    payload: FindPartsV2Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    _: None = Depends(_build_rate_limit),
+):
+    """Agentic BOM generation streamed over Server-Sent Events.
+
+    The handler is intentionally thin: build the project description (raw
+    description + any free-form constraints), spin up the bom_agent
+    generator, and pipe its (event, data) tuples out as SSE frames. Errors
+    inside the generator are caught and emitted as a final `error` event so
+    the client never has to distinguish a network failure from a generator
+    crash.
+
+    The `complete` event is held back until we've persisted the run to a
+    fresh ChatSession — the persisted `session_id` is added to the payload
+    so the frontend can render a "Continue refining in chat →" link.
+    """
+    pool = request.app.state.pool
+
+    # Constraints are appended as labelled lines so the planning prompt sees
+    # them. Free-form so callers can pass urgency, voltage, budget, etc.
+    description = payload.project_description.strip()
+    if payload.constraints:
+        constraint_lines: list[str] = []
+        for k, v in payload.constraints.items():
+            if v is None or v == "" or v == []:
+                continue
+            if isinstance(v, list):
+                constraint_lines.append(f"- {k}: {', '.join(str(x) for x in v)}")
+            else:
+                constraint_lines.append(f"- {k}: {v}")
+        if constraint_lines:
+            description += "\n\nAdditional constraints:\n" + "\n".join(constraint_lines)
+
+    async def event_stream():
+        last_complete: dict | None = None
+        try:
+            async for event_name, data in run_bom_agent(pool, description):
+                if event_name == "complete":
+                    # Hold the final frame so we can attach `session_id`
+                    # before sending it. Streaming the rest immediately
+                    # keeps the live progress log responsive.
+                    last_complete = data
+                    continue
+                yield _format_sse(event_name, data)
+                # Force-flush each frame so the client sees progress in real
+                # time instead of buffered at the proxy.
+                await asyncio.sleep(0)
+
+            session_id: int | None = None
+            if last_complete is not None:
+                # Only persist when there's something to save — empty BOMs
+                # (planning failure) shouldn't leave a stub session lying
+                # around. Persist runs sync against SQLAlchemy so dispatch
+                # off-thread.
+                if last_complete.get("bom"):
+                    try:
+                        session_id = await asyncio.to_thread(
+                            _persist_v2_run_to_session,
+                            db,
+                            user_id=user.id,
+                            description=payload.project_description.strip(),
+                            complete_payload=last_complete,
+                        )
+                    except Exception:  # noqa: BLE001
+                        logger.exception("find_parts_v2: persist to chat session failed")
+                        session_id = None
+                last_complete["session_id"] = session_id
+                yield _format_sse("complete", last_complete)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("find_parts_v2: agent crashed")
+            yield _format_sse("error", {"message": str(exc)})
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",  # disable nginx response buffering
+            "Connection": "keep-alive",
+        },
+    )

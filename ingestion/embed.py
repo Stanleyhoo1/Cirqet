@@ -78,12 +78,24 @@ async def _load_unembedded(pool) -> list[dict]:
     return out
 
 
+def _sanitize(text: str) -> str:
+    """Strip NUL bytes and outer whitespace before sending to OpenAI.
+    The embeddings endpoint will accept NUL but the same string ends up
+    bound to Postgres later (via the embedding text echoed into search
+    paths), so normalise here too."""
+    if not text:
+        return text
+    return text.replace("\x00", "").strip()
+
+
 async def _embed_batch(texts: list[str]) -> list[list[float]]:
-    response = await _client.embeddings.create(model=_EMBED_MODEL, input=texts)
+    cleaned = [_sanitize(t) for t in texts]
+    response = await _client.embeddings.create(model=_EMBED_MODEL, input=cleaned)
     return [d.embedding for d in response.data]
 
 
 async def generate_embedding(text: str) -> list[float]:
+    text = _sanitize(text)
     response = await _client.embeddings.create(
         model=_EMBED_MODEL,
         input=text[:_MAX_CHARS_PER_INPUT],

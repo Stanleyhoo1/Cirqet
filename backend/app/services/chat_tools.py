@@ -30,12 +30,26 @@ _KEYWORD_SYSTEM_PROMPT = (
     "'Arduino GIGA R1 WiFi' apart from 'Arduino GIGA Display Shield'. "
     "Lowercase. No prose. Skip filler words like 'need', 'find', 'looking "
     "for'. Don't invent manufacturer brands.\n\n"
+    "EXPANSION FOR SHORT BRAND/FAMILY QUERIES — IMPORTANT:\n"
+    "When the user types a SHORT brand/product family name (1-3 tokens, no "
+    "specific revision or variant given), expand it to the canonical "
+    "FLAGSHIP part's tokens. Without this expansion the search ranks "
+    "accessories (antennas, shields, breakouts) on equal footing with the "
+    "actual main board because they share the same generic tokens. The "
+    "user almost always means the flagship part. Examples below show the "
+    "expanded form; produce that, not the bare query.\n\n"
     "Examples:\n"
     "  'i need a 10k resistor in 0603' -> {\"keywords\": [\"10k\", \"resistor\", \"0603\"]}\n"
     "  'something to drive a stepper motor' -> {\"keywords\": [\"stepper\", \"motor\", \"driver\"]}\n"
     "  'cheap bluetooth module for arduino' -> {\"keywords\": [\"bluetooth\", \"module\"]}\n"
+    "  'arduino giga' -> {\"keywords\": [\"arduino\", \"giga\", \"r1\", \"wifi\", \"board\"]}\n"
     "  'Arduino GIGA R1 WiFi main board' -> {\"keywords\": [\"arduino\", \"giga\", \"r1\", \"wifi\", \"board\"]}\n"
+    "  'esp32' -> {\"keywords\": [\"esp32\", \"wroom\", \"dev\", \"board\"]}\n"
     "  'esp32-s3 dev kit' -> {\"keywords\": [\"esp32\", \"s3\", \"dev\", \"kit\"]}\n"
+    "  'raspberry pi' -> {\"keywords\": [\"raspberry\", \"pi\", \"5\", \"model\", \"b\"]}\n"
+    "  'pi pico' -> {\"keywords\": [\"raspberry\", \"pi\", \"pico\", \"rp2040\"]}\n"
+    "  'arduino uno' -> {\"keywords\": [\"arduino\", \"uno\", \"r3\", \"board\"]}\n"
+    "  'teensy' -> {\"keywords\": [\"teensy\", \"4.1\", \"board\"]}\n"
     "  'Arduino GIGA Display Shield touchscreen' -> {\"keywords\": [\"arduino\", \"giga\", \"display\", \"shield\"]}"
 )
 
@@ -65,8 +79,78 @@ def _fallback_keywords(query: str) -> list[str]:
     return out
 
 
+# Deterministic brand/family expansions. Applied AFTER (or in place of) the
+# LLM call so even when the model forgets to expand — or the call times out
+# and we fall back — short queries like "arduino giga" still rank the
+# flagship board above accessories. Keys must be lowercase + space-collapsed.
+_BRAND_EXPANSIONS: dict[str, list[str]] = {
+    # Arduino
+    "arduino giga":      ["arduino", "giga", "r1", "wifi", "board"],
+    "arduino uno":       ["arduino", "uno", "r3", "board"],
+    "arduino mega":      ["arduino", "mega", "2560", "board"],
+    "arduino nano":      ["arduino", "nano", "every", "board"],
+    "arduino due":       ["arduino", "due", "board"],
+    "arduino leonardo":  ["arduino", "leonardo", "board"],
+    "arduino zero":      ["arduino", "zero", "board"],
+    "arduino portenta":  ["arduino", "portenta", "h7", "board"],
+    # Espressif
+    "esp32":             ["esp32", "wroom", "dev", "board"],
+    "esp32-s3":          ["esp32", "s3", "dev", "board"],
+    "esp32 s3":          ["esp32", "s3", "dev", "board"],
+    "esp32-c3":          ["esp32", "c3", "dev", "board"],
+    "esp32 c3":          ["esp32", "c3", "dev", "board"],
+    "esp8266":           ["esp8266", "nodemcu", "dev", "board"],
+    # Raspberry Pi
+    "raspberry pi":      ["raspberry", "pi", "5", "model", "b"],
+    "raspberry pi 5":    ["raspberry", "pi", "5", "model", "b"],
+    "raspberry pi 4":    ["raspberry", "pi", "4", "model", "b"],
+    "pi pico":           ["raspberry", "pi", "pico", "rp2040"],
+    "raspberry pi pico": ["raspberry", "pi", "pico", "rp2040"],
+    # Other popular boards
+    "teensy":            ["teensy", "4.1", "board"],
+    "stm32 nucleo":      ["stm32", "nucleo", "board"],
+    "stm32 discovery":   ["stm32", "discovery", "board"],
+    "feather":           ["adafruit", "feather", "board"],
+    "metro":             ["adafruit", "metro", "board"],
+    "qt py":             ["adafruit", "qt", "py", "board"],
+}
+
+
+def _maybe_brand_expand(query: str, current: list[str]) -> list[str]:
+    """If `query` matches a known short brand/family pattern, ensure the
+    canonical flagship tokens are present. Merge rather than replace so any
+    extra tokens the LLM extracted ('8mb', '0603', '5v') survive.
+    """
+    key = " ".join(query.lower().strip().split())
+    expansion = _BRAND_EXPANSIONS.get(key)
+    if not expansion:
+        return current
+    seen = {kw.lower() for kw in current}
+    merged = list(current)
+    for kw in expansion:
+        if kw.lower() not in seen:
+            merged.append(kw)
+            seen.add(kw.lower())
+    return merged[:8]
+
+
 async def _extract_keywords(query: str) -> list[str]:
-    """Quick LLM call → list of search terms. Falls back to local tokenizer."""
+    """Quick LLM call → list of search terms. Falls back to local tokenizer.
+
+    For known short brand/family queries (e.g. 'arduino giga'), a
+    deterministic expansion is applied after the LLM step so the flagship
+    tokens are always present even if the model returned just the bare
+    tokens. This stops antennas / accessories outranking the actual main
+    board on tied match_count.
+    """
+    # Fast path: if the query is exactly a known brand/family pattern,
+    # skip the LLM round-trip entirely and use the canonical tokens.
+    # The LLM was unreliable here anyway (sometimes expanded, sometimes
+    # not) and this saves ~1-2 s on the most common short-query case.
+    expansion_key = " ".join(query.lower().strip().split())
+    if expansion_key in _BRAND_EXPANSIONS:
+        return list(_BRAND_EXPANSIONS[expansion_key])
+
     from app.services.llm import OPENAI_MODEL, get_client
 
     client = get_client()
@@ -84,17 +168,17 @@ async def _extract_keywords(query: str) -> list[str]:
         )
     except (asyncio.TimeoutError, Exception):  # noqa: BLE001
         log.exception("Keyword extraction failed; using fallback tokenizer")
-        return _fallback_keywords(query)
+        return _maybe_brand_expand(query, _fallback_keywords(query))
 
     raw = resp.choices[0].message.content or "{}"
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
-        return _fallback_keywords(query)
+        return _maybe_brand_expand(query, _fallback_keywords(query))
 
     kws = data.get("keywords") if isinstance(data, dict) else None
     if not isinstance(kws, list):
-        return _fallback_keywords(query)
+        return _maybe_brand_expand(query, _fallback_keywords(query))
 
     out: list[str] = []
     for kw in kws:
@@ -105,7 +189,7 @@ async def _extract_keywords(query: str) -> list[str]:
             out.append(s)
         if len(out) >= 8:
             break
-    return out or _fallback_keywords(query)
+    return _maybe_brand_expand(query, out or _fallback_keywords(query))
 
 
 def _price_to_float(v: Any) -> float | None:

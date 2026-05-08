@@ -9,21 +9,34 @@ import { redeemCode } from '../lib/codes'
  * /redeem — promo-code redemption page.
  *
  * Two states gated by auth:
- *   - Logged out: show input + submit, but on submit redirect to
- *     /signup?redirect=/redeem&code=XXXX. After signup completion the
- *     user lands back here with the code prefilled and auto-submitted.
+ *   - Logged out: show input + submit, but on submit park the code in
+ *     sessionStorage and redirect to /signup. After signup completion
+ *     Signup honors the same `redirect=/redeem` URL param to land here,
+ *     and on mount we drain the stashed code, prefill it, and auto-redeem.
  *   - Logged in: show input + Activate. POST /codes/redeem; success
  *     surfaces a green banner + 2s redirect to /app/explore. The
  *     specific API error message is rendered inline (the backend
  *     returns "Invalid code" / "Code expired" / "Code fully redeemed" /
  *     "Already redeemed" — those are user-facing).
  *
- * URL-driven prefill: `?code=...` populates the input. `?autorun=1` (set
- * after a fresh signup) triggers an immediate redeem on mount once the
- * auth check resolves.
+ * Why sessionStorage instead of just URL params: the redirect chain from
+ * /redeem → /signup → /redeem can drop or mangle query params (deep links,
+ * OAuth detours, browser strip). sessionStorage survives any number of
+ * navigations inside the tab and dies with the tab — exactly what we want
+ * for a "remember the code I just typed" handoff.
  */
 
 const SUCCESS_REDIRECT_DELAY_MS = 2000
+/** sessionStorage slot for a code an unauth'd user typed before bouncing
+ *  through /signup. Drained + cleared on the post-signup remount of /redeem. */
+const PENDING_REDEEM_CODE_KEY = 'pending_redeem_code'
+
+function readPendingRedeemCode(): string | null {
+  try { return sessionStorage.getItem(PENDING_REDEEM_CODE_KEY) } catch { return null }
+}
+function clearPendingRedeemCode(): void {
+  try { sessionStorage.removeItem(PENDING_REDEEM_CODE_KEY) } catch { /* ignore */ }
+}
 
 function formatExpiry(iso: string): string {
   const d = new Date(iso)
@@ -37,8 +50,20 @@ export default function Redeem() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
 
-  const initialCode = (params.get('code') || '').trim()
-  const shouldAutorun = params.get('autorun') === '1'
+  // Two paths can prefill the code:
+  //   1. sessionStorage handoff (post-signup, primary path).
+  //   2. URL params ?code=X&autorun=1 (legacy / shareable links).
+  // sessionStorage wins because it's the path that survives /signup ↔
+  // /redeem hops without depending on URL preservation.
+  const stashedCode = readPendingRedeemCode()
+  const urlCode = (params.get('code') || '').trim()
+  const initialCode = (stashedCode || urlCode || '').trim()
+  // Auto-run if EITHER path provided a code: a stashed code means the
+  // user came back from signup, a URL `?autorun=1` is the explicit
+  // direct-link path. Plain `/redeem?code=X` (no autorun, no stash)
+  // just prefills without firing — preserves legacy shareable URLs
+  // that intend to let the user click "Activate" themselves.
+  const shouldAutorun = !!stashedCode || params.get('autorun') === '1'
 
   const [code, setCode] = useState(initialCode)
   const [submitting, setSubmitting] = useState(false)
@@ -59,10 +84,13 @@ export default function Redeem() {
     }
     setError(null)
 
-    // Logged-out: bounce to /signup with the code in tow. After signup
-    // they get redirected back here with `?code=...&autorun=1`, which
-    // the effect below picks up and auto-submits.
+    // Logged-out: bounce to /signup with the code stashed. We use BOTH
+    // a sessionStorage handoff (primary — survives any URL mangling)
+    // AND `?redirect=/redeem&code=...` URL params (so Signup can route
+    // back here without the stash if storage is unavailable). The
+    // post-signup remount of /redeem reads either source and auto-fires.
     if (!user) {
+      try { sessionStorage.setItem(PENDING_REDEEM_CODE_KEY, trimmed) } catch { /* ignore */ }
       const params = new URLSearchParams({
         redirect: '/redeem',
         code: trimmed,
@@ -93,19 +121,29 @@ export default function Redeem() {
     }
   }
 
-  // Auto-submit when arriving with `?code=X&autorun=1` (post-signup).
-  // Guarded by:
-  //   - authLoading: don't fire before we know who the user is.
-  //   - autorunFiredRef: useEffect can re-run on dep changes; one-shot.
+  // Auto-submit on mount when we have a code waiting (sessionStorage
+  // stash from a pre-signup attempt, or `?autorun=1` from a direct link).
+  // Guards:
+  //   - authLoading: don't fire before we know who the user is, or
+  //     submitCode would see user=null and bounce right back to /signup.
+  //   - user: the autorun must run as the logged-in user. If the user
+  //     state hasn't propagated yet (e.g. signUp setUser hasn't been
+  //     committed by React in this render), wait for the next render.
+  //     The effect re-fires when `user` becomes truthy.
+  //   - autorunFiredRef: one-shot per mount.
+  // We drain the sessionStorage stash here so a refresh after success
+  // doesn't re-attempt (would land on "Already redeemed").
   useEffect(() => {
     if (authLoading) return
+    if (!user) return
     if (!shouldAutorun) return
     if (!initialCode) return
     if (autorunFiredRef.current) return
     autorunFiredRef.current = true
+    clearPendingRedeemCode()
     void submitCode(initialCode)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, shouldAutorun, initialCode])
+  }, [authLoading, user, shouldAutorun, initialCode])
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()

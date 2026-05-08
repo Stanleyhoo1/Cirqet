@@ -37,6 +37,13 @@ logging.basicConfig(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.pool = await ingestion_db.get_pool()
+    # Idempotent: every CREATE in schema.sql is `IF NOT EXISTS`, so this is
+    # safe to run on every boot. Picks up new tables (e.g. builds_log) added
+    # to the schema file without a separate migration step.
+    try:
+        await ingestion_db.apply_schema(app.state.pool)
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("apply_schema at startup failed")
     yield
     await app.state.pool.close()
 
@@ -76,7 +83,7 @@ app.add_middleware(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_ORIGIN],
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
     allow_credentials=True,
 )
