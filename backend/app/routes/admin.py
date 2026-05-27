@@ -58,6 +58,12 @@ class AdminLoginRequest(BaseModel):
 _admin_login_limit = rate_limit(
     bucket="admin_login", max_requests=5, window_seconds=300.0, scope="ip",
 )
+# Catch-all for the admin panel's DB-introspection routes. The admin cookie
+# is a strong gate already, but we still cap throughput so a runaway tab or
+# leaked session can't thrash the database with rapid table reflections.
+_admin_browse_limit = rate_limit(
+    bucket="admin_browse", max_requests=120, window_seconds=60.0, scope="ip",
+)
 
 
 @router.post("/auth/login")
@@ -98,7 +104,10 @@ def admin_me(_: None = Depends(admin_required)) -> dict:
 
 
 @router.get("/tables")
-def list_tables(_: None = Depends(admin_required)):
+def list_tables(
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_browse_limit),
+):
     """Lightweight DB introspection — used by the table viewer in admin tools."""
     inspector = inspect(engine)
     return {"tables": inspector.get_table_names()}
@@ -110,7 +119,8 @@ def get_table_rows(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DB_VIEWER_PAGE_SIZE, ge=1, le=200),
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_browse_limit),
 ):
     inspector = inspect(engine)
     if table_name not in inspector.get_table_names():

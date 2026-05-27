@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
+from app.auth.admin_session import admin_session_dependency
 from app.auth.rate_limit import rate_limit
 from app.database import get_db
-from app.models import PartEmbedding, User
+from app.models import PartEmbedding
 from app.schemas import (
     PartEmbeddingSearchRequest,
     PartEmbeddingSearchResponse,
@@ -16,7 +16,15 @@ from app.schemas import (
 
 router = APIRouter()
 
-_vectors_rate_limit = rate_limit(bucket="vectors", max_requests=60, window_seconds=60.0)
+# These routes write to / read from a shared part_embeddings cache that is
+# system-wide (no per-user namespace). Exposing the upsert path to regular
+# users would let any authenticated client poison the cache with bogus
+# payloads under arbitrary part_keys, biasing search results for everyone.
+# Lock both to the admin cookie. Internal code paths still use
+# upsert_aggregated_embeddings() directly and are unaffected.
+_vectors_rate_limit = rate_limit(
+    bucket="vectors", max_requests=60, window_seconds=60.0, scope="ip",
+)
 
 
 @router.post(
@@ -28,8 +36,8 @@ _vectors_rate_limit = rate_limit(bucket="vectors", max_requests=60, window_secon
 def upsert_part_embedding(
     payload: PartEmbeddingUpsertRequest,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-    _: None = Depends(_vectors_rate_limit),
+    _a: None = Depends(admin_session_dependency),
+    _r: None = Depends(_vectors_rate_limit),
 ):
     existing = db.scalar(select(PartEmbedding).where(PartEmbedding.part_key == payload.part_key))
 
@@ -65,8 +73,8 @@ def upsert_part_embedding(
 def search_part_embeddings(
     payload: PartEmbeddingSearchRequest,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
-    _: None = Depends(_vectors_rate_limit),
+    _a: None = Depends(admin_session_dependency),
+    _r: None = Depends(_vectors_rate_limit),
 ):
     distance_expr = PartEmbedding.embedding.cosine_distance(payload.embedding)
     rows = db.execute(

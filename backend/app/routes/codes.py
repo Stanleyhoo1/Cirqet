@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
+from app.auth.rate_limit import rate_limit
 from app.database import get_db
 from app.models import CodeRedemption, PromoCode, User
 from app.schemas.codes import (
@@ -27,6 +28,21 @@ from app.schemas.codes import (
 )
 
 router = APIRouter(prefix="/codes", tags=["codes"])
+
+# Tight cap on /redeem because the endpoint is the obvious brute-force
+# target — the keyspace is large but a script that probes thousands of
+# codes against a single account is exactly what we want to refuse. Per
+# user AND per IP both fire so an attacker can't sidestep one by
+# rotating the other.
+_redeem_user_limit = rate_limit(
+    bucket="codes_redeem", max_requests=10, window_seconds=600.0, scope="user",
+)
+_redeem_ip_limit = rate_limit(
+    bucket="codes_redeem_ip", max_requests=30, window_seconds=600.0, scope="ip",
+)
+_my_access_limit = rate_limit(
+    bucket="codes_my_access", max_requests=60, window_seconds=60.0,
+)
 
 
 def _utcnow() -> datetime:
@@ -47,6 +63,8 @@ def redeem_code(
     payload: RedeemCodeRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _u: None = Depends(_redeem_user_limit),
+    _i: None = Depends(_redeem_ip_limit),
 ) -> RedeemCodeResponse:
     """Redeem a promo code for the authenticated user.
 
@@ -139,6 +157,7 @@ def redeem_code(
 @router.get("/my-access", response_model=MyAccessResponse)
 def my_access(
     user: User = Depends(get_current_user),
+    _: None = Depends(_my_access_limit),
 ) -> MyAccessResponse:
     """Return the authenticated user's current tier + remaining days.
 

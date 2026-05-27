@@ -83,9 +83,9 @@ export default function About() {
             <h1 className="landing-section-title">About CirqetAI</h1>
             <p className="about-mission-body">
               We're three MEng Robotics and AI students at UCL who got tired of the same frustration
-              every hardware engineer knows. Opening six browser tabs, manually cross-referencing
-              datasheets, copy-pasting part numbers into spreadsheets just to build a BOM. CirqetAI is
-              what we built to fix that.
+              every hardware engineer knows. Opening 20 browser tabs, drowning in datasheets,
+              copy-pasting part numbers into spreadsheets at 2am just to build a single BOM. CirqetAI
+              is what we built to fix that.
             </p>
           </div>
         </section>
@@ -118,7 +118,7 @@ export default function About() {
           <div className="landing-shell about-contact">
             <p className="about-contact-line">
               Get in touch:{' '}
-              <a href="mailto:hello@cirqet.ai" className="about-contact-email">hello@cirqet.ai</a>
+              <a href="mailto:cirqetai@gmail.com" className="about-contact-email">cirqetai@gmail.com</a>
             </p>
           </div>
         </section>

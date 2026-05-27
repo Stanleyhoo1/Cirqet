@@ -22,12 +22,34 @@ import {
   type PartOption,
 } from '../lib/findPartsStore'
 import { swapFindPartsSelection } from '../lib/chat'
+import ComponentDetailModal, {
+  type PartDetail,
+} from '../components/parts/ComponentDetailModal'
+import {
+  type BomAgentCompletePayload,
+  type BomAgentSlot,
+} from '../lib/bomAgentV2Client'
+import {
+  clearV2,
+  getV2Run,
+  startV2Run,
+  subscribe as subscribeV2,
+  swapV2Selection,
+  type V2LogEntry,
+} from '../lib/bomAgentV2Store'
 import { useCart } from '../cart/CartContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import { callSchematic, type SchematicResult } from '../lib/schematic'
 import SchematicViewer from './SchematicViewer'
 import './builder.css'
 import './schematic.css'
+
+/* When the env flag is on, "Generate parts list" runs the streaming agent
+ * end-to-end (plan → source → validate → resolve) and skips the legacy
+ * two-step flow entirely. The legacy flow stays in place as the fallback so
+ * we can A/B between them. */
+const USE_BOM_AGENT_V2 =
+  String(import.meta.env.VITE_USE_BOM_AGENT_V2 ?? '').toLowerCase() === 'true'
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                       */
@@ -360,6 +382,16 @@ export default function Builder() {
   const partsRef = useRef<HTMLDivElement | null>(null)
   const { addItem } = useCart()
 
+  /* ------------------------------ BOM agent v2 ------------------------- */
+  // The v2 run lives in a module-level store (bomAgentV2Store) so the
+  // in-flight SSE fetch survives navigating away and back. Builder is just
+  // a view over the store's snapshot.
+  const v2Run = useSyncExternalStore(subscribeV2, getV2Run, getV2Run)
+  const v2Phase: 'idle' | 'streaming' | 'done' | 'error' = v2Run?.status ?? 'idle'
+  const v2Log: V2LogEntry[] = v2Run?.log ?? []
+  const v2Result: BomAgentCompletePayload | null = v2Run?.result ?? null
+  const v2Error: string | null = v2Run?.error ?? null
+
   // ---- Cross-tab persistence ----
   // Restore in-flight build state on first mount so navigating to another
   // tab and back doesn't drop the BOM, supplier results, or an in-flight
@@ -483,6 +515,21 @@ export default function Builder() {
     }
   }, [buildStream, bom, sessionId])
 
+  /* The v2 stream runs entirely inside bomAgentV2Store — Builder only kicks
+   * it off and reads the snapshot. The fetch survives unmount, so tab nav
+   * doesn't drop the run. */
+  const runBuildV2 = (composed: ComposedBuild) => {
+    startV2Run({
+      description: composed.displayText,
+      constraints: composed.bomPayload as Record<string, unknown>,
+    })
+  }
+
+  const resetV2 = () => {
+    clearV2()
+    setAddedPartKeys(new Set())
+  }
+
   const submitForm = async () => {
     setFormError(null)
     if (!skill) {
@@ -499,7 +546,11 @@ export default function Builder() {
       special: Array.from(special),
       bulkPurchase,
     })
-    runBuild(composed)
+    if (USE_BOM_AGENT_V2) {
+      await runBuildV2(composed)
+    } else {
+      runBuild(composed)
+    }
   }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -717,7 +768,7 @@ export default function Builder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const isBusy = phase === 'streaming'
+  const isBusy = phase === 'streaming' || v2Phase === 'streaming'
 
   return (
     <div className="builder-page">
@@ -895,15 +946,83 @@ export default function Builder() {
           <button type="submit" className="builder-submit" disabled={isBusy}>
             {isBusy ? 'Working…' : 'Generate parts list →'}
           </button>
-          {phase !== 'idle' ? (
-            <button type="button" className="builder-submit builder-submit--ghost" onClick={resetRun} disabled={isBusy}>
+          {phase !== 'idle' || v2Phase !== 'idle' ? (
+            <button
+              type="button"
+              className="builder-submit builder-submit--ghost"
+              onClick={() => {
+                if (USE_BOM_AGENT_V2) resetV2()
+                else resetRun()
+              }}
+              disabled={isBusy}
+            >
               Build another
             </button>
           ) : null}
         </div>
       </form>
 
-      {phase !== 'idle' ? (
+      {/* ---- v2 (agentic) flow ---- */}
+      {USE_BOM_AGENT_V2 && v2Phase !== 'idle' ? (
+        <BomAgentV2Section
+          phase={v2Phase}
+          log={v2Log}
+          result={v2Result}
+          error={v2Error}
+          addedPartKeys={addedPartKeys}
+          onAdd={(slot, part) => {
+            const key = part.supplier_part_number || part.manufacturer_part_number || `${part.provider}:${part.title}`
+            addItem({
+              partNo: key,
+              name: part.title,
+              description: part.manufacturer ? `${part.manufacturer} · ${slot.component_type}` : slot.component_type,
+              supplier: part.provider,
+              unitPrice: part.unit_price ?? 0,
+              quantity: slot.quantity || 1,
+              imageUrl: part.image_url ?? undefined,
+              manufacturer: part.manufacturer ?? undefined,
+              mpn: part.manufacturer_part_number ?? undefined,
+              datasheetUrl: part.datasheet_url ?? undefined,
+              productUrl: part.product_url ?? undefined,
+            })
+            setAddedPartKeys((prev) => new Set(prev).add(key))
+          }}
+          onAddAll={() => {
+            // Iterate the BOM and add every slot's `selected` once. Skips
+            // slots with no source (selected==null) and parts already in
+            // the cart (idempotent — addedPartKeys gets union'd, not reset).
+            if (!v2Result) return
+            const newKeys = new Set(addedPartKeys)
+            for (const slot of v2Result.bom) {
+              if (!slot.selected) continue
+              const part = slot.selected
+              const k = part.supplier_part_number || part.manufacturer_part_number || `${part.provider}:${part.title}`
+              if (newKeys.has(k)) continue
+              addItem({
+                partNo: k,
+                name: part.title,
+                description: part.manufacturer ? `${part.manufacturer} · ${slot.component_type}` : slot.component_type,
+                supplier: part.provider,
+                unitPrice: part.unit_price ?? 0,
+                quantity: slot.quantity || 1,
+                imageUrl: part.image_url ?? undefined,
+                manufacturer: part.manufacturer ?? undefined,
+                mpn: part.manufacturer_part_number ?? undefined,
+                datasheetUrl: part.datasheet_url ?? undefined,
+                productUrl: part.product_url ?? undefined,
+              })
+              newKeys.add(k)
+            }
+            setAddedPartKeys(newKeys)
+          }}
+          onSwap={(slotIdx, altIdx) => swapV2Selection(slotIdx, altIdx)}
+          onContinueChat={(sessionId) => navigate(`/app/my-projects?session=${sessionId}`)}
+          onReset={resetV2}
+        />
+      ) : null}
+
+      {/* ---- legacy two-step flow (kept as fallback) ---- */}
+      {!USE_BOM_AGENT_V2 && phase !== 'idle' ? (
         <section ref={resultRef} className="builder-section" aria-live="polite">
           <div className="builder-section-head">
             <h2 className="builder-section-title">
@@ -1000,7 +1119,7 @@ export default function Builder() {
       ) : null}
 
       {/* ---- Supplier matches (after Proceed → /api/find-parts) ---- */}
-      {partsBuild ? (
+      {!USE_BOM_AGENT_V2 && partsBuild ? (
         <section ref={partsRef} className="builder-section" aria-live="polite">
           <div className="builder-section-head">
             <h2 className="builder-section-title">Recommended parts ({partsBuild.length})</h2>
@@ -1169,18 +1288,321 @@ function BuilderCompatBanner({ report }: { report: CompatibilityReport }) {
 /* -------------------------------------------------------------------------- */
 /* Part card (used in find-parts results)                                      */
 /* -------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------- */
+/* BOM Agent v2 — live progress log + final BOM table                          */
+/* -------------------------------------------------------------------------- */
+interface BomAgentV2SectionProps {
+  phase: 'streaming' | 'idle' | 'done' | 'error'
+  log: { kind: string; text: string; severity?: 'info' | 'warn' | 'ok' }[]
+  result: BomAgentCompletePayload | null
+  error: string | null
+  addedPartKeys: Set<string>
+  onAdd: (slot: BomAgentSlot, part: PartOption) => void
+  onAddAll: () => void
+  onSwap: (slotIndex: number, alternativeIndex: number) => void
+  /** Called when the user clicks "Continue refining in chat →". Only
+   *  invoked when `result.session_id` is present. */
+  onContinueChat: (sessionId: number) => void
+  onReset: () => void
+}
+
+/** Map a Builder PartOption (one supplier listing) into the PartDetail
+ *  shape ComponentDetailModal expects. The modal was built for the
+ *  Explore-page search, where a part has many supplier listings + specs;
+ *  here we only have the one selected listing, so we wrap it as a single-
+ *  entry `listings` array and leave specs empty. */
+function partOptionToDetail(part: PartOption, slotRole: string): PartDetail {
+  return {
+    id: part.manufacturer_part_number ?? part.supplier_part_number ?? null,
+    mpn: part.manufacturer_part_number ?? null,
+    manufacturer: part.manufacturer ?? null,
+    category: slotRole,
+    description: part.title ?? null,
+    datasheet_url: part.datasheet_url ?? null,
+    image_url: part.image_url ?? null,
+    listings: [{
+      supplier: part.provider,
+      supplier_pn: part.supplier_part_number ?? null,
+      price: part.unit_price ?? null,
+      stock: part.in_stock_quantity ?? null,
+      product_url: part.product_url ?? null,
+    }],
+    specs: {},
+  }
+}
+
+function BomAgentV2Section({
+  phase, log, result, error, addedPartKeys, onAdd, onAddAll, onSwap, onContinueChat, onReset,
+}: BomAgentV2SectionProps) {
+  const partKey = (p: PartOption) =>
+    p.supplier_part_number || p.manufacturer_part_number || `${p.provider}:${p.title}`
+
+  // Detail modal — same component the Explore page uses on search-result
+  // cards. Each card click sets selectedPart; the modal renders via
+  // portal so it overlays the whole page. ESC + backdrop-click close it.
+  const [selectedPart, setSelectedPart] = useState<PartDetail | null>(null)
+
+  // Auto-scroll the log to the latest entry whenever a new line lands.
+  // Local ref keeps the section self-contained.
+  const logRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = logRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [log.length])
+
+  // Per-slot "show alternatives" toggle, scoped to the section so it
+  // resets cleanly across reset → new-build cycles.
+  const [openAlts, setOpenAlts] = useState<Set<number>>(new Set())
+  const toggleAlts = (i: number) => {
+    setOpenAlts((prev) => {
+      const next = new Set(prev)
+      if (next.has(i)) next.delete(i)
+      else next.add(i)
+      return next
+    })
+  }
+
+  // Spec from the original task: "The final BOM table only renders after
+  // the `complete` event fires." Computed once, used by the header buttons
+  // (gates Add-all) and the body (gates BOM + banners).
+  const showBom = phase === 'done' && result != null
+  const compatibleBanner = result && !result.compatible
+
+  return (
+    <section className="builder-section" aria-live="polite">
+      <div className="builder-section-head">
+        <h2 className="builder-section-title">
+          {phase === 'streaming'
+            ? 'Building your parts list…'
+            : phase === 'done'
+              ? `Recommended parts (${result?.bom.length ?? 0})`
+              : 'Build failed'}
+        </h2>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {/* Add all only after the BOM lands and at least one slot has a
+              source — otherwise the button does nothing useful. */}
+          {showBom && result!.bom.some((s) => s.selected) ? (
+            <button type="button" className="builder-submit" onClick={onAddAll}>
+              Add all to cart
+            </button>
+          ) : null}
+          {phase !== 'streaming' ? (
+            <button type="button" className="builder-submit builder-submit--ghost" onClick={onReset}>
+              Start over
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Live progress log — visible during streaming and stays as a record
+          while the BOM is shown so the user can scroll back through what the
+          agent did. The most recent entry is the "active" step (pulsing dot
+          in the icon slot) until either the `complete` event lands or the
+          stream ends, at which point every entry shows its final icon. */}
+      {(() => {
+        // Active = last entry, only while still streaming and not yet at
+        // the `complete` frame. After that everything is finalized.
+        const activeIndex =
+          phase === 'streaming' && log.length > 0 && log[log.length - 1].kind !== 'complete'
+            ? log.length - 1
+            : -1
+        return (
+          <div ref={logRef} className="builder-v2-log" role="log">
+            {log.length === 0 ? (
+              <div className="builder-v2-log-line builder-v2-log-status">
+                <span className="builder-v2-log-icon" aria-hidden="true">
+                  <span className="builder-v2-pulse-dot" />
+                </span>
+                <span>Connecting…</span>
+              </div>
+            ) : (
+              log.map((entry, i) => {
+                const cls =
+                  entry.kind === 'component_selected' ? 'builder-v2-log-line builder-v2-log-ok'
+                  : entry.kind === 'component_added' ? 'builder-v2-log-line builder-v2-log-info'
+                  : entry.kind === 'conflict_found' ? 'builder-v2-log-line builder-v2-log-warn'
+                  : entry.kind === 'conflict_resolved' ? 'builder-v2-log-line builder-v2-log-ok'
+                  : entry.kind === 'complete' ? 'builder-v2-log-line builder-v2-log-ok'
+                  : 'builder-v2-log-line builder-v2-log-status'
+                // status events render no icon (just grey text), but the slot
+                // stays a fixed width via .builder-v2-log-icon so the text
+                // column lines up with iconned rows.
+                const finalIcon =
+                  entry.kind === 'component_selected' || entry.kind === 'conflict_resolved' || entry.kind === 'complete' ? '✓'
+                  : entry.kind === 'component_added' ? 'ⓘ'
+                  : entry.kind === 'conflict_found' ? '⚠'
+                  : ''
+                const isActive = i === activeIndex
+                return (
+                  <div key={i} className={cls}>
+                    <span className="builder-v2-log-icon" aria-hidden="true">
+                      {isActive ? <span className="builder-v2-pulse-dot" /> : finalIcon}
+                    </span>
+                    <span>{entry.text}</span>
+                  </div>
+                )
+              })
+            )}
+          </div>
+        )
+      })()}
+
+      {error ? <div className="builder-error" role="alert">{error}</div> : null}
+
+      {/* Compatibility banner: red & loud when the agent couldn't fully
+          resolve every conflict. The warning list comes straight from the
+          `complete` payload's `warnings` field. */}
+      {showBom && compatibleBanner ? (
+        <div className="builder-v2-compat-banner">
+          <strong>Some compatibility issues could not be fully resolved.</strong>
+          <p>Review the warnings below before ordering.</p>
+          {result!.warnings.length > 0 ? (
+            <ul>
+              {result!.warnings.map((w, i) => <li key={i}>{w}</li>)}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* If compatible but warnings exist (e.g. partial sourcing), show a
+          softer banner. */}
+      {showBom && !compatibleBanner && result!.warnings.length > 0 ? (
+        <div className="builder-v2-warn-banner">
+          <strong>Notes:</strong>
+          <ul>{result!.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+        </div>
+      ) : null}
+
+      {showBom ? (
+        <>
+          {result!.bom.map((slot, idx) => {
+            const alts = slot.alternatives ?? []
+            const altsOpen = openAlts.has(idx)
+            return (
+              <article key={`${slot.component_type}-${idx}`} className="builder-slot">
+                <div className="builder-slot-head">
+                  <span className="builder-slot-type">
+                    {slot.component_type}
+                    {slot.quantity > 1 ? ` × ${slot.quantity}` : ''}
+                  </span>
+                  {slot.auto_added ? (
+                    <span
+                      className="builder-v2-badge"
+                      title={slot.auto_added_reason ?? 'Inserted by the agent'}
+                    >
+                      Auto-added
+                    </span>
+                  ) : null}
+                </div>
+                {slot.selection_reason ? (
+                  <p className="builder-slot-reason">{slot.selection_reason}</p>
+                ) : null}
+                {slot.auto_added && slot.auto_added_reason ? (
+                  <p className="builder-v2-auto-reason">Why: {slot.auto_added_reason}</p>
+                ) : null}
+
+                {slot.selected ? (
+                  <PartCard
+                    part={slot.selected}
+                    isAdded={addedPartKeys.has(partKey(slot.selected))}
+                    onAdd={() => onAdd(slot, slot.selected!)}
+                    onCardClick={() =>
+                      setSelectedPart(partOptionToDetail(slot.selected!, slot.component_type))
+                    }
+                  />
+                ) : (
+                  <div className="builder-error">No supplier match found for this slot.</div>
+                )}
+
+                {alts.length > 0 ? (
+                  <>
+                    <button
+                      type="button"
+                      className="builder-alt-toggle"
+                      onClick={() => toggleAlts(idx)}
+                    >
+                      {altsOpen
+                        ? 'Hide alternatives'
+                        : `Show ${alts.length} alternative${alts.length === 1 ? '' : 's'}`}
+                    </button>
+                    {altsOpen ? (
+                      <div className="builder-alt-list">
+                        {alts.map((alt, aIdx) => (
+                          <div key={`${idx}-alt-${aIdx}`} className="builder-alt-row">
+                            <PartCard
+                              part={alt}
+                              isAdded={addedPartKeys.has(partKey(alt))}
+                              onAdd={() => onAdd(slot, alt)}
+                              onCardClick={() =>
+                                setSelectedPart(partOptionToDetail(alt, slot.component_type))
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="builder-alt-swap"
+                              onClick={() => onSwap(idx, aIdx)}
+                            >
+                              Use this instead
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+              </article>
+            )
+          })}
+
+          {/* Continue refining → only shows once the backend has
+              persisted this run as a chat session (session_id arrives in
+              the `complete` event payload). Mirrors the legacy section's
+              CTA so the user can keep iterating with the LLM. */}
+          {result!.session_id != null ? (
+            <div className="builder-cta-row" style={{ marginTop: 18 }}>
+              <button
+                type="button"
+                className="builder-submit builder-submit--ghost"
+                onClick={() => onContinueChat(result!.session_id as number)}
+              >
+                Continue refining in chat →
+              </button>
+              <span className="builder-hint">
+                Saved automatically. Find it later in <strong>My Projects</strong>.
+              </span>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
+      {/* Detail modal portal — rendered last so it overlays the section.
+          `selectedPart=null` means the modal is closed (the modal itself
+          short-circuits and returns null). */}
+      <ComponentDetailModal part={selectedPart} onClose={() => setSelectedPart(null)} />
+    </section>
+  )
+}
+
 function PartCard({
   part,
   isAdded,
   onAdd,
+  onCardClick,
 }: {
   part: PartOption
   isAdded: boolean
   onAdd: () => void
+  /** When provided, clicking the card body opens a detail modal instead
+   *  of going directly to the supplier listing. The Add-to-cart button
+   *  always opts out of this (it's outside the click target). */
+  onCardClick?: () => void
 }) {
   const fmt = (n: number | null | undefined) => (n == null ? '—' : `$${n.toFixed(2)}`)
-  return (
-    <div className="builder-part">
+
+  // Body cluster shared by all three render paths (modal-trigger button,
+  // direct supplier-link anchor, and the no-action div fallback).
+  const cardBody = (
+    <>
       <div className="builder-part-img">
         {part.image_url
           ? <img src={part.image_url} alt="" />
@@ -1205,6 +1627,42 @@ function PartCard({
           )}
         </div>
       </div>
+    </>
+  )
+
+  // Three rendering modes for the wrapper:
+  //   1. onCardClick provided → click opens detail modal (button)
+  //   2. no onCardClick + product_url → direct supplier link (anchor)
+  //   3. neither → static, non-interactive (div)
+  // Add-to-cart sits outside any of these so its click never bubbles.
+  const wrapper = onCardClick ? (
+    <button
+      type="button"
+      className="builder-part-link builder-part-link--button"
+      onClick={onCardClick}
+      title="View component details"
+    >
+      {cardBody}
+    </button>
+  ) : part.product_url ? (
+    <a
+      className="builder-part-link"
+      href={part.product_url}
+      target="_blank"
+      rel="noreferrer"
+      title={`Open ${part.provider} listing in a new tab`}
+    >
+      {cardBody}
+    </a>
+  ) : (
+    <div className="builder-part-link builder-part-link--disabled">
+      {cardBody}
+    </div>
+  )
+
+  return (
+    <div className="builder-part">
+      {wrapper}
       <div className="builder-part-actions">
         <button
           type="button"

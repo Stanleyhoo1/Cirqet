@@ -10,6 +10,15 @@ from ingestion.query_expand import ExpandedQuery, expand_query
 
 _TOKEN_SPLIT = re.compile(r"[\s\-/_,;()\[\]]+")
 
+
+def _sanitize(text: str) -> str:
+    """Strip NUL bytes and outer whitespace before a string hits Postgres.
+    NUL is rejected by libpq with a confusing error; trim keeps us from
+    threading whitespace-only queries through the hybrid search path."""
+    if not text:
+        return text
+    return text.replace("\x00", "").strip()
+
 # Description fragments that mark a part as an assortment / variety pack.
 # When a query has a specific value, we score these results lower so a single
 # "10kΩ resistor" beats a 100-piece variety kit that happens to mention 10kΩ.
@@ -212,8 +221,9 @@ async def save_component(pool: asyncpg.Pool, data: dict) -> None:
 
 
 _SEARCH_SELECT = """
-    SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
-           sl.unit_price, sl.stock_qty, sl.supplier, sl.supplier_pn, sl.min_order_qty
+    SELECT c.id, c.mpn, c.manufacturer, c.description, c.category, c.datasheet_url,
+           sl.unit_price, sl.stock_qty, sl.supplier, sl.supplier_pn, sl.min_order_qty,
+           sl.image_url, sl.product_url
     FROM components c
     JOIN supplier_listings sl ON sl.component_id = c.id
 """
@@ -299,6 +309,8 @@ async def semantic_search_components(
     `listings` array contains every supplier listing for that component (the
     UI can highlight which ones match).
     """
+    if query_text is not None:
+        query_text = _sanitize(query_text)
     if query_text:
         expanded = expand_query(query_text)
         component_rows = await _hybrid_candidate_components(
@@ -367,13 +379,15 @@ async def semantic_search_components(
 # tied them with the main R1 WiFi board.
 _ACCESSORY_REGEX = (
     r"(\m|^)(shield|breakout[ -]?board|breakout|expansion[ -]?board|"
-    r"daughter[ -]?board|add[ -]?on|cape|hat|carrier[ -]?board|display)\M"
+    r"daughter[ -]?board|add[ -]?on|cape|hat|carrier[ -]?board|display|"
+    r"antenna|antennas|accessory|accessories)\M"
 )
 # Python flavor (uses \b for word boundaries). Used by
 # `_query_asks_for_accessory` to decide whether to apply the penalty.
 _ACCESSORY_REGEX_PY = re.compile(
     r"\b(shield|breakout[ -]?board|breakout|expansion[ -]?board|"
-    r"daughter[ -]?board|add[ -]?on|cape|hat|carrier[ -]?board|display)\b",
+    r"daughter[ -]?board|add[ -]?on|cape|hat|carrier[ -]?board|display|"
+    r"antenna|antennas|accessory|accessories)\b",
     re.IGNORECASE,
 )
 
@@ -395,8 +409,9 @@ async def text_search_components(
 ) -> list[dict]:
     """Lightweight text-only component search.
 
-    Filters components whose mpn / manufacturer / description / category
-    ILIKE any of `keywords`, then ranks by:
+    Filters components whose mpn / manufacturer / description / category /
+    spec values / supplier_pn match any of `keywords` as whole words, then
+    ranks by:
       1. number of keywords matched (more is better — favors specific
          multi-word queries like 'arduino giga r1 wifi' over partial
          matches),
@@ -404,10 +419,17 @@ async def text_search_components(
          drop below standalone parts unless the query explicitly asked
          for an accessory),
       3. trigram similarity to the joined query string.
+    Word boundaries (\\m / \\M) keep "giga" from matching "gigabit" /
+    "gigabyte"; specs + supplier_pn fold in model names that live outside
+    the four base columns (e.g., supplier-stripped TME descriptions where
+    the model name only survives in component_specs.value).
     No embeddings, no OpenAI call — used by the chat `search_components`
     tool where the previous embedding step was the main source of hangs.
     """
-    cleaned = [k.strip() for k in keywords if isinstance(k, str) and k.strip()]
+    # Each keyword is concatenated into ILIKE %kw% params bound to Postgres,
+    # so it gets the same NUL-strip + trim treatment as free-form query text.
+    cleaned = [_sanitize(k) for k in keywords if isinstance(k, str)]
+    cleaned = [k for k in cleaned if k]
     if not cleaned:
         return []
     joined = " ".join(cleaned)
@@ -416,11 +438,18 @@ async def text_search_components(
     or_clauses: list[str] = []
     match_count_terms: list[str] = []
     for kw in cleaned:
-        params.append(f"%{kw}%")
+        # Word-boundary regex: \m and \M are zero-width word-boundary
+        # assertions in Postgres POSIX regex. re.escape protects against
+        # keywords with regex metacharacters (e.g. "esp32-s3", "10.0").
+        params.append(rf"\m{re.escape(kw)}\M")
         idx = len(params)
         cond = (
-            f"(c.description ILIKE ${idx} OR c.mpn ILIKE ${idx} "
-            f"OR c.manufacturer ILIKE ${idx} OR c.category ILIKE ${idx})"
+            f"(c.description ~* ${idx} OR c.mpn ~* ${idx} "
+            f"OR c.manufacturer ~* ${idx} OR c.category ~* ${idx} "
+            f"OR EXISTS (SELECT 1 FROM component_specs cs2 "
+            f"           WHERE cs2.component_id = c.id AND cs2.value ~* ${idx}) "
+            f"OR EXISTS (SELECT 1 FROM supplier_listings sl2 "
+            f"           WHERE sl2.component_id = c.id AND sl2.supplier_pn ~* ${idx}))"
         )
         or_clauses.append(cond)
         match_count_terms.append(f"(CASE WHEN {cond} THEN 1 ELSE 0 END)")
@@ -443,8 +472,16 @@ async def text_search_components(
 
     match_count_expr = " + ".join(match_count_terms) if match_count_terms else "0"
     apply_accessory_penalty = not _query_asks_for_accessory(cleaned)
+    # Also flag rows whose CATEGORY tags them as an accessory — many
+    # supplier feeds bury that signal in `category` (e.g. "DEVELOPMENT KITS
+    # - ACCESSORIES") rather than the description, so a description-only
+    # check missed them and let antennas / cables sit above the actual
+    # main board for queries like "arduino giga".
     accessory_flag_expr = (
-        f"(CASE WHEN c.description ~* '{_ACCESSORY_REGEX}' THEN 1 ELSE 0 END)"
+        f"(CASE WHEN c.description ~* '{_ACCESSORY_REGEX}' "
+        f"     OR c.category ~* '\\maccessor' "
+        f"     OR c.category ~* '\\mantenna' "
+        f"  THEN 1 ELSE 0 END)"
         if apply_accessory_penalty else "0"
     )
 
@@ -689,6 +726,8 @@ async def filtered_search(
     min_stock: int | None = None,
     limit: int = 10,
 ) -> list[dict]:
+    if query_text is not None:
+        query_text = _sanitize(query_text)
     if query_text:
         return await _hybrid_filtered_search(
             pool, query_embedding, query_text,
@@ -729,6 +768,9 @@ async def _hybrid_filtered_search(
     min_stock: int | None,
     limit: int,
 ) -> list[dict]:
+    # Defensive sanitize even though the public callers already do —
+    # belt-and-braces against a future caller that bypasses filtered_search.
+    query_text = _sanitize(query_text)
     """Hybrid semantic + lexical search with token-AND filter and RRF fusion.
 
     Strategy mirrors how DigiKey/Mouser handle queries like "10k 0805":
@@ -777,6 +819,9 @@ async def _run_hybrid_query(
     limit: int,
     strict: bool,
 ) -> list[dict]:
+    # Defense in depth: any text bound directly into a Postgres parameter
+    # gets the NUL-strip + trim treatment.
+    query_text = _sanitize(query_text)
     params: list = [str(query_embedding), query_text]
     component_filters: list[str] = []
     if category is not None:
@@ -844,8 +889,9 @@ async def _run_hybrid_query(
             ORDER BY rrf_score DESC
             LIMIT {_HYBRID_CANDIDATE_POOL}
         )
-        SELECT c.id, c.mpn, c.manufacturer, c.description, c.category,
+        SELECT c.id, c.mpn, c.manufacturer, c.description, c.category, c.datasheet_url,
                sl.unit_price, sl.stock_qty, sl.supplier, sl.supplier_pn, sl.min_order_qty,
+               sl.image_url, sl.product_url,
                combined.rrf_score
         FROM combined
         JOIN components c ON c.id = combined.id

@@ -81,6 +81,21 @@ export default function Login() {
           : 'Your account has been suspended.',
       )
     }
+    // OAuth round-trip failures land here via /login?oauth_error=...
+    // Surface a clear flash so the user knows what happened and can
+    // either retry or use email/password.
+    const oauthErr = params.get('oauth_error')
+    if (oauthErr) {
+      setError(
+        oauthErr === 'network'
+          ? 'We couldn’t reach the sign-in provider. Try again, or sign in with email below.'
+          : oauthErr === 'provider'
+            ? 'The sign-in provider rejected the request. Try again, or use email below.'
+            : oauthErr === 'noid'
+              ? 'The sign-in provider didn’t return enough info to create an account. Use email below.'
+              : 'Sign-in failed. Try again, or use email below.',
+      )
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

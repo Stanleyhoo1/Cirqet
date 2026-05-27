@@ -47,6 +47,10 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 # still well below what a script could push.
 _chat_turn_limit = rate_limit(bucket="chat_turn", max_requests=30, window_seconds=60.0)
 _chat_import_limit = rate_limit(bucket="chat_import", max_requests=5, window_seconds=300.0)
+# Read/list/mutate-metadata routes are cheap (a few DB queries), but still
+# scriptable — bound them so a runaway client can't enumerate or thrash.
+_chat_read_limit = rate_limit(bucket="chat_read", max_requests=120, window_seconds=60.0)
+_chat_mutate_limit = rate_limit(bucket="chat_mutate", max_requests=60, window_seconds=60.0)
 
 
 # ---------------------------------------------------------------------------
@@ -122,6 +126,7 @@ def list_sessions(
     limit: int = Query(default=30, ge=1, le=100),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_chat_read_limit),
 ):
     stmt = select(ChatSession).where(ChatSession.user_id == user.id)
     if kind:
@@ -149,6 +154,7 @@ def get_session(
     session_id: int,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_chat_read_limit),
 ):
     sess = _own_session_or_404(db, session_id, user.id)
     msgs = list(
@@ -173,6 +179,7 @@ def delete_session(
     session_id: int,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_chat_mutate_limit),
 ):
     sess = _own_session_or_404(db, session_id, user.id)
     db.delete(sess)
@@ -185,6 +192,7 @@ def rename_session(
     payload: RenameSessionRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_chat_mutate_limit),
 ):
     sess = _own_session_or_404(db, session_id, user.id)
     sess.title = payload.title.strip() or sess.title
@@ -528,6 +536,7 @@ def swap_find_parts_selection(
     payload: FindPartsSwapRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    _: None = Depends(_chat_mutate_limit),
 ):
     """Promote `build[component_index].alternatives[alternative_index]` to be
     the new `selected` for that slot. The previously-selected part demotes to

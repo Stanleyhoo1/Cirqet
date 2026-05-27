@@ -75,7 +75,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: 'Do you offer student or open-source discounts?',
-    a: "Yes — email us at hello@cirqet.ai and we'll sort something out.",
+    a: "Yes — email us at cirqetai@gmail.com and we'll sort something out.",
   },
   {
     q: 'What counts as a "search"?',

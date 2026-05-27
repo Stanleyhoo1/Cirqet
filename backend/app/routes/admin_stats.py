@@ -26,6 +26,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import case, desc, func, select
 from sqlalchemy.orm import Session
 
+from app.auth.rate_limit import rate_limit
 from app.database import get_db
 from app.models import ChatMessage, ChatSession, CodeRedemption, OAuthIdentity, PromoCode, User
 from app.routes.admin import admin_required
@@ -40,6 +41,21 @@ from app.schemas.codes import (
 )
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+# Per-IP cap on every admin panel endpoint. The admin cookie is the
+# real gate — this just protects the DB / export endpoints from a runaway
+# tab or scripted abuse if a session leaks. Generous enough that an admin
+# clicking through pages never feels it; tight enough that it kills a
+# script before it can dump the user table page-by-page.
+_admin_panel_limit = rate_limit(
+    bucket="admin_panel", max_requests=120, window_seconds=60.0, scope="ip",
+)
+# Heavyweight: full data dump or destructive (ban / delete / generate codes).
+# Lower cap, plain user-or-ip is fine because admin_required already gated
+# auth.
+_admin_heavy_limit = rate_limit(
+    bucket="admin_heavy", max_requests=20, window_seconds=60.0, scope="ip",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -169,7 +185,8 @@ def _top_search_queries(db: Session, limit: int = 10) -> list[dict]:
 async def admin_stats(
     request: Request,
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_panel_limit),
 ) -> dict[str, Any]:
     now = _utcnow()
     week_ago = now - timedelta(days=7)
@@ -330,7 +347,8 @@ def admin_users(
     filter: UserFilter = Query(default="all"),
     search: str | None = Query(default=None),
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_panel_limit),
 ) -> dict[str, Any]:
     base_stmt, last_active, total_searches, total_builds = _user_query_with_aggregates()
     base_stmt = _apply_user_filters(
@@ -385,7 +403,8 @@ def admin_users(
 def admin_users_export(
     consent_only: bool = Query(default=False),
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_heavy_limit),
 ):
     """Two flavours of user export, branched on `consent_only`.
 
@@ -580,7 +599,8 @@ def admin_ban_user(
         description="Length of the ban in hours. Omit (or null) for a permanent ban.",
     ),
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_heavy_limit),
 ) -> dict[str, Any]:
     """Mark a user banned. Their auth dependency starts returning None on
     the next request, which 401s every protected endpoint they hit. We
@@ -610,7 +630,8 @@ def admin_ban_user(
 def admin_unban_user(
     user_id: int,
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_heavy_limit),
 ) -> dict[str, Any]:
     user = db.get(User, user_id)
     if user is None:
@@ -627,7 +648,8 @@ def admin_unban_user(
 def admin_delete_user(
     user_id: int,
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_heavy_limit),
 ) -> dict[str, Any]:
     """Hard-delete a user and everything cascade-bound to them (chat
     sessions, oauth identities, messages). Use with care — this is a real
@@ -650,7 +672,8 @@ async def admin_components(
     page_size: int = Query(default=50, ge=1, le=200),
     supplier: str | None = Query(default=None),
     search: str | None = Query(default=None),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_panel_limit),
 ) -> dict[str, Any]:
     pool = request.app.state.pool
     where: list[str] = []
@@ -762,7 +785,8 @@ def _generate_unique_code(db: Session, *, max_attempts: int = 5) -> str:
 @router.get("/codes", response_model=list[AdminCodeOut])
 def admin_list_codes(
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_panel_limit),
 ) -> list[AdminCodeOut]:
     """All promo codes, newest first. The frontend table renders this
     directly; no pagination yet because the volume is small (admin-side,
@@ -777,7 +801,8 @@ def admin_list_codes(
 def admin_generate_codes(
     payload: AdminGenerateCodesRequest,
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_heavy_limit),
 ) -> AdminGenerateCodesResponse:
     """Batch-generate `quantity` new codes sharing the same metadata
     (description / tier / duration / cap / expiry / created_by). Returns
@@ -810,7 +835,8 @@ def admin_update_code(
     code_id: str,
     payload: AdminUpdateCodeRequest,
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_panel_limit),
 ) -> AdminCodeOut:
     """PATCH a single code. Only fields the request body explicitly set
     (`model_fields_set`) are written, so the body `{"is_active": false}`
@@ -839,7 +865,8 @@ def admin_update_code(
 def admin_delete_code(
     code_id: str,
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_heavy_limit),
 ) -> AdminCodeOut:
     """Soft-delete: flip is_active to False. We never hard-delete a code
     because the redemption history (code_redemptions rows) FK-points at
@@ -860,7 +887,8 @@ def admin_delete_code(
 def admin_code_redemptions(
     code_id: str,
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_panel_limit),
 ) -> AdminRedemptionsResponse:
     """All redemptions of a single code, joined with users for email."""
     if db.get(PromoCode, code_id) is None:
@@ -892,7 +920,8 @@ def admin_code_redemptions(
 @router.post("/codes/expire-check", response_model=AdminExpireCheckResponse)
 def admin_codes_expire_check(
     db: Session = Depends(get_db),
-    _: None = Depends(admin_required),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_heavy_limit),
 ) -> AdminExpireCheckResponse:
     """Sweep-downgrade users whose tier_expires_at has passed.
 

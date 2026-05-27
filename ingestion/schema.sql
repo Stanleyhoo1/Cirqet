@@ -51,3 +51,15 @@ CREATE TABLE IF NOT EXISTS component_specs (
     unit             TEXT,
     PRIMARY KEY (component_id, key)
 );
+
+CREATE TABLE IF NOT EXISTS builds_log (
+    id                 UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    build_id           UUID NOT NULL,
+    event_type         TEXT NOT NULL,
+    component_role     TEXT,
+    decision           JSONB,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS builds_log_build_id_idx ON builds_log (build_id);
+CREATE INDEX IF NOT EXISTS builds_log_created_at_idx ON builds_log (created_at DESC);

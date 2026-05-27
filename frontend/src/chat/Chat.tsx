@@ -32,6 +32,7 @@ import ComponentDetailModal, {
 import { Badge } from '../components/ui'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
+import { Markdown } from './markdown'
 import '../pages/search.css'
 import './chat.css'
 
@@ -1151,8 +1152,15 @@ export default function Chat({
                 <div className="chat-msg chat-msg-assistant">
                   <div className="chat-bubble">
                     {streamingText ? (
-                      <div className="chat-bubble-text" style={{ marginBottom: streamingTools.length > 0 ? 12 : 0 }}>
-                        <span className="chat-bubble-streaming">{streamingText}</span>
+                      <div
+                        className="chat-bubble-text chat-bubble-streaming"
+                        style={{ marginBottom: streamingTools.length > 0 ? 12 : 0 }}
+                      >
+                        {/* Markdown also runs on the in-flight stream so
+                            the user sees bold / lists rendering as the
+                            tokens arrive. The blinking cursor lives on
+                            this wrapper via .chat-bubble-streaming::after. */}
+                        <Markdown>{streamingText}</Markdown>
                       </div>
                     ) : null}
                     {streamingTools.map((t, i) => {
@@ -1254,10 +1262,19 @@ function MessageRow({
 
   const hasContent = !!msg.content
   const hasCards = triggeredCalls.length > 0
+  const isAssistant = msg.role !== 'user'
   return (
     <div className={`chat-msg chat-msg-${msg.role === 'user' ? 'user' : 'assistant'}`}>
       <div className="chat-bubble">
-        {hasContent ? <div className="chat-bubble-text">{msg.content}</div> : null}
+        {hasContent ? (
+          <div className="chat-bubble-text">
+            {/* Assistant messages may contain markdown (bold / lists /
+                code) — render through our tiny parser. User messages
+                are rendered verbatim so a literal "**" the user typed
+                doesn't get reinterpreted. */}
+            {isAssistant ? <Markdown>{msg.content}</Markdown> : msg.content}
+          </div>
+        ) : null}
         {!hasContent && !hasCards ? '…' : null}
         {triggeredCalls.map((tc, i) => (
           <div key={i} style={{ marginTop: hasContent || i > 0 ? 12 : 0 }}>
