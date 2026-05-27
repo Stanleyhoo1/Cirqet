@@ -72,3 +72,6 @@ logs/
 # (settings, scheduled-task locks, agent worktrees)
 # =====================
 .claude/
+docs/
+.superpowers/
+

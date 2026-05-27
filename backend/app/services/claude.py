@@ -6,6 +6,7 @@ from typing import Any
 import anthropic
 
 from app.scripts.build_components_list import SYSTEM_PROMPT, build_user_prompt
+from app.services.schematic_completions import complete_schematic
 
 
 def _parse_json(text: str) -> Any:
@@ -14,6 +15,118 @@ def _parse_json(text: str) -> Any:
     if match:
         text = match.group(1).strip()
     return json.loads(text)
+
+
+_CONN_RE = re.compile(r'^[A-Za-z0-9_]+\.[A-Za-z0-9_+\-]+$')
+
+
+def validate_netlist(netlist: dict) -> dict:
+    """Check structural validity of a netlist returned by call_claude_schematic.
+
+    Returns {"valid": bool, "errors": list[str]}. Never raises.
+    """
+    errors: list[str] = []
+    nodes: dict[str, set[str]] = {
+        n["id"]: {p["id"] for p in n.get("pins", []) if "id" in p}
+        for n in netlist.get("nodes", [])
+        if "id" in n
+    }
+    referenced_nodes: set[str] = set()
+
+    for net in netlist.get("nets", []):
+        net_id = net.get("id", "<unknown>")
+        for conn in net.get("connections", []):
+            if not _CONN_RE.match(conn):
+                errors.append(
+                    f"Invalid connection format: {conn!r} (expected nodeId.pinId)"
+                )
+                continue
+            node_id, pin_id = conn.split(".", 1)
+            referenced_nodes.add(node_id)
+            if node_id not in nodes:
+                errors.append(
+                    f"Net {net_id!r} references unknown node {node_id!r}"
+                )
+            elif pin_id not in nodes[node_id]:
+                errors.append(
+                    f"Net {net_id!r} references unknown pin {node_id!r}.{pin_id!r}"
+                )
+
+    for node_id in nodes:
+        if node_id not in referenced_nodes:
+            errors.append(f"Node {node_id!r} does not appear in any net")
+
+    return {"valid": len(errors) == 0, "errors": errors}
+
+
+_SCHEMATIC_SYSTEM_PROMPT = """You are an electronics schematic engineer. Given the project description and bill of materials below, output a JSON netlist describing how the components connect.
+
+Return ONLY valid JSON in this exact shape - no explanation, no markdown:
+
+{
+  "nodes": [
+    {
+      "id": "U1",
+      "label": "Human-readable name",
+      "type": "microcontroller|sensor|passive|power|connector|driver|display|wireless|memory|other",
+      "pins": [
+        {
+          "id": "VCC",
+          "label": "VCC",
+          "type": "power_in|power_out|ground|digital_in|digital_out|digital_io|analog_in|analog_out|clock|data|enable|reset|other",
+          "side": "left|right|top|bottom"
+        }
+      ]
+    }
+  ],
+  "nets": [
+    {
+      "id": "net_3v3",
+      "label": "3.3V",
+      "type": "power|ground|signal|clock|data",
+      "connections": ["U1.VCC", "C1.+", "U2.VDD"]
+    }
+  ],
+  "warnings": ["plain-English description of any assumption made"]
+}
+
+Rules:
+- Every power pin (VCC/VDD/3V3/5V) joins the appropriate power net; every GND/VSS joins net_gnd
+- Infer 100nF decoupling capacitors between each IC's power pin and ground even if absent from the BOM
+- Wire standard buses correctly: SPI shares MOSI/MISO/SCK with per-device CS; I2C shares SDA/SCL; UART is point-to-point TX-to-RX not shared
+- Always add 4.7kohm pull-up resistors to I2C SCL and SDA lines (required for I2C - do not omit)
+- Net connections are always "nodeId.pinId" strings
+- Pin sides: left = power in / reset / enable, right = signal out / data, top = power out, bottom = ground
+- Node IDs: U = IC, R = resistor, C = capacitor, D = diode/LED, Q = transistor, J = connector, SW = switch, Y = crystal
+- If a CR2032 or other coin cell battery is present alongside an LDO regulator, the battery's positive terminal connects to the LDO IN pin only. Do NOT create a VIN pin on the MCU. The MCU VCC connects to the LDO OUT / 3V3 rail.
+- Bare MCUs (ATmega328P, STM32, etc.) have no VIN pin; power pins are VCC/AVCC/VDD only. Never invent a VIN pin on an MCU node.
+- RULE: A CR2032 battery positive terminal MUST connect to the LDO regulator IN pin. It MUST NOT connect to any MCU pin. Remove any VIN pin from the ATmega328P - it does not exist on this chip.
+- When uncertain, make the most reasonable assumption and add it to warnings - never omit a connection
+- Use ASCII only in all output strings (labels, ids, warnings): no em dashes, arrows, middots, or non-ASCII symbols""".strip()
+
+
+def call_claude_schematic(project_description: str, bom_items: list[dict]) -> dict:
+    bom_lines = "\n".join(
+        f"- {item['id']}: {item['mpn']} ({item['manufacturer']}) - {item['role']} [{item['category']}]"
+        for item in bom_items
+    )
+    user_prompt = (
+        f"Project description: {project_description}\n\n"
+        f"Bill of materials:\n{bom_lines}"
+    )
+    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+    message = client.messages.create(
+        model="claude-sonnet-4-5",
+        max_tokens=8192,
+        system=_SCHEMATIC_SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": user_prompt}],
+    )
+    if message.stop_reason == "max_tokens":
+        raise ValueError(
+            "Claude response was truncated (netlist too large - try fewer components)."
+        )
+    raw = message.content[0].text
+    return complete_schematic(_parse_json(raw))
 
 
 def call_claude(description: str, constraints: dict) -> dict:
@@ -35,7 +148,7 @@ def call_claude(description: str, constraints: dict) -> dict:
         messages=[{"role": "user", "content": build_user_prompt(full_description)}],
     )
     if message.stop_reason == "max_tokens":
-        raise ValueError("Claude response was truncated (too many components — try a simpler project description).")
+        raise ValueError("Claude response was truncated (too many components - try a simpler project description).")
     raw = message.content[0].text
     return _parse_json(raw)
 

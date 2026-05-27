@@ -16,6 +16,7 @@ from app.routes import (
     chat,
     codes,
     datasheets,
+    schematic,
     search,
     vectors,
     waitlist,
@@ -88,6 +89,7 @@ app.include_router(build.router)
 app.include_router(chat.router)
 app.include_router(codes.router)
 app.include_router(datasheets.router)
+app.include_router(schematic.router)
 app.include_router(search.router)
 app.include_router(vectors.router)
 app.include_router(waitlist.router)

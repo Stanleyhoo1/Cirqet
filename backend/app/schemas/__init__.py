@@ -362,3 +362,23 @@ class FindPartsResponse(BaseModel):
     # LLM-generated review of the selected parts as a system. Advisory: hints
     # at voltage / protocol / current clashes, never blocks the response.
     compatibility: CompatibilityReport | None = None
+
+
+class BomItem(BaseModel):
+    id: str
+    mpn: str
+    manufacturer: str
+    role: str
+    category: str
+
+
+class SchematicRequest(BaseModel):
+    project_description: str = Field(min_length=10, max_length=2000)
+    bom_items: list[BomItem] = Field(min_length=1)
+
+
+class SchematicResponse(BaseModel):
+    nodes: list[dict]
+    nets: list[dict]
+    warnings: list[str] = Field(default_factory=list)
+    validation_errors: list[str] = Field(default_factory=list)

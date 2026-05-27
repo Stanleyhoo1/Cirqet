@@ -24,7 +24,10 @@ import {
 import { swapFindPartsSelection } from '../lib/chat'
 import { useCart } from '../cart/CartContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
+import { callSchematic, type SchematicResult } from '../lib/schematic'
+import SchematicViewer from './SchematicViewer'
 import './builder.css'
+import './schematic.css'
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                       */
@@ -267,6 +270,7 @@ interface BuilderCache {
   partsBuild: ComponentBuild[] | null
   partsErrors: string[]
   compatibility: CompatibilityReport | null
+  description?: string
   timestamp: number
 }
 
@@ -343,6 +347,12 @@ export default function Builder() {
   const findError = findPartsRun?.error ?? null
   const compatibility = findPartsRun?.compatibility ?? null
 
+  // Schematic generation state
+  type SchematicPhase = 'idle' | 'loading' | 'done' | 'error'
+  const [schematicPhase, setSchematicPhase] = useState<SchematicPhase>('idle')
+  const [schematic, setSchematic] = useState<SchematicResult | null>(null)
+  const [schematicError, setSchematicError] = useState<string | null>(null)
+
   const [addedPartKeys, setAddedPartKeys] = useState<Set<string>>(new Set())
   const [swappingSlot, setSwappingSlot] = useState<number | null>(null)
   const [swapError, setSwapError] = useState<string | null>(null)
@@ -364,6 +374,9 @@ export default function Builder() {
       setBom(cached.bom)
       setSessionId(cached.sessionId)
       setPhase('done')
+    }
+    if (cached.description) {
+      setDescription(cached.description)
     }
     if (cached.partsBuild && cached.partsBuild.length > 0) {
       // Push the previous run into the store unless a fresh run is already
@@ -398,10 +411,11 @@ export default function Builder() {
         partsBuild,
         partsErrors,
         compatibility,
+        description,
         timestamp: Date.now(),
       }))
     } catch { /* quota / private mode */ }
-  }, [sessionId, pendingStreamKey, bom, partsBuild, partsErrors, compatibility])
+  }, [sessionId, pendingStreamKey, bom, partsBuild, partsErrors, compatibility, description])
 
   const showHobbyistFields = skill === 'hobbyist' || skill === 'engineer'
   const showEngineerFields = skill === 'engineer'
@@ -512,6 +526,9 @@ export default function Builder() {
     clearFindParts()                  // resets the store + aborts any in-flight fetch
     setAddedPartKeys(new Set())
     setRevealAlts(new Set())
+    setSchematicPhase('idle')
+    setSchematic(null)
+    setSchematicError(null)
     clearBuilderCache()
   }
 
@@ -556,6 +573,33 @@ export default function Builder() {
       bulkPurchase,
       sessionId,
     })
+  }
+
+  const handleGenerateSchematic = async () => {
+    if (!partsBuild || partsBuild.length === 0) return
+    setSchematicPhase('loading')
+    setSchematicError(null)
+    setSchematic(null)
+    const bomItems = partsBuild.map((slot, i) => ({
+      id: String(i),
+      mpn: slot.selected?.manufacturer_part_number
+        || slot.selected?.supplier_part_number
+        || slot.component_type,
+      manufacturer: slot.selected?.manufacturer || '',
+      role: slot.role || slot.component_type || '',
+      category: slot.component_type || '',
+    }))
+    try {
+      const result = await callSchematic(
+        description || 'Custom electronics project',
+        bomItems,
+      )
+      setSchematic(result)
+      setSchematicPhase('done')
+    } catch (err) {
+      setSchematicError(err instanceof Error ? err.message : 'Schematic generation failed.')
+      setSchematicPhase('error')
+    }
   }
 
   /** Swap a slot's selected pick with one of its alternatives. Hits the
@@ -960,9 +1004,19 @@ export default function Builder() {
         <section ref={partsRef} className="builder-section" aria-live="polite">
           <div className="builder-section-head">
             <h2 className="builder-section-title">Recommended parts ({partsBuild.length})</h2>
-            <button type="button" className="builder-submit" onClick={addAllSelected}>
-              Add all to cart
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="builder-submit builder-submit--ghost"
+                onClick={() => { void handleGenerateSchematic() }}
+                disabled={schematicPhase === 'loading'}
+              >
+                {schematicPhase === 'loading' ? 'Generating schematic…' : 'Generate schematic →'}
+              </button>
+              <button type="button" className="builder-submit" onClick={addAllSelected}>
+                Add all to cart
+              </button>
+            </div>
           </div>
 
           {compatibility ? <BuilderCompatBanner report={compatibility} /> : null}
@@ -1053,6 +1107,19 @@ export default function Builder() {
               </span>
             </div>
           ) : null}
+        </section>
+      ) : null}
+
+      {/* ---- Schematic diagram ---- */}
+      {(schematic != null || schematicPhase === 'error') ? (
+        <section className="builder-section">
+          <div className="builder-section-head">
+            <h2 className="builder-section-title">Schematic</h2>
+          </div>
+          {schematicError ? (
+            <div className="builder-error" role="alert">{schematicError}</div>
+          ) : null}
+          {schematic ? <SchematicViewer netlist={schematic} /> : null}
         </section>
       ) : null}
     </div>
