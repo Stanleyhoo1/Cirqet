@@ -40,13 +40,13 @@
 .schematic-svg-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--color-border, #e2e8f0);
+  border: 1px solid #1e293b;
   border-radius: 8px;
-  background: #ffffff;
+  background: #0f172a;
 }
 
 .schematic-svg {
   display: block;
   /* min-width keeps the diagram from squishing on narrow viewports */
-  min-width: 860px;
+  min-width: 1450px;
 }
