@@ -4,13 +4,13 @@ import './schematic.css'
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
 
-const SVG_W        = 1450
+const SVG_W        = 1600
 const BOX_W        = 240
 const PIN_PITCH    = 22
 const HEADER_H     = 52
 const STUB_LEN     = 30
-const VCC_Y_BASE   = 30
-const VCC_RAIL_GAP = 28
+const VCC_Y_BASE   = 50   // keep clear of zone labels at y=14
+const VCC_RAIL_GAP = 40   // vertical gap between stacked VCC rails
 const BOX_GAP      = 60
 const MIN_BOX_H    = 80
 const PASSIVE_BH   = 22
@@ -69,6 +69,7 @@ interface Layout {
   zones: Record<Zone, SchematicNode[]>
   boxPos: Map<string, BoxPos>
   pinRegistry: Map<string, PinPt>
+  pinRegistryLC: Map<string, PinPt>   // lowercase-key alias for case-insensitive lookup
   vccRails: VccRail[]; gndNet: SchematicNet | null
   gndY: number; firstBoxY: number; signalNets: SchematicNet[]; svgH: number
 }
@@ -83,11 +84,25 @@ function zoneOf(node: SchematicNode): Zone {
   return 'actuators'
 }
 
+// Nodes promoted from type='passive' to IC-box rendering get a readable type label.
+function displayType(node: SchematicNode): string {
+  if (node.type !== 'passive') return node.type
+  const id = node.id
+  if (/^Q\d/i.test(id)) return 'mosfet'
+  if (/^M\d/i.test(id)) return 'motor'
+  if (/^D\d/i.test(id)) return 'diode'
+  return node.type
+}
+
 function pinSide(pin: SchematicPin): 'left' | 'right' {
-  const t = (pin.type || '').toLowerCase()
-  const s = (pin.side || '').toLowerCase()
+  const t   = (pin.type || '').toLowerCase()
+  const s   = (pin.side || '').toLowerCase()
+  const id  = (pin.id || '').toLowerCase()
+  const lbl = (pin.label || '').toLowerCase()
+  if (id === 'anode'   || lbl === 'anode')   return 'left'
+  if (id === 'cathode' || lbl === 'cathode') return 'right'
   if (['power_in', 'ground', 'reset', 'enable'].includes(t)) return 'left'
-  if (s === 'left' || s === 'bottom')                        return 'left'
+  if (s === 'left' || s === 'bottom')        return 'left'
   return 'right'
 }
 
@@ -128,9 +143,22 @@ function pushAboveBoxes(natX: number, bw: number, bh: number, initY: number, box
 
 // ─── Layout ────────────────────────────────────────────────────────────────────
 
+// Q/M-prefix nodes (MOSFETs, motors) and non-LED D-prefix nodes (diodes) need
+// full IC-box treatment: pin stubs, power-rail taps, signal wire routing.
+// Return true only for nodes that should stay as small inline passive boxes.
+function isSchematicPassive(n: SchematicNode): boolean {
+  if (n.type !== 'passive') return false
+  const id = n.id
+  if (/^Q\d/i.test(id) || /^M\d/i.test(id)) return false
+  if (/^D\d/i.test(id) && !/led/i.test(n.label ?? '')) return false
+  return true
+}
+
 function computeLayout(nodes: SchematicNode[], nets: SchematicNet[]): Layout {
-  const icNodes      = nodes.filter(n => n.type !== 'passive')
-  const passiveNodes = nodes.filter(n => n.type === 'passive')
+  const SKIP_TYPES   = new Set(['mechanical', 'consumable'])
+  const electrical   = nodes.filter(n => !SKIP_TYPES.has((n.type || '').toLowerCase()))
+  const icNodes      = electrical.filter(n => !isSchematicPassive(n))
+  const passiveNodes = electrical.filter(isSchematicPassive)
 
   const zones: Record<Zone, SchematicNode[]> = {
     power: [], microcontroller: [], sensors: [], actuators: [],
@@ -150,8 +178,11 @@ function computeLayout(nodes: SchematicNode[], nets: SchematicNet[]): Layout {
     ri++
   }
 
-  // 40px hard gap between last rail and first IC box
-  const firstBoxY = VCC_Y_BASE + Math.max(1, vccRails.length) * VCC_RAIL_GAP + 40
+  // Always 80px below the lowest VCC rail so boxes clear the whole rail stack
+  const lowestRailY = vccRails.length > 0
+    ? VCC_Y_BASE + (vccRails.length - 1) * VCC_RAIL_GAP
+    : VCC_Y_BASE
+  const firstBoxY = lowestRailY + 80
 
   const boxPos = new Map<string, BoxPos>()
   for (const zone of MAIN_ZONES) {
@@ -181,16 +212,22 @@ function computeLayout(nodes: SchematicNode[], nets: SchematicNet[]): Layout {
     const t = (n.type || '').toLowerCase(); return t === 'ground' || t === 'gnd'
   }) ?? null
 
-  let maxBottom = firstBoxY + MIN_BOX_H
-  for (const pos of boxPos.values()) maxBottom = Math.max(maxBottom, pos.y + pos.h)
-  const gndY = maxBottom + 50
+  const allBoxes = [...boxPos.values()]
+  const maxBoxBottom = allBoxes.length > 0
+    ? Math.max(...allBoxes.map(b => b.y + b.h))
+    : firstBoxY + MIN_BOX_H
+  const gndY = maxBoxBottom + 60
 
   const signalNets = nets.filter(n => !POWER_NET_TYPES.has((n.type || '').toLowerCase()))
 
+  // Case-insensitive alias — resolves pin-ID mismatches from LLM-generated netlists
+  const pinRegistryLC = new Map<string, PinPt>()
+  for (const [k, v] of pinRegistry) pinRegistryLC.set(k.toLowerCase(), v)
+
   return {
-    icNodes, passiveNodes, zones, boxPos, pinRegistry,
+    icNodes, passiveNodes, zones, boxPos, pinRegistry, pinRegistryLC,
     vccRails, gndNet, gndY, firstBoxY, signalNets,
-    svgH: gndY + 120,   // 120px below GND: room for GND label + UNPLACED row
+    svgH: gndY + 80,   // 80px below GND rail: label + UNPLACED row
   }
 }
 
@@ -226,18 +263,27 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
     return map
   }, [nets])
 
-  // Passive placement rules:
-  //   VCC-connected  → in the gap between last VCC rail and first IC box (above boxes)
-  //   GND-connected  → in the gap between last IC box and GND rail (below boxes)
-  //   series         → midpoint; pushed above any colliding IC box (15px clearance)
-  //   no IC endpoints → unplaced (rendered in UNPLACED row below GND rail)
+  // Passive placement — two-pass so pushAboveBoxes runs on the final bx (after slot offset).
+  // Pass 1: anchor points + natural position.  Pass 2: slot → final bx → collision avoidance.
   const passiveLayout = useMemo(() => {
-    const result        = new Map<string, PassiveEntry>()
-    const xSlots        = new Map<number, number>()
     const lastBoxBottom = lay.gndY - 50
     const lastRailY     = lay.vccRails.length > 0
       ? Math.max(...lay.vccRails.map(r => r.y))
       : VCC_Y_BASE
+
+    // Case-insensitive pin lookup — resolves LLM-generated netlists where net connections
+    // and node pin IDs have mismatched capitalisation (e.g. "U1.VIN" vs pin id "Vin").
+    const hasPin = (c: string) => lay.pinRegistry.has(c) || lay.pinRegistryLC.has(c.toLowerCase())
+    const getPin = (c: string): PinPt | undefined =>
+      lay.pinRegistry.get(c) ?? lay.pinRegistryLC.get(c.toLowerCase())
+
+    // ── Pass 1: anchors & natural positions ──────────────────────────────────
+    type Raw = {
+      aA: PinPt; aB: PinPt; bw: number; bh: number
+      bx_nat: number; by: number; color: string; label: string; unplaced: boolean
+    }
+    const raws = new Map<string, Raw>()
+    const vccCapIdx = new Map<string, number>()   // tracks cap count per VCC net
 
     for (const node of lay.passiveNodes) {
       const { netA, netB } = passiveNetMap.get(node.id) ?? { netA: null, netB: null }
@@ -246,22 +292,27 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
 
       const sigNet  = isAPower ? netB : netA
       const pwrNet  = isAPower ? netA : isBPower ? netB : null
-      const sigConn = sigNet?.connections?.find(c => lay.pinRegistry.has(c))
-      const sigPt   = sigConn ? lay.pinRegistry.get(sigConn)! : null
+      const sigConn = sigNet?.connections?.find(c => hasPin(c))
+      const sigPt   = sigConn ? getPin(sigConn) ?? null : null
+
+      console.log(
+        `[passive] ${node.id}: sigPt=${sigPt ? `(${sigPt.x},${sigPt.y})` : 'null'}`,
+        `pwrNet=${pwrNet?.id ?? 'null'}`,
+        `netA=${netA?.id ?? 'null'}(${netA?.type ?? '?'})`,
+        `netB=${netB?.id ?? 'null'}(${netB?.type ?? '?'})`,
+      )
 
       const lbl   = `${node.id} ${node.label}`
       const bw    = Math.max(84, lbl.length * PASSIVE_CH + 12)
       const bh    = PASSIVE_BH
       const color = wireColor((isAPower ? netB : netA)?.type ?? 'signal')
 
-      // Defaults — overwritten in each branch
       let aA: PinPt = { x: 0, y: 0 }
       let aB: PinPt = { x: 0, y: 0 }
       let by        = 0
       let unplaced  = false
 
       if (sigPt && pwrNet) {
-        // One end on a power or ground rail
         const t     = (pwrNet.type || '').toLowerCase()
         const isVcc = t === 'power'
         const ry    = isVcc
@@ -271,51 +322,116 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
         if (isAPower) { aA = { x: sigPt.x, y: ry }; aB = sigPt }
         else          { aA = sigPt; aB = { x: sigPt.x, y: ry } }
 
+        // VCC: start just above the IC box row so pushAboveBoxes places it in the gap
+        // (starting from lastRailY+20 left passives near the rail, not the boxes).
+        // GND: centre in the gap between last box and GND rail.
         if (isVcc) {
-          // Gap between last VCC rail and first IC box (always ≥40px)
-          by = lastRailY + (lay.firstBoxY - lastRailY - bh) / 2
+          // Each decoupling cap gets the Nth IC on its VCC net, so C1→IC[0], C2→IC[1], etc.
+          // Sort so real controller ICs (U/J prefix) come before load devices (Q/M).
+          const icConns  = (pwrNet?.connections ?? [])
+            .filter(c => lay.boxPos.has(c.split('.')[0]))
+            .sort((a, b) => {
+              const ra = /^[QM]/i.test(a.split('.')[0]) ? 1 : 0
+              const rb = /^[QM]/i.test(b.split('.')[0]) ? 1 : 0
+              return ra - rb
+            })
+          const capCount = vccCapIdx.get(pwrNet!.id) ?? 0
+          vccCapIdx.set(pwrNet!.id, capCount + 1)
+          const icConn = icConns[capCount] ?? icConns[0]
+          const icId   = icConn ? icConn.split('.')[0] : null
+          const icBox  = icId ? lay.boxPos.get(icId) : null
+          if (icBox) {
+            by = icBox.y - bh - 15
+            const cx = icBox.x + BOX_W / 2
+            const ry = lay.vccRails.find(r => r.netId === pwrNet!.id)?.y ?? VCC_Y_BASE
+            aA = { x: cx, y: ry }
+            aB = { x: cx, y: lay.gndY }
+          } else {
+            by = lay.firstBoxY - bh - 15
+          }
         } else {
-          // Gap between last IC box and GND rail (always 50px)
           by = lastBoxBottom + (lay.gndY - lastBoxBottom - bh) / 2
         }
+
+        console.log(`[passive] ${node.id} → ${isVcc ? 'VCC' : 'GND'} zone by=${by} (firstBoxY=${lay.firstBoxY})`)
       } else {
-        // Series passive: find IC pin anchors on each signal net
-        const cA = netA?.connections?.find(c => lay.pinRegistry.has(c))
-        const cB = netB?.connections?.find(c => lay.pinRegistry.has(c))
+        const cA = netA?.connections?.find(c => hasPin(c))
+        const cB = netB?.connections?.find(c => hasPin(c))
+        console.log(`[passive] ${node.id} series: cA=${cA ?? 'null'} cB=${cB ?? 'null'}`)
 
-        if (!cA && !cB) {
-          unplaced = true
-        } else {
-          const ptA = cA ? lay.pinRegistry.get(cA)! : lay.pinRegistry.get(cB!)!
-          const ptB = cB ? lay.pinRegistry.get(cB)! : lay.pinRegistry.get(cA!)!
-          aA = ptA
-          aB = ptB
-          by = (aA.y + aB.y) / 2 - bh / 2
-
-          if (!cA || !cB) {
-            // Partial route: only one anchor found — mark unplaced so no misleading wire
-            unplaced = true
-          } else {
-            // Both anchors found — push above any IC box the passive would land in
-            const natX = (aA.x + aB.x) / 2 - bw / 2
-            by = pushAboveBoxes(natX, bw, bh, by, lay.boxPos)
+        // When one side connects only to another passive (e.g. R1→D2 LED), walk one hop
+        // through that downstream passive to find its IC-connected anchor on the far net.
+        // Guard: only traverse if the downstream passive's other net is power/ground —
+        // prevents backward traversal through signal chains (e.g. D2 reaching U1.D13 via R1).
+        const resolveDownstream = (missingNet: SchematicNet | null): PinPt | null => {
+          if (!missingNet) return null
+          for (const dn of lay.passiveNodes) {
+            if (dn.id === node.id) continue
+            const dnm = passiveNetMap.get(dn.id)
+            if (!dnm) continue
+            const isOnA = dnm.netA?.id === missingNet.id
+            const isOnB = dnm.netB?.id === missingNet.id
+            if (!isOnA && !isOnB) continue
+            const otherNet = isOnA ? dnm.netB : dnm.netA
+            if (!POWER_NET_TYPES.has((otherNet?.type || '').toLowerCase())) continue
+            const c = otherNet?.connections?.find(c2 => hasPin(c2))
+            if (c) return getPin(c) ?? null
           }
+          return null
+        }
+
+        // Only traverse downstream for cB when cA is present — prevents passives like D2 (LED,
+        // connected R1→D2→GND) from inheriting a wrong upstream anchor via the R1 traversal path.
+        const resolvedA = cA ? getPin(cA)! : null
+        const resolvedB = cB ? getPin(cB)! : cA ? resolveDownstream(netB) : null
+
+        if (!resolvedA && !resolvedB) {
+          unplaced = true
+          console.warn(`[passive] ${node.id} → UNPLACED (no IC anchors on either net)`)
+        } else if (resolvedA && resolvedB) {
+          aA = resolvedA; aB = resolvedB
+          by = (aA.y + aB.y) / 2 - bh / 2
+        } else {
+          aA = aB = (resolvedA ?? resolvedB)!
+          by = aA.y - bh / 2
+          unplaced = true
+          console.warn(`[passive] ${node.id} → UNPLACED (partial: cA=${cA ?? 'null'} cB=${cB ?? 'null'})`)
         }
       }
 
-      let bx = (aA.x + aB.x) / 2 - bw / 2
+      raws.set(node.id, {
+        aA, aB, bw, bh,
+        bx_nat: (aA.x + aB.x) / 2 - bw / 2,
+        by, color, label: lbl, unplaced,
+      })
+    }
+
+    // ── Pass 2: x-slot assignment → pushAboveBoxes with final bx ────────────
+    const result  = new Map<string, PassiveEntry>()
+    const xSlots  = new Map<number, number>()
+
+    for (const node of lay.passiveNodes) {
+      const r = raws.get(node.id)!
+      const { aA, aB, bw, bh, color, label, unplaced } = r
+      let { bx_nat: bx, by } = r
 
       if (!unplaced) {
         const xKey = Math.round(bx / 10) * 10
-        const slot = xSlots.get(xKey) ?? 0
+        const slot  = xSlots.get(xKey) ?? 0
         xSlots.set(xKey, slot + 1)
         bx += slot * (bw + 10)
-        bx = Math.max(20, Math.min(SVG_W - bw - 20, bx))
+        bx  = Math.max(30, Math.min(SVG_W - bw - 30, bx))   // 30px min from edges
+
+        // pushAboveBoxes uses the final bx so collision is checked at the rendered position.
+        // Clamp ensures pushAboveBoxes can never push a VCC-zone passive back above the rail.
+        by = Math.max(lastRailY + 20, pushAboveBoxes(bx, bw, bh, by, lay.boxPos))
+        by = Math.min(by, lay.gndY - 60)
       }
 
       const isVertical = !unplaced && Math.abs(aA.x - aB.x) < 8
-      result.set(node.id, { bx, by, bw, bh, aA, aB, isVertical, color, label: lbl, unplaced })
+      result.set(node.id, { bx, by, bw, bh, aA, aB, isVertical, color, label, unplaced })
     }
+
     return result
   }, [lay, passiveNetMap])
 
@@ -370,17 +486,21 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
 
           {/* VCC Rails — label above rail line at left start */}
           {lay.vccRails.map(rail => {
-            const tapPts = rail.conns
-              .filter(c => lay.boxPos.has(c.split('.')[0]))
-              .map(c => lay.pinRegistry.get(c))
-              .filter((p): p is PinPt => !!p)
+            const tapPts = rail.conns.filter(c => lay.boxPos.has(c.split('.')[0])).map(c => {
+              const exact = lay.pinRegistry.get(c) ?? lay.pinRegistryLC.get(c.toLowerCase())
+              if (exact) return exact
+              // Fallback: connect to box top-left stub (handles missing/mismatched pin IDs)
+              const pos = lay.boxPos.get(c.split('.')[0])!
+              console.log(`[rail ${rail.label}] fallback tap for ${c}`)
+              return { x: pos.x - STUB_LEN, y: pos.y + HEADER_H + PIN_PITCH / 2 }
+            })
             const minTapX    = tapPts.length > 0 ? Math.min(...tapPts.map(p => p.x)) - 20 : 20
             const railStartX = Math.max(20, minTapX)
             return (
               <g key={rail.netId}>
                 <line x1={railStartX} y1={rail.y} x2={SVG_W - 20} y2={rail.y}
                   stroke={rail.color} strokeWidth={3} />
-                <text x={railStartX + 4} y={rail.y - 3} textAnchor="start"
+                <text x={24} y={rail.y - 3} textAnchor="start"
                   fill={rail.color} fontSize={8} fontWeight={700} fontFamily="ui-monospace, monospace">
                   {rail.label}
                 </text>
@@ -398,10 +518,13 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
           {/* GND Rail */}
           {lay.gndNet && (() => {
             const gnd    = lay.gndNet!
-            const tapPts = (gnd.connections ?? [])
-              .filter(c => lay.boxPos.has(c.split('.')[0]))
-              .map(c => lay.pinRegistry.get(c))
-              .filter((p): p is PinPt => !!p)
+            const tapPts = (gnd.connections ?? []).filter(c => lay.boxPos.has(c.split('.')[0])).map(c => {
+              const exact = lay.pinRegistry.get(c) ?? lay.pinRegistryLC.get(c.toLowerCase())
+              if (exact) return exact
+              const pos = lay.boxPos.get(c.split('.')[0])!
+              console.log(`[rail GND] fallback tap for ${c}`)
+              return { x: pos.x - STUB_LEN, y: pos.y + HEADER_H + PIN_PITCH / 2 }
+            })
             const minTapX    = tapPts.length > 0 ? Math.min(...tapPts.map(p => p.x)) - 20 : 20
             const railStartX = Math.max(20, minTapX)
             return (
@@ -432,19 +555,20 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
               .sort((a, b) => a.x - b.x)
             if (pts.length < 2) return null
             const label    = net.label || net.id
-            const shortLbl = label.length > 14 ? label.slice(0, 13) + '…' : label
+            const shortLbl = label.length > 18 ? label.slice(0, 17) + '…' : label
             return (
               <g key={net.id}>
                 {pts.slice(0, -1).map((pa, i) => {
                   const pb  = pts[i + 1]
                   const mid = elbowMid(pa.x, pa.y, pb.x, pb.y)
+                  const lx  = Math.min(Math.max(mid.x, 32), SVG_W - 32)
                   return (
                     <g key={i}>
                       <path d={elbowD(pa.x, pa.y, pb.x, pb.y)}
                         stroke={color} strokeWidth={1.5} strokeOpacity={0.8} fill="none" />
-                      <rect x={mid.x - 26} y={mid.y - 7} width={52} height={14}
+                      <rect x={lx - 32} y={mid.y - 7} width={64} height={14}
                         fill={BG} fillOpacity={0.92} rx={2} />
-                      <text x={mid.x} y={mid.y + 4} textAnchor="middle"
+                      <text x={lx} y={mid.y + 4} textAnchor="middle"
                         fill={color} fontSize={7.5} fontFamily="ui-monospace, monospace">
                         {shortLbl}
                       </text>
@@ -478,7 +602,7 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
                     fontFamily="ui-monospace, monospace">{node.label}</text>
                   <text x={pos.x + BOX_W / 2} y={pos.y + 44}
                     textAnchor="middle" fill={TEXT_LO} fontSize={8}
-                    fontFamily="system-ui, sans-serif">{node.type}</text>
+                    fontFamily="system-ui, sans-serif">{displayType(node)}</text>
 
                   {/* Left stubs — colored by connected net type */}
                   {lp.map((pin, i) => {
