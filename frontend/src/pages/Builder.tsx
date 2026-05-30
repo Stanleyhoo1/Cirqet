@@ -41,6 +41,7 @@ import { useCart } from '../cart/CartContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import { callSchematic, type SchematicResult } from '../lib/schematic'
 import SchematicViewer from './SchematicViewer'
+import SchematicSymbols from './SchematicSymbols'
 import './builder.css'
 import './schematic.css'
 
@@ -374,6 +375,7 @@ export default function Builder() {
   const [schematicPhase, setSchematicPhase] = useState<SchematicPhase>('idle')
   const [schematic, setSchematic] = useState<SchematicResult | null>(null)
   const [schematicError, setSchematicError] = useState<string | null>(null)
+  const [schematicView, setSchematicView] = useState<'block' | 'schematic'>('block')
 
   const [addedPartKeys, setAddedPartKeys] = useState<Set<string>>(new Set())
   const [swappingSlot, setSwappingSlot] = useState<number | null>(null)
@@ -1234,11 +1236,33 @@ export default function Builder() {
         <section className="builder-section">
           <div className="builder-section-head">
             <h2 className="builder-section-title">Schematic</h2>
+            {schematic ? (
+              <div className="builder-schematic-toggle">
+                <button
+                  type="button"
+                  className={`builder-toggle-btn${schematicView === 'block' ? ' is-active' : ''}`}
+                  onClick={() => setSchematicView('block')}
+                >
+                  Block Diagram
+                </button>
+                <button
+                  type="button"
+                  className={`builder-toggle-btn${schematicView === 'schematic' ? ' is-active' : ''}`}
+                  onClick={() => setSchematicView('schematic')}
+                >
+                  Schematic
+                </button>
+              </div>
+            ) : null}
           </div>
           {schematicError ? (
             <div className="builder-error" role="alert">{schematicError}</div>
           ) : null}
-          {schematic ? <SchematicViewer netlist={schematic} /> : null}
+          {schematic ? (
+            schematicView === 'block'
+              ? <SchematicViewer netlist={schematic} />
+              : <SchematicSymbols netlist={schematic} />
+          ) : null}
         </section>
       ) : null}
     </div>

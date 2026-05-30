@@ -48,5 +48,5 @@
 .schematic-svg {
   display: block;
   /* min-width keeps the diagram from squishing on narrow viewports */
-  min-width: 1450px;
+  min-width: 1800px;
 }

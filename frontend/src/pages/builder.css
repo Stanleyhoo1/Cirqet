@@ -779,3 +779,32 @@
   color: var(--color-blue, #4aa3ff);
   font-style: italic;
 }
+
+/* ----- Schematic view toggle ---------------------------------------------- */
+.builder-schematic-toggle {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  overflow: hidden;
+}
+.builder-toggle-btn {
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: var(--font-body);
+  background: var(--color-surface, #fff);
+  color: var(--color-muted, #64748b);
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.builder-toggle-btn:not(:last-child) {
+  border-right: 1px solid var(--color-border);
+}
+.builder-toggle-btn.is-active {
+  background: var(--color-primary, #818cf8);
+  color: #fff;
+}
+.builder-toggle-btn:hover:not(.is-active) {
+  background: var(--color-bg-secondary, #f1f5f9);
+}
