@@ -23,9 +23,10 @@ from jose import JWTError, jwt
 
 from app.auth.security import JWT_ALGO, JWT_SECRET
 
+from app.auth.cookies import COOKIE_SECURE
+
 ADMIN_COOKIE_NAME = "cirqet_admin"
 ADMIN_COOKIE_MAX_AGE_SECONDS = 2 * 60 * 60  # 2 hours
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
 
 def _admin_password() -> str:

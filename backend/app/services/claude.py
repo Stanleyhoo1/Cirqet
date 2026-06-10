@@ -116,7 +116,8 @@ def call_claude_schematic(project_description: str, bom_items: list[dict]) -> di
     )
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     message = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
+        output_config={"effort": "medium"},
         max_tokens=8192,
         system=_SCHEMATIC_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_prompt}],
@@ -142,7 +143,8 @@ def call_claude(description: str, constraints: dict) -> dict:
 
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     message = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
+        output_config={"effort": "medium"},
         max_tokens=8192,
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": build_user_prompt(full_description)}],
@@ -180,7 +182,8 @@ def call_claude_keywords(components: list[dict]) -> list[dict]:
 
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     message = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
+        output_config={"effort": "medium"},
         max_tokens=4096,
         system=_KEYWORDS_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_prompt}],
@@ -294,7 +297,8 @@ def call_claude_recommend_parts(
     user_prompt = "\n".join(lines)
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     message = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
+        output_config={"effort": "medium"},
         max_tokens=2048,
         system=_RECOMMEND_PARTS_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_prompt}],
@@ -333,7 +337,8 @@ def call_claude_optimize_build(
 
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     message = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
+        output_config={"effort": "medium"},
         max_tokens=2048,
         system=_OPTIMIZE_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_prompt}],
@@ -412,7 +417,8 @@ def call_claude_compatibility_check(
     try:
         client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
         message = client.messages.create(
-            model="claude-sonnet-4-5",
+            model="claude-sonnet-4-6",
+            output_config={"effort": "medium"},
             max_tokens=1500,
             system=_COMPAT_SYSTEM_PROMPT,
             messages=[{"role": "user", "content": user_prompt}],

@@ -5,8 +5,11 @@ from fastapi import Response
 
 from app.auth.security import COOKIE_MAX_AGE_SECONDS, COOKIE_NAME
 
-# Set COOKIE_SECURE=true in production (requires HTTPS).
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
+# Defaults to secure (HTTPS-only) whenever ENV=production so a forgotten
+# COOKIE_SECURE can't ship session cookies over plaintext HTTP. Set
+# COOKIE_SECURE=false explicitly only for local/dev HTTP origins.
+_default_secure = "true" if os.getenv("ENV", "development") == "production" else "false"
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", _default_secure).lower() == "true"
 
 
 def set_auth_cookie(response: Response, token: str) -> None:

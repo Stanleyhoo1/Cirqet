@@ -281,9 +281,9 @@ async def search_components(
             max_price=max_price,
             min_stock=1 if in_stock_only else None,
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         log.exception("text_search_components failed in chat tool")
-        return {"error": f"search failed: {exc}", "results": [], "count": 0}
+        return {"error": "search failed — try again or rephrase.", "results": [], "count": 0}
 
     trimmed = [_trim_search_row(r) for r in rows]
     return {"results": trimmed, "count": len(trimmed), "keywords": keywords}
@@ -410,10 +410,10 @@ async def build_bom(
             response_format={"type": "json_object"},
             timeout=OPENAI_STREAM_TIMEOUT_SECONDS,
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         log.exception("OpenAI build_bom call failed after %.1fs",
                       asyncio.get_event_loop().time() - t0)
-        return {"error": f"BOM generation failed: {exc}", "components": []}
+        return {"error": "BOM generation failed — please try again.", "components": []}
     log.info("build_bom: OpenAI generation took %.1fs",
              asyncio.get_event_loop().time() - t0)
 

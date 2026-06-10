@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useCart } from '../../cart/CartContext'
+import { safeUrl } from '../../lib/safeUrl'
 import './componentDetailModal.css'
 
 export interface PartListing {
@@ -171,15 +172,15 @@ export default function ComponentDetailModal({ part, onClose }: ComponentDetailM
         <div className="cmp-modal-body">
           <div className="cmp-modal-image-row">
             <div className="cmp-modal-image">
-              {part.image_url
-                ? <img src={part.image_url} alt="" />
+              {safeUrl(part.image_url)
+                ? <img src={safeUrl(part.image_url)} alt="" />
                 : <span className="cmp-modal-image-placeholder">IC</span>}
             </div>
             {part.description ? <p className="cmp-modal-desc">{part.description}</p> : null}
           </div>
 
-          {part.datasheet_url ? (
-            <a className="cmp-modal-datasheet" href={part.datasheet_url} target="_blank" rel="noreferrer">
+          {safeUrl(part.datasheet_url) ? (
+            <a className="cmp-modal-datasheet" href={safeUrl(part.datasheet_url)} target="_blank" rel="noreferrer">
               <ExternalSVG />
               <span>View datasheet</span>
             </a>
@@ -245,11 +246,11 @@ export default function ComponentDetailModal({ part, onClose }: ComponentDetailM
                       <span className="cmp-cell" role="cell">
                         <a
                           className="cmp-supplier-link"
-                          href={l.product_url || '#'}
+                          href={safeUrl(l.product_url) || '#'}
                           target="_blank"
                           rel="noreferrer"
-                          aria-disabled={!l.product_url}
-                          onClick={(e) => { if (!l.product_url) e.preventDefault() }}
+                          aria-disabled={!safeUrl(l.product_url)}
+                          onClick={(e) => { if (!safeUrl(l.product_url)) e.preventDefault() }}
                         >
                           <span>View</span><ExternalSVG />
                         </a>
