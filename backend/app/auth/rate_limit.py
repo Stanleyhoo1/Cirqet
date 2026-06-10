@@ -11,6 +11,7 @@ need to move to Redis. Documented here so the next reader knows.
 """
 from __future__ import annotations
 
+import os
 import threading
 import time
 from collections import defaultdict, deque
@@ -24,15 +25,22 @@ from app.models import User
 _lock = threading.Lock()
 _windows: dict[str, deque[float]] = defaultdict(deque)
 
+# Only honor X-Forwarded-For when explicitly told we're behind a trusted
+# reverse proxy / CDN that overwrites the header. When the backend is
+# reachable directly, anyone can spoof XFF and mint themselves a fresh
+# rate-limit bucket per request — so default to the socket peer address.
+TRUST_PROXY = os.getenv("TRUST_PROXY", "false").lower() == "true"
+
 
 def _client_ip(request: Request) -> str:
-    """Best-effort client IP. Honors the first hop in X-Forwarded-For when
-    present (we sit behind the Vite dev proxy and, in prod, behind a CDN /
-    reverse proxy). Falls back to request.client.host."""
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        # First entry is the original client; everything after is the proxy chain.
-        return fwd.split(",", 1)[0].strip()
+    """Best-effort client IP. Honors the first hop in X-Forwarded-For only
+    when TRUST_PROXY=true (set it when deploying behind a CDN / reverse
+    proxy). Falls back to request.client.host."""
+    if TRUST_PROXY:
+        fwd = request.headers.get("x-forwarded-for")
+        if fwd:
+            # First entry is the original client; the rest is the proxy chain.
+            return fwd.split(",", 1)[0].strip()
     return (request.client.host if request.client else "unknown") or "unknown"
 
 

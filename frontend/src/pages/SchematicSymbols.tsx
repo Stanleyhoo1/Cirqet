@@ -459,7 +459,6 @@ function computeLayout(nodes: SchematicNode[], nets: SchematicNet[]): Layout {
     const ptB = findICPin(netB)
 
     const isAPower = POWER_NET_TYPES.has((netA?.type || '').toLowerCase())
-    const isBPower = POWER_NET_TYPES.has((netB?.type || '').toLowerCase())
     const sigNet = isAPower ? netB : netA
     const color = wireColor((sigNet ?? netA)?.type ?? 'signal')
     const halfSpan = passiveHalfSpan(sym.kind)

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import time
 from datetime import datetime, timezone
 from typing import AsyncIterator
@@ -46,6 +47,15 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 # higher than the build budget because users hold a back-and-forth here, but
 # still well below what a script could push.
 _chat_turn_limit = rate_limit(bucket="chat_turn", max_requests=30, window_seconds=60.0)
+# Daily ceiling per account — the burst limit above stops scripts, this one
+# bounds total spend. 300 turns/day is far past any honest sourcing session
+# but caps what a patient abuser (or leaked account) can burn in tokens.
+_chat_daily_limit = rate_limit(
+    bucket="chat_daily",
+    max_requests=int(os.getenv("CHAT_DAILY_MESSAGE_LIMIT", "300")),
+    window_seconds=86400.0,
+    scope="user",
+)
 _chat_import_limit = rate_limit(bucket="chat_import", max_requests=5, window_seconds=300.0)
 # Read/list/mutate-metadata routes are cheap (a few DB queries), but still
 # scriptable — bound them so a runaway client can't enumerate or thrash.
@@ -274,6 +284,7 @@ async def create_session_streaming(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     _: None = Depends(_chat_turn_limit),
+    _daily: None = Depends(_chat_daily_limit),
 ):
     sess = ChatSession(
         user_id=user.id,
@@ -374,10 +385,10 @@ def _build_kickoff_response(
             result = await chat_tools.build_bom(
                 pool=request.app.state.pool, **bom_call_args,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             log.exception("build_kickoff[sess=%s]: build_bom raised after %.1fs",
                           sess.id, time.monotonic() - t0)
-            err = f"BOM generation failed: {exc}"
+            err = "BOM generation failed — please try again."
             yield _sse({"type": "error", "message": err})
             new_messages = [
                 {"role": "user", "content": display_message},
@@ -473,6 +484,7 @@ async def send_message_streaming(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     _: None = Depends(_chat_turn_limit),
+    _daily: None = Depends(_chat_daily_limit),
 ):
     sess = _own_session_or_404(db, session_id, user.id)
     prior = list(

@@ -26,6 +26,7 @@ import {
   startStream,
   subscribe as subscribeStreams,
 } from '../lib/chatStreamStore'
+import { safeUrl } from '../lib/safeUrl'
 import ComponentDetailModal, {
   type PartDetail,
 } from '../components/parts/ComponentDetailModal'
@@ -116,13 +117,13 @@ function ChatSearchResultCard({
   const manufacturer = (row.manufacturer as string) || ''
   const description = (row.description as string) || undefined
   const category = (row.category as string) || undefined
-  const imageUrl = (row.image_url as string) || undefined
-  const datasheetUrl = (row.datasheet_url as string) || undefined
+  const imageUrl = safeUrl(row.image_url as string)
+  const datasheetUrl = safeUrl(row.datasheet_url as string)
   const best = (row.best as Record<string, unknown> | null) ?? null
   const supplier = (best?.supplier as string) || '—'
   const price = (best?.price as number | null | undefined) ?? null
   const stockQty = (best?.stock as number | null | undefined) ?? null
-  const productUrl = (best?.product_url as string) || undefined
+  const productUrl = safeUrl(best?.product_url as string)
 
   const stockBadge =
     stockQty == null ? null

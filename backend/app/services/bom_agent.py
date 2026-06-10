@@ -658,9 +658,9 @@ async def _source_slot(
             rows = await ingestion_search_components(
                 state.pool, query, {"limit": _SEARCH_LIMIT * 2}
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             log.exception("search_components failed for slot %r", plan.component_role)
-            last_reason = f"search failed: {exc}"
+            last_reason = "search failed"
             rows = []
 
         candidates = _dedupe_candidates(rows)[:_SEARCH_LIMIT]
@@ -693,9 +693,9 @@ async def _source_slot(
 
         try:
             parsed = await _llm_json(state, _SELECTION_SYSTEM_PROMPT, user, max_tokens=1500)
-        except Exception as exc:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             log.exception("selection LLM call failed for slot %r", plan.component_role)
-            last_reason = f"selection failed: {exc}"
+            last_reason = "selection failed"
             continue
 
         sel_idx = parsed.get("selected_idx") if isinstance(parsed, dict) else -1
@@ -766,9 +766,9 @@ async def _validate_compat(state: _AgentState, picks: list[_SlotPick]) -> dict:
 
     try:
         parsed = await _llm_json(state, _VALIDATION_SYSTEM_PROMPT, user, max_tokens=1500)
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         log.exception("validation LLM call failed")
-        return {"compatible": True, "conflicts": [], "_error": str(exc)}
+        return {"compatible": True, "conflicts": [], "_error": "validation call failed"}
 
     if not isinstance(parsed, dict):
         return {"compatible": True, "conflicts": []}
@@ -893,13 +893,13 @@ async def run_bom_agent(
     # --- Stage 1: plan ---
     try:
         plans = await _plan_bom(state)
-    except Exception as exc:  # noqa: BLE001
+    except Exception:  # noqa: BLE001
         log.exception("Stage 1 planning failed")
         yield "complete", {
             "build_id": state.build_id,
             "bom": [],
             "compatible": False,
-            "warnings": [f"Could not plan BOM: {exc}"],
+            "warnings": ["Could not plan BOM — please try again."],
         }
         return
 

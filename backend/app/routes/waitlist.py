@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -32,9 +32,8 @@ def join_waitlist(
     try:
         db.commit()
     except IntegrityError:
+        # Duplicate email — return the same success response as a fresh
+        # signup so the endpoint can't be used to probe which emails are
+        # already on the list.
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="This email is already on the waitlist.",
-        )
     return WaitlistResponse(message="You're on the list! We'll reach out when we launch.")

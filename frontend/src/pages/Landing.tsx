@@ -3,6 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import { InstagramIcon, LinkedInIcon } from '../components/SocialIcons'
+import CircuitBackdrop from '../components/landing/CircuitBackdrop'
+import HeroDemo from '../components/landing/HeroDemo'
+import Reveal from '../components/landing/Reveal'
+import ShowcaseTabs from '../components/landing/ShowcaseTabs'
+import SupplierMarquee from '../components/landing/SupplierMarquee'
+import { useTypewriter } from '../components/landing/hooks'
 import './landing.css'
 
 const BETA_BANNER_DISMISSED_KEY = 'beta_banner_dismissed'
@@ -11,6 +17,19 @@ const BETA_BANNER_DISMISSED_KEY = 'beta_banner_dismissed'
  *  needs to be redirected via /signup. The Explore page picks this up on
  *  mount, opens the chat drawer, sends the query, and clears the slot. */
 const PENDING_CHAT_QUERY_KEY = 'pending_chat_query'
+
+/** PLACEHOLDER — set to e.g. '/videos/cirqet-demo.mp4' once a product demo
+ *  video exists in frontend/public/videos/. While null, the section renders
+ *  a styled "coming soon" frame instead of a player. */
+const DEMO_VIDEO_SRC: string | null = null
+
+const SEARCH_PLACEHOLDERS = [
+  'low-power BLE SoC for a CR2032 sensor',
+  '3.3 V boost converter, 500 mA, SOT-23',
+  'IMU with SPI under $5, in stock today',
+  'motor driver for two 6 V DC motors',
+  'e-ink display with a Raspberry Pi driver',
+]
 
 const stroke = {
   fill: 'none',
@@ -58,6 +77,12 @@ const HeroSearchIcon = () => (
   </svg>
 )
 
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M8 5.5v13l11-6.5z" />
+  </svg>
+)
+
 const features = [
   {
     icon: <ChatSearchIcon />,
@@ -72,7 +97,7 @@ const features = [
   {
     icon: <PulseIcon />,
     title: 'Real-time stock + pricing',
-    desc: 'Live inventory and break pricing across Digi-Key, Mouser, Adafruit, Farnell and more. No more dead-link parts in your BOM.',
+    desc: 'Live inventory and break pricing across 10 supplier catalogs — Digi-Key, Mouser, Adafruit, SparkFun, and more. No dead-link parts in your BOM.',
   },
   {
     icon: <ExportIcon />,
@@ -103,6 +128,7 @@ export default function Landing() {
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
   const [query, setQuery] = useState('')
+  const animatedPlaceholder = useTypewriter(SEARCH_PLACEHOLDERS)
   // Beta disclaimer banner. Defaults to visible; we hydrate from
   // localStorage on mount so SSR (if added later) won't flash a hidden
   // banner. Cheap and explicit beats sniffing window in render.
@@ -154,6 +180,8 @@ export default function Landing() {
           </Link>
 
           <nav className="landing-nav-links" aria-label="Primary">
+            <a href="#showcase" className="landing-nav-link">Product</a>
+            <a href="#suppliers" className="landing-nav-link">Suppliers</a>
             <a href="#how-it-works" className="landing-nav-link">How it works</a>
             <Link to="/pricing" className="landing-nav-link">Pricing</Link>
             <Link to="/about" className="landing-nav-link">About</Link>
@@ -202,7 +230,8 @@ export default function Landing() {
       ) : null}
 
       <section className="landing-hero">
-        <div className="landing-shell">
+        <CircuitBackdrop />
+        <div className="landing-shell landing-hero-content">
           <span className="landing-hero-eyebrow">AI for hardware sourcing</span>
           <h1 className="landing-hero-title">
             Find the right component, <span className="landing-hero-title-accent">instantly.</span>
@@ -219,7 +248,7 @@ export default function Landing() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Try: low-power BLE SoC for a CR2032 sensor"
+              placeholder={`Try: ${animatedPlaceholder}`}
               aria-label="What part are you looking for?"
             />
             <button type="submit" className="landing-search-submit">Search</button>
@@ -235,6 +264,24 @@ export default function Landing() {
               New here? <Link to="/signup">Create a free account</Link> to save your builds.
             </p>
           )}
+
+          <Reveal className="landing-hero-demo">
+            <HeroDemo />
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="landing-suppliers" id="suppliers">
+        <div className="landing-shell">
+          <p className="landing-suppliers-kicker">
+            One search sweeps <strong>10 supplier catalogs</strong> — live stock, live pricing
+          </p>
+        </div>
+        <SupplierMarquee />
+        <div className="landing-shell">
+          <p className="landing-suppliers-foot">
+            From broadline distributors to maker favorites — if it's in stock somewhere, CirqetAI finds it.
+          </p>
         </div>
       </section>
 
@@ -247,14 +294,45 @@ export default function Landing() {
           </p>
 
           <div className="landing-features-grid">
-            {features.map((f) => (
-              <article key={f.title} className="landing-feature">
+            {features.map((f, i) => (
+              <Reveal as="article" key={f.title} className="landing-feature" delay={i * 90}>
                 <span className="landing-feature-icon" aria-hidden="true">{f.icon}</span>
                 <h3 className="landing-feature-title">{f.title}</h3>
                 <p className="landing-feature-desc">{f.desc}</p>
-              </article>
+              </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="landing-section landing-showcase" id="showcase">
+        <div className="landing-shell">
+          <p className="landing-section-eyebrow">The product</p>
+          <h2 className="landing-section-title">See it in action.</h2>
+          <p className="landing-section-sub">
+            From a one-line idea to a priced, compatibility-checked, exportable BOM.
+          </p>
+
+          <Reveal>
+            <ShowcaseTabs />
+          </Reveal>
+
+          <Reveal className="landing-video" delay={120}>
+            {DEMO_VIDEO_SRC ? (
+              <video
+                className="landing-video-player"
+                src={DEMO_VIDEO_SRC}
+                controls
+                preload="metadata"
+                playsInline
+              />
+            ) : (
+              <div className="landing-video-placeholder">
+                <span className="landing-video-play" aria-hidden="true"><PlayIcon /></span>
+                <span className="landing-video-text">Full product walkthrough — coming soon</span>
+              </div>
+            )}
+          </Reveal>
         </div>
       </section>
 
@@ -267,19 +345,28 @@ export default function Landing() {
           </p>
 
           <div className="landing-steps">
-            {steps.map((s) => (
-              <article key={s.num} className="landing-step">
+            {steps.map((s, i) => (
+              <Reveal as="article" key={s.num} className="landing-step" delay={i * 120}>
                 <span className="landing-step-num" aria-hidden="true">{s.num}</span>
                 <h3 className="landing-step-title">{s.title}</h3>
                 <p className="landing-step-desc">{s.desc}</p>
-              </article>
+              </Reveal>
             ))}
           </div>
+        </div>
+      </section>
 
-          <div className="landing-how-cta">
-            <Link to="/signup" className="ui-btn ui-btn--primary ui-btn--md">Get Free Beta Access →</Link>
-            <p className="landing-how-cta-sub">Free while we're building — no credit card required</p>
-          </div>
+      <section className="landing-section landing-cta-band-section">
+        <div className="landing-shell">
+          <Reveal className="landing-cta-band">
+            <h2 className="landing-cta-band-title">Stop tab-hopping. Start building.</h2>
+            <p className="landing-cta-band-sub">
+              Free while we're in beta — no credit card required.
+            </p>
+            <Link to="/signup" className="ui-btn ui-btn--primary ui-btn--md">
+              Get Free Beta Access →
+            </Link>
+          </Reveal>
         </div>
       </section>
 

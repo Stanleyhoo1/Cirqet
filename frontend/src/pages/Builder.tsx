@@ -22,6 +22,7 @@ import {
   type PartOption,
 } from '../lib/findPartsStore'
 import { swapFindPartsSelection } from '../lib/chat'
+import { safeUrl } from '../lib/safeUrl'
 import ComponentDetailModal, {
   type PartDetail,
 } from '../components/parts/ComponentDetailModal'
@@ -1668,10 +1669,10 @@ function PartCard({
     >
       {cardBody}
     </button>
-  ) : part.product_url ? (
+  ) : safeUrl(part.product_url) ? (
     <a
       className="builder-part-link"
-      href={part.product_url}
+      href={safeUrl(part.product_url)}
       target="_blank"
       rel="noreferrer"
       title={`Open ${part.provider} listing in a new tab`}
@@ -1695,9 +1696,9 @@ function PartCard({
         >
           {isAdded ? 'Added ✓' : 'Add to cart'}
         </button>
-        {part.product_url ? (
+        {safeUrl(part.product_url) ? (
           <a
-            href={part.product_url}
+            href={safeUrl(part.product_url)}
             target="_blank"
             rel="noreferrer"
             className="builder-alt-toggle"

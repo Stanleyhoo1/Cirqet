@@ -84,9 +84,12 @@ def redeem_code(
         )
 
     # Case-insensitive match — users paste codes in mixed case all the time.
+    # Row-locked (SELECT ... FOR UPDATE) so two concurrent redemptions can't
+    # both pass the max_redemptions check before either increments the count.
     promo = (
         db.query(PromoCode)
         .filter(func.lower(PromoCode.code) == raw_code.lower())
+        .with_for_update()
         .one_or_none()
     )
     if promo is None or not promo.is_active:

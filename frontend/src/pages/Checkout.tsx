@@ -16,6 +16,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart, type CartItem } from '../cart/CartContext'
 import { EmptyState } from '../components/ui'
+import { safeUrl } from '../lib/safeUrl'
 import './checkout.css'
 
 const fmt = (n: number) => `$${n.toFixed(2)}`
@@ -90,7 +91,8 @@ function buildMarkdown(items: CartItem[]): string {
     '| MPN | Manufacturer | Supplier | Supplier P/N | Qty | Unit | Line | Link |\n'
     + '| --- | --- | --- | --- | ---:| ---:| ---:| --- |'
   const rows = items.map((it) => {
-    const link = it.productUrl ? `[Buy ↗](${it.productUrl})` : '—'
+    const url = safeUrl(it.productUrl)
+    const link = url ? `[Buy ↗](${url.replace(/[()]/g, encodeURIComponent)})` : '—'
     return [
       it.mpn ?? it.partNo,
       it.manufacturer ?? '',
@@ -236,9 +238,9 @@ export default function Checkout() {
               </div>
 
               <div className="sourcing-card-actions">
-                {it.productUrl ? (
+                {safeUrl(it.productUrl) ? (
                   <a
-                    href={it.productUrl}
+                    href={safeUrl(it.productUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="ui-btn ui-btn--primary ui-btn--sm"
@@ -250,9 +252,9 @@ export default function Checkout() {
                     No direct product link — search {it.supplier} for {it.partNo}.
                   </span>
                 )}
-                {it.datasheetUrl ? (
+                {safeUrl(it.datasheetUrl) ? (
                   <a
-                    href={it.datasheetUrl}
+                    href={safeUrl(it.datasheetUrl)}
                     target="_blank"
                     rel="noreferrer"
                     className="ui-btn ui-btn--ghost ui-btn--sm"
