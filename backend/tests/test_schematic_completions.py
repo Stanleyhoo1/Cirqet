@@ -691,3 +691,139 @@ def test_power_net_prefers_3v3_over_vin():
         {"id": "net_3v3", "label": "3.3V", "type": "power",  "connections": []},
     ]
     assert _find_power_net(nets) == "net_3v3"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Rule: fix_battery_to_mcu_connection
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _battery(node_id="BT1"):
+    return {
+        "id": node_id, "label": "CR2032 Coin Cell", "type": "power",
+        "pins": [
+            {"id": "+", "label": "+", "type": "power_out", "side": "top"},
+            {"id": "-", "label": "-", "type": "ground",    "side": "bottom"},
+        ],
+    }
+
+
+def _ldo(node_id="U3"):
+    return {
+        "id": node_id, "label": "MCP1700 LDO Regulator", "type": "power",
+        "pins": [
+            {"id": "IN",  "label": "IN",  "type": "power_in",  "side": "left"},
+            {"id": "OUT", "label": "OUT", "type": "power_out", "side": "right"},
+            {"id": "GND", "label": "GND", "type": "ground",    "side": "bottom"},
+        ],
+    }
+
+
+def _motor_driver(node_id="U4"):
+    return {
+        "id": node_id, "label": "DRV8833 Motor Driver", "type": "driver",
+        "pins": [
+            {"id": "VIN", "label": "VIN", "type": "power_in", "side": "left"},
+            {"id": "GND", "label": "GND", "type": "ground",   "side": "bottom"},
+        ],
+    }
+
+
+def test_battery_reroute_moves_positive_to_ldo():
+    """Battery+ wired straight to the MCU must be moved to the LDO IN net."""
+    from app.services.schematic_completions import fix_battery_to_mcu_connection
+    nodes = [_avr_mcu(), _battery(), _ldo()]
+    nets = [
+        {"id": "net_vbat",   "label": "VBAT",   "type": "power",  "connections": ["BT1.+", "U1.VCC"]},
+        {"id": "net_ldo_in", "label": "LDO_IN", "type": "power",  "connections": ["U3.IN"]},
+        {"id": "net_gnd",    "label": "GND",    "type": "ground", "connections": ["BT1.-", "U1.GND", "U3.GND"]},
+    ]
+    fix_battery_to_mcu_connection(nodes, nets)
+    assert "BT1.+" in _net_conns(nets, "net_ldo_in"), "battery+ not moved to LDO IN net"
+    assert "BT1.+" not in _net_conns(nets, "net_vbat"), "battery+ still on the MCU net"
+
+
+def test_battery_reroute_ignores_motor_driver():
+    """With no regulator in the design, a motor driver's VIN must NOT be treated as an LDO."""
+    from app.services.schematic_completions import fix_battery_to_mcu_connection
+    nodes = [_avr_mcu(), _battery(), _motor_driver()]
+    nets = [
+        {"id": "net_vbat",  "label": "VBAT", "type": "power",  "connections": ["BT1.+", "U1.VCC"]},
+        {"id": "net_motor", "label": "VM",   "type": "power",  "connections": ["U4.VIN"]},
+        {"id": "net_gnd",   "label": "GND",  "type": "ground", "connections": ["BT1.-", "U1.GND", "U4.GND"]},
+    ]
+    fix_battery_to_mcu_connection(nodes, nets)
+    assert "BT1.+" not in _net_conns(nets, "net_motor"), "battery+ wrongly rerouted to motor driver"
+    assert "BT1.+" in _net_conns(nets, "net_vbat"), "battery+ removed despite no regulator present"
+
+
+def test_battery_reroute_picks_regulator_over_motor_driver():
+    """When both a motor driver and an LDO exist, the LDO wins even if listed later."""
+    from app.services.schematic_completions import fix_battery_to_mcu_connection
+    nodes = [_avr_mcu(), _battery(), _motor_driver(), _ldo()]  # driver before LDO
+    nets = [
+        {"id": "net_vbat",   "label": "VBAT",   "type": "power",  "connections": ["BT1.+", "U1.VCC"]},
+        {"id": "net_motor",  "label": "VM",     "type": "power",  "connections": ["U4.VIN"]},
+        {"id": "net_ldo_in", "label": "LDO_IN", "type": "power",  "connections": ["U3.IN"]},
+        {"id": "net_gnd",    "label": "GND",    "type": "ground", "connections": ["BT1.-", "U1.GND"]},
+    ]
+    fix_battery_to_mcu_connection(nodes, nets)
+    assert "BT1.+" in _net_conns(nets, "net_ldo_in"), "battery+ not routed to the regulator"
+    assert "BT1.+" not in _net_conns(nets, "net_motor"), "battery+ wrongly routed to motor driver"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Decoupling: bulk-cap coverage and supply-pin selection
+# ─────────────────────────────────────────────────────────────────────────────
+
+def test_decoupling_added_for_second_ic_with_one_bulk_cap():
+    """One pre-existing rail cap covers one IC; the other IC still needs its own cap."""
+    c3 = {"id": "C3", "label": "Bulk Cap 10uF", "type": "passive",
+          "pins": [{"id": "1", "label": "1", "type": "other", "side": "left"},
+                   {"id": "2", "label": "2", "type": "other", "side": "right"}]}
+    nodes = [_avr_mcu(), _sensor(), c3]
+    nets = _base_nets(sensor_id="U2")
+    nets[0]["connections"].append("C3.1")
+    nets[1]["connections"].append("C3.2")
+
+    add_decoupling_caps(nodes, nets)
+
+    added = [n["id"] for n in nodes if n["id"].startswith("C_DECOUP_")]
+    assert len(added) == 1, f"expected exactly one new cap (one IC already covered), got {added}"
+    assert added == ["C_DECOUP_U2"], "the uncovered (second) IC should get the new cap"
+
+
+def test_decoupling_attaches_to_vcc_not_avcc():
+    """When AVCC is listed before VCC, the cap must still land on the main supply net."""
+    mcu = {
+        "id": "U1", "label": "ATmega328P", "type": "microcontroller",
+        "pins": [
+            {"id": "AVCC", "label": "AVCC", "type": "power_in", "side": "left"},
+            {"id": "VCC",  "label": "VCC",  "type": "power_in", "side": "left"},
+            {"id": "GND",  "label": "GND",  "type": "ground",   "side": "bottom"},
+        ],
+    }
+    nodes = [mcu]
+    nets = [
+        {"id": "net_avcc", "label": "AVCC_FILT", "type": "power",  "connections": ["U1.AVCC"]},
+        {"id": "net_3v3",  "label": "3.3V",      "type": "power",  "connections": ["U1.VCC"]},
+        {"id": "net_gnd",  "label": "GND",       "type": "ground", "connections": ["U1.GND"]},
+    ]
+    add_decoupling_caps(nodes, nets)
+    assert "C_DECOUP_U1.+" in _net_conns(nets, "net_3v3"), "cap not on the VCC net"
+    assert "C_DECOUP_U1.+" not in _net_conns(nets, "net_avcc"), "cap wrongly bound to AVCC net"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Button pull-up: active-high wiring must not get a pull-up
+# ─────────────────────────────────────────────────────────────────────────────
+
+def test_button_pullup_skipped_for_active_high_button():
+    """Button wired VCC→pin1, pin2→GPIO (active-high): a pull-up would defeat the wiring."""
+    btn = _button()
+    nodes = [_avr_mcu(), btn]
+    nets = _base_nets()
+    nets[0]["connections"].append("SW1.1")  # pin 1 on 3V3 — active-high wiring
+    nets.append({"id": "net_btn", "label": "BTN", "type": "signal",
+                 "connections": ["SW1.2", "U1.D6"]})
+    add_button_pullup(nodes, nets)
+    assert "R_BTN_SW1" not in _node_ids(nodes), "pull-up added to an active-high button"

@@ -34,6 +34,8 @@ import { Badge } from '../components/ui'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
 import { Markdown } from './markdown'
+import SchematicPanel, { type SchematicPhase } from './SchematicPanel'
+import { generateSessionSchematic, type SchematicResult } from '../lib/schematic'
 import '../pages/search.css'
 import './chat.css'
 
@@ -70,6 +72,15 @@ const PencilSVG = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M14 4l6 6-12 12H2v-6z" />
     <path d="M12.5 5.5 18 11" />
+  </svg>
+)
+
+const SchematicSVG = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="9" width="6" height="6" rx="1" />
+    <path d="M9 12h4M15 5v4M15 15v4" />
+    <circle cx="15" cy="12" r="2" />
+    <path d="M17 12h4" />
   </svg>
 )
 
@@ -711,6 +722,11 @@ export interface ChatProps {
   /** Override for the sidebar header title. Defaults to "Component
    *  Searches" / "Project Builds" based on `kind`. */
   sidebarTitle?: string
+  /** When true, build sessions that have sourced parts get a "Schematic"
+   *  button in the header that opens a slide-over with the generated netlist
+   *  (My Projects). The netlist is generated on demand and cached server-side
+   *  on the session, so it persists across reloads and is regeneratable. */
+  enableSchematic?: boolean
 }
 
 export default function Chat({
@@ -723,6 +739,7 @@ export default function Chat({
   composerPlaceholder,
   listAllKinds = false,
   sidebarTitle,
+  enableSchematic = false,
 }: ChatProps) {
   // Sidebar state
   const [sessions, setSessions] = useState<ChatSessionSummary[]>([])
@@ -732,6 +749,11 @@ export default function Chat({
   // Active thread
   const [activeSession, setActiveSession] = useState<ChatSessionFull | null>(null)
   const [loadingThread, setLoadingThread] = useState(false)
+
+  // Schematic slide-over (My Projects only — gated by `enableSchematic`).
+  const [schematicOpen, setSchematicOpen] = useState(false)
+  const [schematicPhase, setSchematicPhase] = useState<SchematicPhase>('idle')
+  const [schematicError, setSchematicError] = useState<string | null>(null)
 
   // When the user submits in the kickoff form, startStream() returns
   // an internal stream key BEFORE the backend assigns a real sessionId
@@ -1051,6 +1073,57 @@ export default function Chat({
     [],
   )
 
+  /* -------- Schematic slide-over (My Projects) -------- */
+  // A project can show a schematic once it has sourced parts. Reuse the same
+  // find_parts tool turns the chat already renders as the data source.
+  const sessionHasFindParts = useMemo(() => {
+    if (!activeSession) return false
+    return activeSession.messages.some((m) => {
+      if (m.role !== 'tool' || !m.payload || typeof m.payload !== 'object') return false
+      const p = m.payload as Record<string, unknown>
+      if (p.name !== 'find_parts') return false
+      const r = p.result
+      const build = r && typeof r === 'object' ? (r as Record<string, unknown>).build : null
+      return Array.isArray(build) && build.length > 0
+    })
+  }, [activeSession])
+
+  const schematic: SchematicResult | null = activeSession?.schematic ?? null
+  const canShowSchematic = enableSchematic && activeSession != null && sessionHasFindParts
+
+  // Reset the panel whenever the active session changes — a stored schematic
+  // belongs to one session, never carry it (or an in-flight phase) across.
+  useEffect(() => {
+    setSchematicOpen(false)
+    setSchematicPhase('idle')
+    setSchematicError(null)
+  }, [activeSession?.id])
+
+  const handleGenerateSchematic = useCallback(async () => {
+    if (!activeSession) return
+    const sessionId = activeSession.id
+    setSchematicPhase('loading')
+    setSchematicError(null)
+    try {
+      const result = await generateSessionSchematic(sessionId)
+      setActiveSession((prev) =>
+        prev && prev.id === sessionId ? { ...prev, schematic: result } : prev,
+      )
+      setSchematicPhase('idle')
+    } catch (err) {
+      setSchematicError(err instanceof Error ? err.message : 'Schematic generation failed.')
+      setSchematicPhase('error')
+    }
+  }, [activeSession])
+
+  const handleOpenSchematic = useCallback(() => {
+    setSchematicOpen(true)
+    // First open with nothing cached yet → kick off generation immediately.
+    if (activeSession && !activeSession.schematic && schematicPhase !== 'loading') {
+      void handleGenerateSchematic()
+    }
+  }, [activeSession, schematicPhase, handleGenerateSchematic])
+
   /* ---------------------------- Render ---------------------------- */
   return (
     <div className="chat-shell">
@@ -1124,9 +1197,21 @@ export default function Chat({
         ) : kickoffSummary ? (
           <div className="chat-kickoff-collapsed">
             <span className="chat-kickoff-collapsed-title">{kickoffSummary(activeSession)}</span>
-            <button type="button" className="chat-kickoff-collapsed-btn" onClick={handleNewSession}>
-              + New
-            </button>
+            <div className="chat-kickoff-collapsed-actions">
+              {canShowSchematic ? (
+                <button
+                  type="button"
+                  className="chat-schematic-btn"
+                  onClick={handleOpenSchematic}
+                >
+                  <SchematicSVG />
+                  {schematic ? 'View schematic' : 'Generate schematic'}
+                </button>
+              ) : null}
+              <button type="button" className="chat-kickoff-collapsed-btn" onClick={handleNewSession}>
+                + New
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -1227,6 +1312,17 @@ export default function Chat({
       </main>
 
       <ComponentDetailModal part={selectedPart} onClose={() => setSelectedPart(null)} />
+
+      {enableSchematic ? (
+        <SchematicPanel
+          open={schematicOpen}
+          onClose={() => setSchematicOpen(false)}
+          schematic={schematic}
+          phase={schematicPhase}
+          error={schematicError}
+          onRegenerate={handleGenerateSchematic}
+        />
+      ) : null}
     </div>
   )
 }

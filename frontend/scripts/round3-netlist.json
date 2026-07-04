@@ -1,0 +1,44 @@
+{
+  "nodes": [
+    { "id": "U1", "label": "ESP32-WROOM-32 Module", "type": "mcu", "pins": [
+      { "id": "3V3", "label": "3V3", "side": "left" },
+      { "id": "GND", "label": "GND", "side": "left" },
+      { "id": "IO25", "label": "IO25", "side": "right" },
+      { "id": "IO26", "label": "IO26", "side": "right" }
+    ]},
+    { "id": "Q1", "label": "IRLZ44N N-MOSFET", "type": "mosfet_n", "pins": [
+      { "id": "G", "label": "Gate", "side": "left" },
+      { "id": "D", "label": "Drain", "side": "right" },
+      { "id": "S", "label": "Source", "side": "right" }
+    ]},
+    { "id": "FAN1", "label": "12V Cooling Fan", "type": "motor", "pins": [
+      { "id": "P", "label": "+", "side": "left" },
+      { "id": "N", "label": "-", "side": "left" }
+    ]},
+    { "id": "U2", "label": "MCP1700T-3302E LDO Voltage Regulator", "type": "voltage_regulator", "pins": [
+      { "id": "IN", "label": "IN", "side": "left" },
+      { "id": "OUT", "label": "OUT", "side": "right" },
+      { "id": "GND", "label": "GND", "side": "left" }
+    ]},
+    { "id": "J1", "label": "12V DC Barrel Power Connector", "type": "connector", "pins": [
+      { "id": "VIN", "label": "VIN" }, { "id": "GND", "label": "GND" }
+    ]},
+    { "id": "R_GATE", "label": "100ohm gate series resistor", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "R_GPD", "label": "100kohm gate pull-down resistor", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "C_IN", "label": "10uF input bulk capacitor", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "C_OUT", "label": "1uF output decoupling capacitor", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "D_FB", "label": "1N4007 flyback diode", "type": "diode", "pins": [
+      { "id": "A", "label": "Anode", "side": "left" }, { "id": "K", "label": "Cathode", "side": "right" }
+    ]}
+  ],
+  "nets": [
+    { "id": "net_12v", "label": "12V", "type": "power", "connections": ["J1.VIN", "U2.IN", "C_IN.1", "FAN1.P", "D_FB.K"] },
+    { "id": "net_3v3", "label": "3V3", "type": "power", "connections": ["U2.OUT", "U1.3V3", "C_OUT.1"] },
+    { "id": "net_gnd", "label": "GND", "type": "ground", "connections": ["J1.GND", "U2.GND", "U1.GND", "C_IN.2", "C_OUT.2", "Q1.S", "R_GPD.2"] },
+    { "id": "net_gate_drv", "label": "GATE_DRIVE", "type": "signal", "connections": ["U1.IO25", "R_GATE.1"] },
+    { "id": "net_gate", "label": "GATE", "type": "signal", "connections": ["R_GATE.2", "Q1.G", "R_GPD.1"] },
+    { "id": "net_fan_lo", "label": "FAN_LOW", "type": "signal", "connections": ["Q1.D", "FAN1.N", "D_FB.A"] }
+  ],
+  "warnings": [],
+  "validation_errors": []
+}

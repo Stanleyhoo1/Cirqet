@@ -1,0 +1,71 @@
+{
+  "nodes": [
+    { "id": "U1", "label": "ATmega328P Microcontroller (TQFP-32)", "type": "mcu", "pins": [
+      { "id": "VCC", "label": "VCC (Digital Supply)", "side": "left" },
+      { "id": "GND", "label": "GND (Ground)", "side": "left" },
+      { "id": "RESET", "label": "RESET (Active Low)", "side": "left" },
+      { "id": "PD2", "label": "PD2 (INT0/Motor Enable)", "side": "right" },
+      { "id": "PD3", "label": "PD3 (PWM/Speed)", "side": "right" },
+      { "id": "PC4", "label": "PC4 (SDA)", "side": "right" },
+      { "id": "PC5", "label": "PC5 (SCL)", "side": "right" },
+      { "id": "MISO", "label": "PB4 (MISO)", "side": "right" },
+      { "id": "MOSI", "label": "PB3 (MOSI)", "side": "right" },
+      { "id": "SCK", "label": "PB5 (SCK)", "side": "right" }
+    ]},
+    { "id": "DRV1", "label": "DRV8871 Motor Driver", "type": "driver", "pins": [
+      { "id": "IN1", "label": "IN1 (Logic Input/Direction)", "side": "left" },
+      { "id": "IN2", "label": "IN2 (Logic Input/PWM)", "side": "left" },
+      { "id": "VM", "label": "VM (Motor Supply)", "side": "left" },
+      { "id": "OUT1", "label": "OUT1 (Motor Phase A)", "side": "right" },
+      { "id": "OUT2", "label": "OUT2 (Motor Phase B)", "side": "right" }
+    ]},
+    { "id": "M1", "label": "12V DC Water Pump Motor", "type": "motor", "pins": [
+      { "id": "P", "label": "Pump V+ (Positive Terminal)", "side": "left" },
+      { "id": "N", "label": "Pump GND (Return)", "side": "left" }
+    ]},
+    { "id": "U2", "label": "BME280 Temperature/Humidity/Pressure Sensor", "type": "sensor", "pins": [
+      { "id": "VCC", "label": "VCC (Supply)", "side": "left" },
+      { "id": "GND", "label": "GND (Ground)", "side": "left" },
+      { "id": "SDA", "label": "SDA (I2C Data)", "side": "right" },
+      { "id": "SCL", "label": "SCL (I2C Clock)", "side": "right" }
+    ]},
+    { "id": "U3", "label": "AMS1117-3.3 LDO Regulator", "type": "voltage_regulator", "pins": [
+      { "id": "IN", "label": "IN (Unregulated)", "side": "left" },
+      { "id": "OUT", "label": "OUT (3.3V)", "side": "right" },
+      { "id": "GND", "label": "GND (Ground)", "side": "left" }
+    ]},
+    { "id": "J1", "label": "ICSP Programming Header (6-pin)", "type": "programming_header", "pins": [
+      { "id": "MISO", "label": "MISO", "side": "right" },
+      { "id": "VCC", "label": "VCC", "side": "right" },
+      { "id": "SCK", "label": "SCK", "side": "right" },
+      { "id": "MOSI", "label": "MOSI", "side": "right" },
+      { "id": "RST", "label": "RESET", "side": "right" },
+      { "id": "GND", "label": "GND", "side": "right" }
+    ]},
+    { "id": "J2", "label": "Barrel Jack Power Input (12V)", "type": "connector", "pins": [
+      { "id": "VIN", "label": "VIN (Center Positive)" },
+      { "id": "GND", "label": "GND (Sleeve)" }
+    ]},
+    { "id": "C1", "label": "100nF decoupling (U1)", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "C2", "label": "100nF decoupling (U2)", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "C3", "label": "10uF bulk", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "R1", "label": "10kohm RESET pull-up", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "R2", "label": "4.7kohm SDA pull-up", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "R3", "label": "4.7kohm SCL pull-up", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] }
+  ],
+  "nets": [
+    { "id": "net_vin", "label": "VIN_PROTECTED (after reverse-protection diode)", "type": "power", "connections": ["J2.VIN", "U3.IN", "DRV1.VM", "C3.1"] },
+    { "id": "net_3v3", "label": "3V3 (Regulated Logic)", "type": "power", "connections": ["U3.OUT", "U1.VCC", "U2.VCC", "C1.1", "C2.1", "R1.1", "R2.1", "R3.1", "J1.VCC"] },
+    { "id": "net_gnd", "label": "GND", "type": "ground", "connections": ["J2.GND", "U3.GND", "U1.GND", "U2.GND", "DRV1.IN2", "C1.2", "C2.2", "C3.2", "J1.GND", "M1.N"] },
+    { "id": "net_mtr_en", "label": "MOTOR_EN (PD2 to driver IN1)", "type": "signal", "connections": ["U1.PD2", "DRV1.IN1"] },
+    { "id": "net_mtr_a", "label": "MOTOR_A (driver to pump)", "type": "signal", "connections": ["DRV1.OUT1", "M1.P"] },
+    { "id": "net_sda", "label": "I2C_SDA", "type": "data", "connections": ["U1.PC4", "U2.SDA", "R2.2"] },
+    { "id": "net_scl", "label": "I2C_SCL", "type": "clock", "connections": ["U1.PC5", "U2.SCL", "R3.2"] },
+    { "id": "net_reset", "label": "RESET", "type": "signal", "connections": ["U1.RESET", "R1.2", "J1.RST"] },
+    { "id": "net_miso", "label": "SPI_MISO", "type": "signal", "connections": ["U1.MISO", "J1.MISO"] },
+    { "id": "net_mosi", "label": "SPI_MOSI", "type": "signal", "connections": ["U1.MOSI", "J1.MOSI"] },
+    { "id": "net_sck", "label": "SPI_SCK", "type": "signal", "connections": ["U1.SCK", "J1.SCK"] }
+  ],
+  "warnings": [],
+  "validation_errors": []
+}

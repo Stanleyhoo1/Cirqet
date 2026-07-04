@@ -6,7 +6,7 @@ from typing import Any
 import anthropic
 
 from app.scripts.build_components_list import SYSTEM_PROMPT, build_user_prompt
-from app.services.schematic_completions import complete_schematic
+from app.services.schematic_completions import complete_schematic, validate_switched_loads
 
 
 def _parse_json(text: str) -> Any:
@@ -56,6 +56,14 @@ def validate_netlist(netlist: dict) -> dict:
         if node_id not in referenced_nodes:
             errors.append(f"Node {node_id!r} does not appear in any net")
 
+    # Semantic check: relay-switched loads must form a closed supply->load->ground
+    # loop. Only the hard-error channel feeds validation_errors here; the WIP
+    # warnings are attached during complete_schematic.
+    sl_errors, _ = validate_switched_loads(
+        netlist.get("nodes", []), netlist.get("nets", [])
+    )
+    errors.extend(sl_errors)
+
     return {"valid": len(errors) == 0, "errors": errors}
 
 
@@ -102,6 +110,8 @@ Rules:
 - Bare MCUs (ATmega328P, STM32, etc.) have no VIN pin; power pins are VCC/AVCC/VDD only. Never invent a VIN pin on an MCU node.
 - RULE: A CR2032 battery positive terminal MUST connect to the LDO regulator IN pin. It MUST NOT connect to any MCU pin. Remove any VIN pin from the ATmega328P - it does not exist on this chip.
 - When uncertain, make the most reasonable assumption and add it to warnings - never omit a connection
+- Net labels must be short human-readable Title Case phrases of at most 20 characters ("Relay Control", "5V Rail", "Moisture Signal") - never ALL_CAPS underscore tokens like RELAY_DRV; net ids may stay snake_case
+- Label every decoupling capacitor with the reference of the IC it decouples as a trailing parenthetical, e.g. "100nF Decoupling Cap (U2)"
 - Use ASCII only in all output strings (labels, ids, warnings): no em dashes, arrows, middots, or non-ASCII symbols""".strip()
 
 

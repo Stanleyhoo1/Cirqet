@@ -1,6 +1,7 @@
 /**
  * Typed client for the /api/chat/* endpoints (Phase 1, non-streaming).
  */
+import type { SchematicResult } from './schematic'
 
 export type ChatKind = 'search' | 'build'
 export type MessageRole = 'user' | 'assistant' | 'tool' | 'system'
@@ -30,6 +31,8 @@ export interface ChatSessionFull {
   created_at: string
   updated_at: string
   messages: ChatMessage[]
+  /** Cached schematic netlist, present once generated for this build. */
+  schematic?: SchematicResult | null
 }
 
 export interface ChatSessionListResponse {

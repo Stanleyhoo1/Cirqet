@@ -1,0 +1,156 @@
+/* Slide-over that shows a project's schematic in the My Projects chat view.
+   Visual language mirrors the Projects slide-over (projects.css) but the panel
+   is much wider — schematics need the horizontal room. */
+
+.schematic-panel-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(7, 9, 15, 0.55);
+  backdrop-filter: blur(2px);
+  z-index: 90;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.22s, visibility 0.22s;
+}
+.schematic-panel-backdrop.is-open { opacity: 1; visibility: visible; }
+
+.schematic-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(1100px, 96vw);
+  background: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  z-index: 100;
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-display);
+  overflow: hidden;
+}
+.schematic-panel.is-open { transform: translateX(0); }
+
+.schematic-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.schematic-panel-head-left,
+.schematic-panel-head-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.schematic-panel-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  margin: 0;
+  color: var(--color-text);
+}
+
+/* Block ⇄ Schematic segmented toggle */
+.schematic-panel-toggle {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.schematic-panel-toggle-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.schematic-panel-toggle-btn:hover { color: var(--color-text); }
+.schematic-panel-toggle-btn.is-active {
+  background: var(--color-blue);
+  color: #fff;
+}
+
+.schematic-panel-regen {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.schematic-panel-regen:hover { border-color: #2a3046; }
+.schematic-panel-regen:disabled { opacity: 0.55; cursor: default; }
+
+.schematic-panel-close {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: color 0.15s, border-color 0.15s;
+}
+.schematic-panel-close:hover { color: var(--color-text); border-color: #2a3046; }
+.schematic-panel-close svg { width: 14px; height: 14px; }
+
+.schematic-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+}
+
+/* Centered loading / empty / error states */
+.schematic-panel-state {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--color-muted);
+  text-align: center;
+  padding: 40px 24px;
+}
+
+.schematic-panel-spinner {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-blue);
+  animation: schematic-panel-spin 0.8s linear infinite;
+}
+@keyframes schematic-panel-spin { to { transform: rotate(360deg); } }
+
+.schematic-panel-error { color: var(--color-red, #e5484d); margin: 0; }
+
+.schematic-panel-error-banner {
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--color-red, #e5484d);
+  border-radius: var(--radius-sm);
+  color: var(--color-red, #e5484d);
+  font-size: 0.85rem;
+}

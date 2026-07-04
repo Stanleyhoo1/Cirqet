@@ -38,8 +38,10 @@ from app.schemas.chat import (
     HistoryImportResponse,
     RenameSessionRequest,
     SendMessageRequest,
+    SessionSchematicResponse,
 )
 from app.services import chat_tools, llm
+from app.services.claude import call_claude_schematic, validate_netlist
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 
@@ -61,6 +63,9 @@ _chat_import_limit = rate_limit(bucket="chat_import", max_requests=5, window_sec
 # scriptable — bound them so a runaway client can't enumerate or thrash.
 _chat_read_limit = rate_limit(bucket="chat_read", max_requests=120, window_seconds=60.0)
 _chat_mutate_limit = rate_limit(bucket="chat_mutate", max_requests=60, window_seconds=60.0)
+# Generating a schematic is a Claude call — share the standalone /schematic
+# route's tighter budget so the per-session endpoint can't be used to dodge it.
+_chat_schematic_limit = rate_limit(bucket="schematic", max_requests=5, window_seconds=60.0)
 
 
 # ---------------------------------------------------------------------------
@@ -181,6 +186,7 @@ def get_session(
         created_at=sess.created_at,
         updated_at=sess.updated_at,
         messages=[ChatMessageOut.model_validate(m) for m in msgs],
+        schematic=sess.schematic if isinstance(sess.schematic, dict) else None,
     )
 
 
@@ -613,6 +619,105 @@ def swap_find_parts_selection(
         compatibility=result.get("compatibility"),
         tool_call_id=str(payload_obj.get("tool_call_id") or ""),
     )
+
+
+# ---------------------------------------------------------------------------
+# Schematic — generate (and cache) a netlist for a build session
+# ---------------------------------------------------------------------------
+def _bom_items_from_find_parts(build_list: list) -> list[dict]:
+    """Map a stored find_parts `build` into the `bom_items` shape the schematic
+    generator expects. Mirrors the derivation the Builder page does client-side:
+    prefer MPN, fall back to supplier PN, then the generic component type."""
+    items: list[dict] = []
+    for i, slot in enumerate(build_list):
+        if not isinstance(slot, dict):
+            continue
+        selected = slot.get("selected") if isinstance(slot.get("selected"), dict) else {}
+        component_type = (slot.get("component_type") or "").strip()
+        mpn = (
+            (selected.get("manufacturer_part_number") or "").strip()
+            or (selected.get("supplier_part_number") or "").strip()
+            or component_type
+        )
+        if not mpn:
+            continue
+        items.append({
+            "id": str(i),
+            "mpn": mpn,
+            "manufacturer": (selected.get("manufacturer") or "").strip(),
+            "role": (slot.get("role") or component_type or "").strip(),
+            "category": component_type,
+        })
+    return items
+
+
+def _first_user_message(db: Session, session_id: int) -> str | None:
+    return db.scalar(
+        select(ChatMessage.content)
+        .where(ChatMessage.session_id == session_id, ChatMessage.role == "user")
+        .order_by(ChatMessage.id)
+        .limit(1)
+    )
+
+
+@router.post(
+    "/sessions/{session_id}/schematic",
+    response_model=SessionSchematicResponse,
+)
+def generate_session_schematic(
+    session_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    _: None = Depends(_chat_schematic_limit),
+):
+    """Generate a schematic netlist for this build session and cache it on the
+    session row. BOM + description are derived server-side from the session's
+    latest `find_parts` turn, so the client doesn't have to reconstruct them.
+    Calling again regenerates (overwrites) the cached netlist."""
+    sess = _own_session_or_404(db, session_id, user.id)
+
+    pair = _latest_find_parts_messages(db, sess.id)
+    if pair is None:
+        raise HTTPException(
+            status_code=404,
+            detail="This project has no sourced parts yet — find parts before generating a schematic.",
+        )
+    _assistant_msg, tool_msg = pair
+    payload_obj = tool_msg.payload if isinstance(tool_msg.payload, dict) else None
+    result = payload_obj.get("result") if payload_obj else None
+    build_list = result.get("build") if isinstance(result, dict) else None
+    if not isinstance(build_list, list) or not build_list:
+        raise HTTPException(status_code=500, detail="Stored find_parts payload is malformed.")
+
+    bom_items = _bom_items_from_find_parts(build_list)
+    if not bom_items:
+        raise HTTPException(
+            status_code=400,
+            detail="No usable parts found in this project to build a schematic.",
+        )
+
+    description = (_first_user_message(db, sess.id) or sess.title or "").strip()
+    if len(description) < 10:
+        description = "Custom electronics project"
+    description = description[:2000]
+
+    try:
+        netlist = call_claude_schematic(description, bom_items)
+    except Exception as exc:  # noqa: BLE001 — surface as a gateway error
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+
+    validation = validate_netlist(netlist)
+    stored = {
+        "nodes": netlist.get("nodes") or [],
+        "nets": netlist.get("nets") or [],
+        "warnings": netlist.get("warnings") or [],
+        "validation_errors": validation["errors"],
+    }
+    sess.schematic = stored
+    sess.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+    return SessionSchematicResponse(**stored)
 
 
 # ---------------------------------------------------------------------------

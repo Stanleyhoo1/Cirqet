@@ -45,6 +45,7 @@ export default function MyProjects() {
       // search prompt even though kind="build" is the default for new
       // sessions launched from this page.
       listAllKinds
+      enableSchematic
       sidebarTitle="All conversations"
       activeSessionId={Number.isFinite(sessionId as number) ? sessionId : null}
       onSessionCreated={(id) => navigate(`/app/my-projects?session=${id}`, { replace: true })}

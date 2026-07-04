@@ -60,3 +60,30 @@ export async function callSchematic(
 
   return res.json() as Promise<SchematicResult>
 }
+
+/**
+ * Generate (and persist) the schematic for a saved build session. The backend
+ * derives the BOM + description from the session's latest find_parts turn and
+ * caches the resulting netlist on the session, so a reload reads it back via
+ * getSession. Calling again regenerates (overwrites) it.
+ */
+export async function generateSessionSchematic(
+  sessionId: number,
+): Promise<SchematicResult> {
+  const res = await fetch(`/api/chat/sessions/${sessionId}/schematic`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+  if (!res.ok) {
+    let detail = `Schematic generation failed (${res.status})`
+    try {
+      const body = await res.json()
+      if (typeof body?.detail === 'string') detail = body.detail
+    } catch { /* ignore */ }
+    throw new Error(detail)
+  }
+
+  return res.json() as Promise<SchematicResult>
+}

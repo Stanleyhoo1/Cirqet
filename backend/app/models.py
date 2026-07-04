@@ -116,6 +116,11 @@ class ChatSession(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False,
     )
+    # Cached schematic netlist for this build (nodes/nets/warnings/validation
+    # errors). Generated on demand from the session's latest find_parts result
+    # and regeneratable — see POST /chat/sessions/{id}/schematic. NULL until
+    # the user first generates one.
+    schematic: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     messages: Mapped[list["ChatMessage"]] = relationship(
         back_populates="session",

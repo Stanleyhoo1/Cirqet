@@ -37,8 +37,21 @@ class ChatSessionFull(BaseModel):
     created_at: datetime
     updated_at: datetime
     messages: list[ChatMessageOut]
+    # Cached schematic netlist, present once the user has generated one for
+    # this build (see POST /chat/sessions/{id}/schematic). None otherwise.
+    schematic: dict[str, Any] | None = None
 
     model_config = {"from_attributes": True}
+
+
+class SessionSchematicResponse(BaseModel):
+    """The generated/stored schematic for a session. Mirrors the shape of the
+    standalone /schematic route's SchematicResponse so the frontend can reuse
+    the same SchematicResult type."""
+    nodes: list[dict[str, Any]] = Field(default_factory=list)
+    nets: list[dict[str, Any]] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    validation_errors: list[str] = Field(default_factory=list)
 
 
 class ChatSessionListResponse(BaseModel):

@@ -1,0 +1,72 @@
+{
+  "nodes": [
+    { "id": "U1", "label": "ATmega328P", "type": "mcu", "pins": [
+      { "id": "VCC", "label": "VCC", "side": "left" },
+      { "id": "GND", "label": "GND", "side": "left" },
+      { "id": "RESET", "label": "RESET", "side": "left" },
+      { "id": "PB0", "label": "PB0", "side": "left" },
+      { "id": "PB1", "label": "PB1", "side": "left" },
+      { "id": "PB2", "label": "PB2(SS)", "side": "left" },
+      { "id": "PB3", "label": "PB3(MOSI)", "side": "left" },
+      { "id": "PB4", "label": "PB4(MISO)", "side": "left" },
+      { "id": "PD2", "label": "PD2(INT0)", "side": "left" },
+      { "id": "PD3", "label": "PD3", "side": "left" },
+      { "id": "XTAL1", "label": "XTAL1", "side": "right" },
+      { "id": "XTAL2", "label": "XTAL2", "side": "right" },
+      { "id": "PD0", "label": "PD0(RX)", "side": "right" },
+      { "id": "PD1", "label": "PD1(TX)", "side": "right" },
+      { "id": "PD4", "label": "PD4", "side": "right" },
+      { "id": "PD5", "label": "PD5(OC0B)", "side": "right" },
+      { "id": "PD6", "label": "PD6", "side": "right" },
+      { "id": "PD7", "label": "PD7", "side": "right" },
+      { "id": "PC4", "label": "PC4(SDA)", "side": "right" },
+      { "id": "PC5", "label": "PC5(SCL)", "side": "right" }
+    ]},
+    { "id": "U2", "label": "AMS1117-3.3", "type": "voltage_regulator", "pins": [
+      { "id": "IN", "label": "IN", "side": "left" },
+      { "id": "OUT", "label": "OUT", "side": "right" },
+      { "id": "GND", "label": "GND", "side": "left" }
+    ]},
+    { "id": "C1", "label": "100nF", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "C2", "label": "100nF", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "Y1", "label": "16MHz", "type": "crystal", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "C3", "label": "22pF", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "C4", "label": "22pF", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "D1", "label": "Red LED", "type": "led", "pins": [
+      { "id": "anode", "label": "A" }, { "id": "cathode", "label": "K" }
+    ]},
+    { "id": "R1", "label": "330Ω", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "SW1", "label": "Reset", "type": "button", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "R2", "label": "10kΩ", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "U3", "label": "BME280", "type": "sensor", "pins": [
+      { "id": "VCC", "label": "VCC", "side": "left" },
+      { "id": "GND", "label": "GND", "side": "left" },
+      { "id": "SDA", "label": "SDA", "side": "right" },
+      { "id": "SCL", "label": "SCL", "side": "right" }
+    ]},
+    { "id": "R3", "label": "4.7kΩ", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "R4", "label": "4.7kΩ", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
+    { "id": "J1", "label": "Power In", "type": "connector", "pins": [
+      { "id": "VIN", "label": "VIN" }, { "id": "GND", "label": "GND" }
+    ]}
+  ],
+  "nets": [
+    { "id": "VCC", "label": "VCC", "type": "power", "connections": [
+      "U1.VCC", "U2.OUT", "C1.1", "C2.1", "R2.1", "R3.1", "R4.1", "U3.VCC"
+    ]},
+    { "id": "GND", "label": "GND", "type": "ground", "connections": [
+      "U1.GND", "U2.GND", "C1.2", "C2.2", "C3.2", "C4.2",
+      "D1.cathode", "SW1.2", "U3.GND", "J1.GND"
+    ]},
+    { "id": "VIN", "label": "VIN", "type": "power", "connections": ["J1.VIN", "U2.IN"] },
+    { "id": "XTAL1", "label": "XTAL1", "type": "signal", "connections": ["U1.XTAL1", "Y1.1", "C3.1"] },
+    { "id": "XTAL2", "label": "XTAL2", "type": "signal", "connections": ["U1.XTAL2", "Y1.2", "C4.1"] },
+    { "id": "LED", "label": "LED", "type": "signal", "connections": ["U1.PD5", "R1.1"] },
+    { "id": "LED_A", "label": "LED_A", "type": "signal", "connections": ["R1.2", "D1.anode"] },
+    { "id": "RESET", "label": "RESET", "type": "signal", "connections": ["U1.RESET", "SW1.1", "R2.2"] },
+    { "id": "SDA", "label": "SDA", "type": "signal", "connections": ["U1.PC4", "U3.SDA", "R3.2"] },
+    { "id": "SCL", "label": "SCL", "type": "signal", "connections": ["U1.PC5", "U3.SCL", "R4.2"] }
+  ],
+  "warnings": [],
+  "validation_errors": []
+}
