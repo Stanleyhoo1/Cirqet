@@ -204,8 +204,10 @@ def vector_cache_search(
             "vector_cache_hit keywords=%r count=%d best_distance=%.4f threshold=%.4f",
             keywords, len(results), rows[0][1] if rows else 0, similarity_threshold,
         )
-    else:
-        # Log the nearest candidate even if it didn't meet the threshold
+    elif logger.isEnabledFor(logging.DEBUG):
+        # Diagnostic only: identify the nearest candidate that *just* missed the
+        # threshold. This is a second ORDER BY distance scan, so it's gated on
+        # DEBUG — production (INFO) must not pay for it on every cache miss.
         nearest = db.execute(
             select(PartEmbedding.part_key, distance_expr.label("distance"))
             .where(
@@ -217,14 +219,19 @@ def vector_cache_search(
             .limit(1)
         ).first()
         if nearest:
-            logger.info(
+            logger.debug(
                 "vector_cache_miss keywords=%r nearest_key=%s nearest_distance=%.4f threshold=%.4f",
                 keywords, nearest[0], nearest[1], similarity_threshold,
             )
         else:
-            logger.info(
+            logger.debug(
                 "vector_cache_miss keywords=%r reason=no_fresh_candidates threshold=%.4f",
                 keywords, similarity_threshold,
             )
+    else:
+        # Cheap miss log for production — no extra query.
+        logger.info(
+            "vector_cache_miss keywords=%r threshold=%.4f", keywords, similarity_threshold,
+        )
 
     return results

@@ -70,9 +70,22 @@ def _login_response(response: Response, user: User) -> UserResponse:
 
 
 def _link_or_create_oauth_user(
-    db: Session, provider: str, provider_user_id: str, email: str | None, display_name: str | None,
+    db: Session,
+    provider: str,
+    provider_user_id: str,
+    email: str | None,
+    display_name: str | None,
+    email_verified: bool,
 ) -> User:
-    """Look up an existing OAuth identity or create the user + identity row."""
+    """Look up an existing OAuth identity or create the user + identity row.
+
+    Account-linking is gated on `email_verified`: we only associate this OAuth
+    login with a *pre-existing* account (or mint a new one keyed to the email)
+    when the provider has confirmed the email belongs to the person signing in.
+    An unverified email that collides with an existing account is refused rather
+    than silently linked — otherwise an attacker who set a victim's address as
+    an unverified profile email could take over the account.
+    """
     identity = (
         db.query(OAuthIdentity)
         .filter(
@@ -82,21 +95,30 @@ def _link_or_create_oauth_user(
         .one_or_none()
     )
     if identity:
+        # Returning identities are already trusted — the (provider, sub) pair is
+        # the account's own credential, independent of the current email claim.
         return identity.user
 
-    # No identity row — try to find a matching user by email so we link instead
-    # of creating a duplicate account.
-    user: User | None = None
-    if email:
-        user = db.query(User).filter(User.email == email.lower()).one_or_none()
+    if not email:
+        # GitHub users with no public email and no verified primary — refuse.
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OAuth provider did not return an email; cannot create an account.",
+        )
+    if not email_verified:
+        # No verified email means we can neither trust a link to an existing
+        # account nor safely claim the address for a new one.
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Your email is not verified with the provider; verify it and try again.",
+        )
+
+    # Verified email — safe to link to a matching account or create one.
+    user: User | None = (
+        db.query(User).filter(User.email == email.lower()).one_or_none()
+    )
 
     if user is None:
-        if not email:
-            # GitHub users with no public email and no verified primary — refuse.
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="OAuth provider did not return an email; cannot create an account.",
-            )
         user = User(email=email.lower(), name=display_name, role="Engineer")
         db.add(user)
         db.flush()  # populate user.id
@@ -372,11 +394,15 @@ async def oauth_callback(
         log.exception("OAuth network error reaching %s: %s", provider, exc)
         return _oauth_error_redirect("network")
 
-    provider_user_id, email, display_name = await fetch_user_info(provider, token)
+    provider_user_id, email, display_name, email_verified = await fetch_user_info(
+        provider, token
+    )
     if not provider_user_id:
         return _oauth_error_redirect("noid")
 
-    user = _link_or_create_oauth_user(db, provider, provider_user_id, email, display_name)
+    user = _link_or_create_oauth_user(
+        db, provider, provider_user_id, email, display_name, email_verified
+    )
 
     # Same ban gate as the password-login path: a banned user must not
     # come out of OAuth with a valid session cookie. We can't raise an

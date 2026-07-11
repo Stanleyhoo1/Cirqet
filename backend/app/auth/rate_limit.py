@@ -25,6 +25,32 @@ from app.models import User
 _lock = threading.Lock()
 _windows: dict[str, deque[float]] = defaultdict(deque)
 
+# Idle-key eviction. `_windows` is keyed per (bucket, identity); the identity is
+# often a client IP, so over the lifetime of the process the dict would grow one
+# key per distinct IP and never shrink — a slow memory leak on the long-running
+# single container. We periodically drop keys that have gone fully idle.
+#
+# `_max_window_seconds` tracks the largest window any caller has ever enforced.
+# A key whose most-recent timestamp is older than that bound cannot hold a live
+# entry for *any* configured window, so evicting it is always safe (no false
+# eviction regardless of which buckets exist).
+_SWEEP_EVERY = 1000  # run a sweep once per this many _enforce calls
+_ops_since_sweep = 0
+_max_window_seconds = 0.0
+
+
+def _sweep_idle(now: float) -> None:
+    """Drop fully-idle keys. Caller must hold `_lock`."""
+    if _max_window_seconds <= 0:
+        return
+    cutoff = now - _max_window_seconds
+    stale = [
+        key for key, window in _windows.items()
+        if not window or window[-1] < cutoff
+    ]
+    for key in stale:
+        del _windows[key]
+
 # Only honor X-Forwarded-For when explicitly told we're behind a trusted
 # reverse proxy / CDN that overwrites the header. When the backend is
 # reachable directly, anyone can spoof XFF and mint themselves a fresh
@@ -45,9 +71,17 @@ def _client_ip(request: Request) -> str:
 
 
 def _enforce(key: str, max_requests: int, window_seconds: float) -> None:
+    global _ops_since_sweep, _max_window_seconds
     now = time.monotonic()
     cutoff = now - window_seconds
     with _lock:
+        if window_seconds > _max_window_seconds:
+            _max_window_seconds = window_seconds
+        _ops_since_sweep += 1
+        if _ops_since_sweep >= _SWEEP_EVERY:
+            _ops_since_sweep = 0
+            _sweep_idle(now)
+
         window = _windows[key]
         while window and window[0] < cutoff:
             window.popleft()

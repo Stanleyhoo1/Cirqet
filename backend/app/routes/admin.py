@@ -39,6 +39,12 @@ from app.database import engine, get_db
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
+# Columns the DB-row inspector must never surface to the browser, even to an
+# authenticated admin. Credential material has no reason to leave the server;
+# the viewer is for schema spelunking, not secret extraction. Matched by exact
+# column name (case-insensitive) across every reflected table.
+_REDACTED_COLUMNS = {"password_hash"}
+
 
 # Re-exported under the original name so other modules (admin_stats.py)
 # that import `from app.routes.admin import admin_required` keep working.
@@ -138,6 +144,10 @@ def get_table_rows(
     for row in result_rows:
         row_dict = dict(row)
         for key, value in row_dict.items():
+            # Never leak credential columns, regardless of table.
+            if key.lower() in _REDACTED_COLUMNS:
+                row_dict[key] = "[redacted]" if value is not None else None
+                continue
             # Handle pgvector/numpy arrays — convert to plain lists or
             # truncate when they're too large to safely return.
             if hasattr(value, "tolist"):
