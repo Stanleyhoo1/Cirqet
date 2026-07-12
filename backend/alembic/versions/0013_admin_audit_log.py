@@ -35,9 +35,13 @@ def upgrade() -> None:
         sa.Column("detail", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
         sa.Column("ip", sa.String(length=64), nullable=True),
     )
-    op.create_index("ix_admin_audit_log_created_at", "admin_audit_log", ["created_at"])
+    op.create_index(op.f("ix_admin_audit_log_id"), "admin_audit_log", ["id"], unique=False)
+    op.create_index(
+        op.f("ix_admin_audit_log_created_at"), "admin_audit_log", ["created_at"], unique=False,
+    )
 
 
 def downgrade() -> None:
-    op.drop_index("ix_admin_audit_log_created_at", table_name="admin_audit_log")
+    op.drop_index(op.f("ix_admin_audit_log_created_at"), table_name="admin_audit_log")
+    op.drop_index(op.f("ix_admin_audit_log_id"), table_name="admin_audit_log")
     op.drop_table("admin_audit_log")

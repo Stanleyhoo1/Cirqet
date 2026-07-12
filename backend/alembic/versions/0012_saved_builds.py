@@ -56,9 +56,11 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
     )
-    op.create_index("ix_saved_builds_user_id", "saved_builds", ["user_id"])
+    op.create_index(op.f("ix_saved_builds_id"), "saved_builds", ["id"], unique=False)
+    op.create_index(op.f("ix_saved_builds_user_id"), "saved_builds", ["user_id"], unique=False)
 
 
 def downgrade() -> None:
-    op.drop_index("ix_saved_builds_user_id", table_name="saved_builds")
+    op.drop_index(op.f("ix_saved_builds_user_id"), table_name="saved_builds")
+    op.drop_index(op.f("ix_saved_builds_id"), table_name="saved_builds")
     op.drop_table("saved_builds")
