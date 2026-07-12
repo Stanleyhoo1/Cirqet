@@ -15,21 +15,30 @@ from app.auth.oauth import (
     is_provider_configured,
     oauth,
 )
+from app.auth.reset_tokens import (
+    generate_reset_token,
+    hash_reset_token,
+    reset_expiry,
+)
 from app.auth.security import (
     hash_password,
     issue_token,
     password_meets_policy,
     verify_password,
 )
+from app.config import FRONTEND_ORIGIN
 from app.database import get_db
-from app.models import OAuthIdentity, User
+from app.models import OAuthIdentity, PasswordResetToken, User
 from app.schemas.auth import (
+    ForgotPasswordRequest,
     LoginRequest,
     MessageResponse,
+    ResetPasswordRequest,
     SignupRequest,
     UpdateProfileRequest,
     UserResponse,
 )
+from app.services.email import send_password_reset_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -59,11 +68,22 @@ _logout_limit = rate_limit(bucket="auth_logout", max_requests=30, window_seconds
 _oauth_callback_limit = rate_limit(
     bucket="auth_oauth_callback", max_requests=30, window_seconds=300.0, scope="ip",
 )
+# Password reset is anonymous (the caller forgot their password), so both
+# endpoints are per-IP. forgot-password is the spammy one (triggers an email)
+# so it gets the tighter budget; reset-password is guessing-resistant already
+# (256-bit token) but still bounded.
+_forgot_limit = rate_limit(bucket="auth_forgot", max_requests=5, window_seconds=900.0, scope="ip")
+_reset_limit = rate_limit(bucket="auth_reset", max_requests=10, window_seconds=900.0, scope="ip")
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+def _utcnow():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc)
+
+
 def _login_response(response: Response, user: User) -> UserResponse:
     set_auth_cookie(response, issue_token(user.id))
     return UserResponse.model_validate(user)
@@ -205,6 +225,80 @@ def login(
         # error from a banned-account refusal and flash the right message.
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
     return _login_response(response, user)
+
+
+@router.post("/forgot-password", response_model=MessageResponse)
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    db: Session = Depends(get_db),
+    _: None = Depends(_forgot_limit),
+):
+    """Kick off a password reset. Always returns the same 200 so the endpoint
+    can't be used to enumerate which emails have accounts. A token is minted
+    and emailed only for a *local* account (a row with a password_hash) —
+    OAuth-only users have no password to reset."""
+    user = db.query(User).filter(User.email == payload.email.lower()).one_or_none()
+    if user is not None and user.password_hash:
+        raw = generate_reset_token()
+        db.add(PasswordResetToken(
+            user_id=user.id,
+            token_hash=hash_reset_token(raw),
+            expires_at=reset_expiry(),
+        ))
+        db.commit()
+        reset_url = f"{FRONTEND_ORIGIN}/reset-password?token={raw}"
+        send_password_reset_email(user.email, reset_url)
+    return MessageResponse(
+        message="If that email has an account, a reset link is on its way.",
+    )
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+def reset_password(
+    payload: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+    _: None = Depends(_reset_limit),
+):
+    """Complete a password reset. Verifies the token is valid/unused/unexpired,
+    enforces the password policy, sets the new hash, marks the token used, and
+    invalidates the user's other outstanding tokens. No auto-login — the user
+    signs in fresh with the new password."""
+    if not password_meets_policy(payload.password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must be at least 12 characters and include a lowercase letter, "
+                   "uppercase letter, number, and symbol.",
+        )
+    now = _utcnow()
+    row = (
+        db.query(PasswordResetToken)
+        .filter(PasswordResetToken.token_hash == hash_reset_token(payload.token))
+        .one_or_none()
+    )
+    if row is None or row.used_at is not None or row.expires_at <= now:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This reset link is invalid or has expired.",
+        )
+    user = db.get(User, row.user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This reset link is invalid or has expired.",
+        )
+    user.password_hash = hash_password(payload.password)
+    row.used_at = now
+    # Invalidate the user's other outstanding tokens so an older link in a
+    # second inbox tab can't also be redeemed.
+    db.query(PasswordResetToken).filter(
+        PasswordResetToken.user_id == user.id,
+        PasswordResetToken.used_at.is_(None),
+        PasswordResetToken.id != row.id,
+    ).update({PasswordResetToken.used_at: now})
+    db.commit()
+    return MessageResponse(
+        message="Your password has been reset. You can now sign in.",
+    )
 
 
 @router.post("/logout", response_model=MessageResponse)

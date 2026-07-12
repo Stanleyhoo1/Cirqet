@@ -108,6 +108,9 @@ export default function AdminKeyGate() {
           <NavLink to={`${linkBase}/codes`} className="admin-sidebar-link">
             Codes
           </NavLink>
+          <NavLink to={`${linkBase}/audit`} className="admin-sidebar-link">
+            Audit Log
+          </NavLink>
         </nav>
         <div className="admin-sidebar-footer">
           <span className="admin-sidebar-footer-line">CirqetAI Admin</span>

@@ -51,6 +51,12 @@ jobs:
 
       - name: Run tests
         working-directory: backend
+        # `pytest -q` discovers every backend/tests/test_*.py, so the
+        # RUN_DB_TESTS-gated suites for the deferred product features run here
+        # too: password reset (test_password_reset.py), saved builds + BOM CSV
+        # export (test_builds.py), and the admin audit log (test_admin_audit.py).
+        # They need no extra env — the email send is patched, and the admin
+        # tests set ADMIN_PASSWORD via monkeypatch.
         run: python -m pytest -q
 
   frontend:

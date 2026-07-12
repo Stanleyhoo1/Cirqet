@@ -26,10 +26,20 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import case, desc, func, select
 from sqlalchemy.orm import Session
 
-from app.auth.rate_limit import rate_limit
+from app.auth.rate_limit import _client_ip, rate_limit
 from app.database import get_db
-from app.models import ChatMessage, ChatSession, CodeRedemption, OAuthIdentity, PromoCode, User
+from app.models import (
+    AdminAuditLog,
+    ChatMessage,
+    ChatSession,
+    CodeRedemption,
+    OAuthIdentity,
+    PromoCode,
+    User,
+)
 from app.routes.admin import admin_required
+from app.schemas.admin import AdminAuditListResponse, AdminAuditOut
+from app.services.audit import record_admin_action
 from app.schemas.codes import (
     AdminCodeOut,
     AdminExpireCheckResponse,
@@ -592,6 +602,7 @@ _MAX_BAN_HOURS = 24 * 365 * 10
 @router.post("/users/{user_id}/ban")
 def admin_ban_user(
     user_id: int,
+    request: Request,
     duration_hours: float | None = Query(
         default=None,
         ge=0,
@@ -623,12 +634,17 @@ def admin_ban_user(
     )
     db.commit()
     db.refresh(user)
+    record_admin_action(
+        db, action="user.ban", target_type="user", target_id=str(user_id),
+        detail={"duration_hours": duration_hours}, ip=_client_ip(request),
+    )
     return _user_summary(user)
 
 
 @router.post("/users/{user_id}/unban")
 def admin_unban_user(
     user_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     _a: None = Depends(admin_required),
     _r: None = Depends(_admin_heavy_limit),
@@ -641,6 +657,10 @@ def admin_unban_user(
         user.banned_until = None
         db.commit()
         db.refresh(user)
+    record_admin_action(
+        db, action="user.unban", target_type="user", target_id=str(user_id),
+        ip=_client_ip(request),
+    )
     return _user_summary(user)
 
 
@@ -800,6 +820,7 @@ def admin_list_codes(
 @router.post("/codes", response_model=AdminGenerateCodesResponse, status_code=status.HTTP_201_CREATED)
 def admin_generate_codes(
     payload: AdminGenerateCodesRequest,
+    request: Request,
     db: Session = Depends(get_db),
     _a: None = Depends(admin_required),
     _r: None = Depends(_admin_heavy_limit),
@@ -825,6 +846,11 @@ def admin_generate_codes(
     db.commit()
     for r in rows:
         db.refresh(r)
+    record_admin_action(
+        db, action="promo.create", target_type="promo_code",
+        detail={"quantity": payload.quantity, "tier": payload.tier},
+        ip=_client_ip(request),
+    )
     return AdminGenerateCodesResponse(
         codes=[AdminCodeOut.model_validate(r) for r in rows],
     )
@@ -834,6 +860,7 @@ def admin_generate_codes(
 def admin_update_code(
     code_id: str,
     payload: AdminUpdateCodeRequest,
+    request: Request,
     db: Session = Depends(get_db),
     _a: None = Depends(admin_required),
     _r: None = Depends(_admin_panel_limit),
@@ -858,12 +885,17 @@ def admin_update_code(
     db.add(code)
     db.commit()
     db.refresh(code)
+    record_admin_action(
+        db, action="promo.update", target_type="promo_code", target_id=str(code_id),
+        detail={"fields": sorted(sent)}, ip=_client_ip(request),
+    )
     return AdminCodeOut.model_validate(code)
 
 
 @router.delete("/codes/{code_id}", response_model=AdminCodeOut)
 def admin_delete_code(
     code_id: str,
+    request: Request,
     db: Session = Depends(get_db),
     _a: None = Depends(admin_required),
     _r: None = Depends(_admin_heavy_limit),
@@ -880,6 +912,10 @@ def admin_delete_code(
         db.add(code)
         db.commit()
         db.refresh(code)
+    record_admin_action(
+        db, action="promo.delete", target_type="promo_code", target_id=str(code_id),
+        ip=_client_ip(request),
+    )
     return AdminCodeOut.model_validate(code)
 
 
@@ -948,3 +984,33 @@ def admin_codes_expire_check(
         db.add(u)
     db.commit()
     return AdminExpireCheckResponse(downgraded_count=len(rows))
+
+
+# ===========================================================================
+# /admin/audit — read-only, paginated view of the append-only audit log
+# ===========================================================================
+@router.get("/audit", response_model=AdminAuditListResponse)
+def admin_audit(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    _a: None = Depends(admin_required),
+    _r: None = Depends(_admin_panel_limit),
+) -> AdminAuditListResponse:
+    """Newest-first page of admin audit entries. Read-only — there is no
+    endpoint that mutates or deletes rows, keeping the log append-only."""
+    total = db.scalar(select(func.count(AdminAuditLog.id))) or 0
+    rows = db.execute(
+        select(AdminAuditLog)
+        .order_by(AdminAuditLog.created_at.desc(), AdminAuditLog.id.desc())
+        .limit(page_size)
+        .offset((page - 1) * page_size)
+    ).scalars().all()
+    total_pages = max(1, (int(total) + page_size - 1) // page_size)
+    return AdminAuditListResponse(
+        entries=[AdminAuditOut.model_validate(r) for r in rows],
+        total_count=int(total),
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages,
+    )

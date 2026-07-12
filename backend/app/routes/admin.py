@@ -21,7 +21,7 @@ because it's still useful for on-the-fly schema spelunking.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import MetaData, inspect, select
 from sqlalchemy.orm import Session
@@ -33,9 +33,10 @@ from app.auth.admin_session import (
     password_matches,
     set_admin_cookie,
 )
-from app.auth.rate_limit import rate_limit
+from app.auth.rate_limit import _client_ip, rate_limit
 from app.config import DB_VIEWER_PAGE_SIZE
 from app.database import engine, get_db
+from app.services.audit import record_admin_action
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -122,6 +123,7 @@ def list_tables(
 @router.get("/tables/{table_name}")
 def get_table_rows(
     table_name: str,
+    request: Request,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DB_VIEWER_PAGE_SIZE, ge=1, le=200),
     db: Session = Depends(get_db),
@@ -157,6 +159,13 @@ def get_table_rows(
             else:
                 row_dict[key] = value
         safe_rows.append(row_dict)
+
+    # Audit the row-level view (not the table list) so there's a record of who
+    # inspected raw data. Uses its own commit inside record_admin_action.
+    record_admin_action(
+        db, action="tables.view", target_type="table", target_id=table_name,
+        detail={"page": page}, ip=_client_ip(request),
+    )
 
     return {
         "table": table_name,

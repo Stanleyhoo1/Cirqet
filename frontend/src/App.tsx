@@ -10,13 +10,17 @@ import Pricing from './pages/Pricing'
 import { Privacy, Terms } from './pages/Legal'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import Redeem from './pages/Redeem'
 import AdminKeyGate from './pages/admin/AdminKeyGate'
 import AdminDashboard from './pages/admin/Dashboard'
 import AdminUsers from './pages/admin/Users'
 import AdminComponents from './pages/admin/Components'
 import AdminCodes from './pages/admin/Codes'
+import AdminAuditLog from './pages/admin/AuditLog'
 import Builder from './pages/Builder'
+import SavedBuilds from './pages/SavedBuilds'
 import MyProjects from './pages/MyProjects'
 import Projects from './pages/Projects'
 import Explore from './pages/Explore'
@@ -56,6 +60,8 @@ export default function App() {
         <Route path="/terms" element={<PublicFade><Terms /></PublicFade>} />
         <Route path="/login" element={<PublicFade><Login /></PublicFade>} />
         <Route path="/signup" element={<PublicFade><Signup /></PublicFade>} />
+        <Route path="/forgot" element={<PublicFade><ForgotPassword /></PublicFade>} />
+        <Route path="/reset-password" element={<PublicFade><ResetPassword /></PublicFade>} />
         <Route path="/redeem" element={<PublicFade><Redeem /></PublicFade>} />
 
         <Route
@@ -72,6 +78,7 @@ export default function App() {
           <Route path="search" element={<SearchRedirect />} />
           <Route path="parts" element={<Navigate to="/app/explore" replace />} />
           <Route path="build" element={<Builder />} />
+          <Route path="builds" element={<SavedBuilds />} />
           <Route path="my-projects" element={<MyProjects />} />
           <Route path="projects" element={<Projects />} />
           <Route path="explore" element={<Explore />} />
@@ -90,6 +97,7 @@ export default function App() {
             <Route path="users" element={<AdminUsers />} />
             <Route path="components" element={<AdminComponents />} />
             <Route path="codes" element={<AdminCodes />} />
+            <Route path="audit" element={<AdminAuditLog />} />
           </Route>
         ) : null}
 

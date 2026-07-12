@@ -41,6 +41,14 @@ import {
 import { useCart } from '../cart/CartContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import { callSchematic, type SchematicResult } from '../lib/schematic'
+import {
+  bomItemsFromBuild,
+  createBuild,
+  downloadBuildCsv,
+  getBuild,
+  updateBuild,
+  type BomItem,
+} from '../lib/builds'
 import SchematicViewer from './SchematicViewer'
 import SchematicSymbols from './SchematicSymbols'
 import './builder.css'
@@ -312,6 +320,37 @@ function clearBuilderCache(): void {
   try { sessionStorage.removeItem(BUILDER_STATE_KEY) } catch { /* ignore */ }
 }
 
+/** Reconstruct a Builder slot from a saved BOM line item. Saved builds are a
+ *  normalized snapshot (no alternatives), so the loaded slot has the stored
+ *  part as its `selected` and an empty alternatives list — enough to re-render
+ *  the parts list, re-export CSV, and re-generate a schematic. */
+function slotFromBomItem(item: BomItem): ComponentBuild {
+  const selected: PartOption = {
+    provider: item.supplier ?? '',
+    title: item.mpn ?? item.component_type ?? 'Part',
+    manufacturer: item.manufacturer ?? null,
+    manufacturer_part_number: item.mpn ?? null,
+    supplier_part_number: null,
+    unit_price: item.unit_price ?? null,
+    min_order_qty: null,
+    price_currency: item.currency ?? null,
+    in_stock_quantity: null,
+    product_url: item.product_url ?? null,
+    image_url: null,
+    datasheet_url: item.datasheet_url ?? null,
+  }
+  return {
+    component_type: item.component_type ?? item.mpn ?? 'Part',
+    specs: {},
+    required: true,
+    role: item.role ?? null,
+    quantity: item.quantity ?? 1,
+    selected,
+    alternatives: [],
+    selection_reason: null,
+  }
+}
+
 export default function Builder() {
   useDocumentMeta('Project Builder')
 
@@ -377,6 +416,42 @@ export default function Builder() {
   const [schematic, setSchematic] = useState<SchematicResult | null>(null)
   const [schematicError, setSchematicError] = useState<string | null>(null)
   const [schematicView, setSchematicView] = useState<'block' | 'schematic'>('block')
+
+  // Server-side saved build. Once saved we keep the id so re-saving updates the
+  // same row and CSV export has something to point at.
+  const [savedBuildId, setSavedBuildId] = useState<number | null>(null)
+  type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+  const [saveState, setSaveState] = useState<SaveState>('idle')
+  const [saveError, setSaveError] = useState<string | null>(null)
+  // Guard so opening the same ?build=<id> doesn't re-hydrate on every render.
+  const loadedBuildRef = useRef<number | null>(null)
+
+  // Load a saved build when arrived at via /app/build?build=<id> (the "Open"
+  // action on the Saved Builds page). Hydrates the find-parts store so the
+  // parts list, CSV export, and schematic generation all work on the reload.
+  useEffect(() => {
+    const raw = new URLSearchParams(location.search).get('build')
+    if (!raw) return
+    const id = Number(raw)
+    if (!Number.isFinite(id) || loadedBuildRef.current === id) return
+    loadedBuildRef.current = id
+    let cancelled = false
+    void (async () => {
+      try {
+        const b = await getBuild(id)
+        if (cancelled) return
+        hydrateFindParts((b.bom_items || []).map(slotFromBomItem), [], null)
+        setSavedBuildId(b.id)
+        setDescription((prev) => prev || b.name)
+        setSaveState('saved')
+      } catch {
+        // Leave the Builder as-is if the build can't be loaded (deleted, not
+        // owned, etc.) — the user still has an empty form to work from.
+      }
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search])
 
   const [addedPartKeys, setAddedPartKeys] = useState<Set<string>>(new Set())
   const [swappingSlot, setSwappingSlot] = useState<number | null>(null)
@@ -653,6 +728,64 @@ export default function Builder() {
     } catch (err) {
       setSchematicError(err instanceof Error ? err.message : 'Schematic generation failed.')
       setSchematicPhase('error')
+    }
+  }
+
+  /** Derive a human name for the saved build from the project description. */
+  const buildName = (): string => {
+    const d = description.trim().replace(/\s+/g, ' ')
+    return d ? d.slice(0, 80) : 'Untitled build'
+  }
+
+  /** Create (or update, if already saved) the server-side snapshot from the
+   *  current find-parts run + schematic. Returns the build id. */
+  const ensureSaved = async (): Promise<number> => {
+    if (!partsBuild || partsBuild.length === 0) {
+      throw new Error('Find parts before saving a build.')
+    }
+    const bom_items = bomItemsFromBuild(partsBuild)
+    const schematicPayload = (schematic as unknown as Record<string, unknown>) ?? null
+    if (savedBuildId != null) {
+      await updateBuild(savedBuildId, {
+        name: buildName(),
+        bom_items,
+        schematic: schematicPayload,
+      })
+      return savedBuildId
+    }
+    const created = await createBuild({
+      name: buildName(),
+      bom_items,
+      schematic: schematicPayload,
+      source_session_id: sessionId,
+    })
+    setSavedBuildId(created.id)
+    return created.id
+  }
+
+  const handleSaveBuild = async () => {
+    setSaveState('saving')
+    setSaveError(null)
+    try {
+      await ensureSaved()
+      setSaveState('saved')
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save build.')
+      setSaveState('error')
+    }
+  }
+
+  const handleDownloadCsv = async () => {
+    setSaveError(null)
+    try {
+      // CSV renders from the server-side snapshot, so persist first.
+      const id = await ensureSaved()
+      setSavedBuildId(id)
+      setSaveState('saved')
+      await downloadBuildCsv(id, buildName())
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not export CSV.')
+      setSaveState('error')
     }
   }
 
@@ -1135,12 +1268,32 @@ export default function Builder() {
               >
                 {schematicPhase === 'loading' ? 'Generating schematic…' : 'Generate schematic →'}
               </button>
+              <button
+                type="button"
+                className="builder-submit builder-submit--ghost"
+                onClick={() => { void handleSaveBuild() }}
+                disabled={saveState === 'saving'}
+              >
+                {saveState === 'saving'
+                  ? 'Saving…'
+                  : saveState === 'saved'
+                    ? 'Saved ✓'
+                    : 'Save build'}
+              </button>
+              <button
+                type="button"
+                className="builder-submit builder-submit--ghost"
+                onClick={() => { void handleDownloadCsv() }}
+              >
+                Download CSV
+              </button>
               <button type="button" className="builder-submit" onClick={addAllSelected}>
                 Add all to cart
               </button>
             </div>
           </div>
 
+          {saveError ? <div className="builder-error" role="alert">{saveError}</div> : null}
           {compatibility ? <BuilderCompatBanner report={compatibility} /> : null}
           {swapError ? <div className="builder-error" role="alert">{swapError}</div> : null}
 

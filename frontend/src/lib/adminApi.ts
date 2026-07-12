@@ -68,6 +68,31 @@ export async function adminFetch(
   return res
 }
 
+export interface AdminAuditEntry {
+  id: number
+  created_at: string
+  action: string
+  target_type: string | null
+  target_id: string | null
+  detail: Record<string, unknown> | null
+  ip: string | null
+}
+
+export interface AdminAuditResponse {
+  entries: AdminAuditEntry[]
+  total_count: number
+  page: number
+  page_size: number
+  total_pages: number
+}
+
+/** Read-only fetch of the append-only admin audit log. */
+export async function fetchAudit(page = 1, pageSize = 50): Promise<AdminAuditResponse> {
+  return adminFetchJson<AdminAuditResponse>(
+    `/admin/audit?page=${page}&page_size=${pageSize}`,
+  )
+}
+
 /** Helper for the common "GET → JSON, throw on non-OK" pattern. */
 export async function adminFetchJson<T = unknown>(
   url: string,
