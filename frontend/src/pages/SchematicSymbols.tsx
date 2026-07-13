@@ -79,20 +79,20 @@ interface LayoutData {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const BG = '#0f172a'
-const COMP_BODY = '#1e293b'
-const COMP_STROKE = '#94a3b8'
-const WIRE_SIG = '#38bdf8'
-const WIRE_PWR = '#f472b6'
-const WIRE_GND = '#a78bfa'
-const REF_CLR = '#e2e8f0'
-const PIN_CLR = '#94a3b8'
-const HIGHLIGHT = '#7dd3fc'
-const LED_EMIT = '#fbbf24'
+const BG = '#0c1210'
+const COMP_BODY = '#16201c'
+const COMP_STROKE = '#9aa8a0'
+const WIRE_SIG = '#d08850'
+const WIRE_PWR = '#e8b23c'
+const WIRE_GND = '#7c8a82'
+const REF_CLR = '#e4eae4'
+const PIN_CLR = '#9aa8a0'
+const HIGHLIGHT = '#4fd6b0'
+const LED_EMIT = '#e8b23c'
 const MONO = 'ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace'
 const SANS = 'system-ui,sans-serif'
 
-const ZONE_CLR: Record<Zone, string> = { power: '#fbbf24', mcu: '#818cf8', sensors: '#34d399', actuators: '#fb923c' }
+const ZONE_CLR: Record<Zone, string> = { power: '#e8b23c', mcu: '#d08850', sensors: '#4fbf8b', actuators: '#e8933c' }
 const POWER_TYPES = new Set(['power', 'ground', 'gnd'])
 const MCU_X = 250
 const MCU_TOP_Y = 60
@@ -120,8 +120,8 @@ function wireColor(netType: string): string {
 
 function vccColor(label: string): string {
   const u = label.toUpperCase()
-  if (u.includes('3V3') || u.includes('3.3')) return '#22c55e'
-  if (u.includes('12')) return '#ef4444'
+  if (u.includes('3V3') || u.includes('3.3')) return '#3fb96a'
+  if (u.includes('12')) return '#e25563'
   return WIRE_PWR
 }
 
@@ -3510,7 +3510,7 @@ export default function SchematicSymbols({ netlist, onNodeClick }: Props) {
             const ty = tooltip.y + 5
             return (
               <g onClick={e => { e.stopPropagation(); setTooltip(null) }}>
-                <rect x={tx} y={ty} width={tw} height={th} rx={4} fill="#1e293b" stroke="#475569" strokeWidth={1} />
+                <rect x={tx} y={ty} width={tw} height={th} rx={4} fill="#16201c" stroke="#475569" strokeWidth={1} />
                 <text x={tx + 8} y={ty + 14} fill={REF_CLR} fontSize={10} fontWeight={700} fontFamily={MONO}>{tooltipNode.id}</text>
                 {lines.map((line, i) => (
                   <text key={i} x={tx + 8} y={ty + 28 + i * 14} fill={PIN_CLR} fontSize={8} fontFamily={MONO}>{line}</text>

@@ -1,52 +1,52 @@
 /* ==========================================================================
-   Design Tokens
-   Single source of truth for colors, fonts, radii, shadows.
-   Reverted to the original theme: Space Grotesk + Inter, blue accent.
+   Design Tokens — "Silkscreen & Copper"
+   The design language of a well-made PCB and its fabrication drawing.
+   Dark theme = solder mask (deep green-charcoal). Light theme = fab drawing
+   (paper white + ink). One accent: copper, the conductor.
+
+   Rules:
+   - Only this file may contain raw color literals (schematic canvas excepted).
+   - Components consume the SEMANTIC layer (--color-*, --tint-*, --shadow-*).
+   - The primitive layer below is theme-agnostic raw material.
    ========================================================================== */
 
 :root {
-  /* Surfaces (original theme) */
-  --color-bg: #07070f;
-  --color-surface: #0e0e1a;
-  --color-card: #13131f;
-  --color-border: rgba(255, 255, 255, 0.07);
+  /* ---- Primitives: copper ---------------------------------------------- */
+  --copper-300: #e8b58a;
+  --copper-400: #e09a62;
+  --copper-500: #d08850;
+  --copper-600: #b0622e;
+  --copper-700: #96501f;
 
-  /* Text */
-  --color-text: #e2e8f0;
-  --color-muted: #64748b;
+  /* ---- Primitives: solder mask (dark surfaces) -------------------------- */
+  --mask-950: #0c1210;
+  --mask-900: #111917;
+  --mask-850: #16201c;
+  --mask-800: #1c2822;
+  --mask-700: #24332c;
 
-  /* Primary accent — blue */
-  --color-blue: #4F8EF7;
-  --color-blue-hover: #6ea3f7;
-  --color-blue-light: #8fbafa;
+  /* ---- Primitives: fab drawing (light surfaces) ------------------------- */
+  --paper-0: #ffffff;
+  --paper-50: #fcfdfb;
+  --paper-100: #f7f8f6;
+  --paper-200: #e3e7e0;
+  --ink-900: #191d1a;
+  --ink-600: #68716b;
 
-  /* Status / semantic colors (kept for badges & messaging) */
-  --color-green: #22c55e;
-  --color-orange: #f7853a;
-  --color-red: #f5556a;
+  /* ---- Typography -------------------------------------------------------
+     Display and body are one family, two widths: headlines/eyebrows are set
+     expanded (font-stretch) — the silkscreen voice. Data is mono. */
+  --font-display: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* Tinted backgrounds */
-  --tint-blue: rgba(79, 142, 247, 0.14);
-  --tint-green: rgba(34, 197, 94, 0.14);
-  --tint-orange: rgba(247, 133, 58, 0.14);
-  --tint-red: rgba(245, 85, 106, 0.14);
-  --tint-dim: rgba(255, 255, 255, 0.06);
-
-  /* Glow / focus */
-  --glow-blue: rgba(79, 142, 247, 0.28);
-
-  /* Typography */
-  --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-
-  /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  /* ---- Radii ------------------------------------------------------------ */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
 
-  /* Spacing scale */
+  /* ---- Spacing scale ----------------------------------------------------- */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -58,43 +58,101 @@
   --page-pad: 24px;
   --card-gap: 16px;
   --inline-gap: 8px;
+}
+
+/* ==========================================================================
+   Semantic layer — dark ("solder mask") is the default theme.
+   Every token here MUST have a parallel definition in the light block.
+   ========================================================================== */
+:root,
+:root[data-theme='dark'] {
+  /* Surfaces */
+  --color-bg: var(--mask-950);
+  --color-surface: var(--mask-900);
+  --color-card: var(--mask-850);
+  --color-raised: var(--mask-800);
+  --color-border: rgba(226, 232, 222, 0.08);
+  --color-border-subtle: rgba(226, 232, 222, 0.04);
+  --color-border-strong: rgba(226, 232, 222, 0.18);
+
+  /* Text */
+  --color-text: #e4eae4;
+  --color-muted: #7c8a82;
+  --color-subtle: #9aa8a0;
+
+  /* Accent — copper */
+  --color-accent: var(--copper-500);
+  --color-accent-hover: var(--copper-400);
+  --color-accent-light: var(--copper-300);
+  --color-on-accent: #14100c;
+
+  /* Status / semantic */
+  --color-green: #3fb96a;
+  --color-orange: #e8933c;
+  --color-red: #e25563;
+
+  /* Tinted backgrounds */
+  --tint-accent: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --tint-green: color-mix(in srgb, var(--color-green) 14%, transparent);
+  --tint-orange: color-mix(in srgb, var(--color-orange) 14%, transparent);
+  --tint-red: color-mix(in srgb, var(--color-red) 14%, transparent);
+  --tint-dim: rgba(228, 234, 228, 0.06);
+
+  /* Focus / overlay */
+  --focus-ring: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --color-scrim: rgba(5, 9, 7, 0.72);
 
   /* Shadows */
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
   --shadow-lift: 0 12px 32px rgba(0, 0, 0, 0.55);
 
-  /* ----------------------------------------------------------------------
-     Legacy aliases — old class names from styles.css still resolve.
-     ---------------------------------------------------------------------- */
-  --bg: var(--color-bg);
-  --bg-surface: var(--color-surface);
-  --bg-raised: var(--color-card);
-  --border: var(--color-border);
-  --border-subtle: rgba(255, 255, 255, 0.04);
-  --accent: var(--color-blue);
-  --accent-light: var(--color-blue-light);
-  --accent-glow: var(--glow-blue);
-  --text: var(--color-text);
-  --text-muted: var(--color-muted);
-  --text-subtle: #94a3b8;
-  --green: var(--color-green);
-  --font: var(--font-body);
-  --mono: var(--font-mono);
-  --radius: var(--radius-md);
-  --shadow: var(--shadow-card);
-  --shadow-lg: var(--shadow-lift);
+  color-scheme: dark;
 }
 
-/* Light theme overrides preserved (toggle still works) */
+/* ==========================================================================
+   Semantic layer — light ("fab drawing"): complete parallel set.
+   ========================================================================== */
 :root[data-theme='light'] {
-  --color-bg: #f5f7fa;
-  --color-surface: #ffffff;
-  --color-card: #f8fafc;
-  --color-border: #e2e6ee;
-  --color-text: #1c2132;
-  --color-muted: #6b7280;
-  --tint-dim: rgba(28, 33, 50, 0.05);
-  --border-subtle: rgba(0, 0, 0, 0.05);
+  /* Surfaces */
+  --color-bg: var(--paper-100);
+  --color-surface: var(--paper-0);
+  --color-card: var(--paper-50);
+  --color-raised: var(--paper-0);
+  --color-border: var(--paper-200);
+  --color-border-subtle: rgba(25, 29, 26, 0.05);
+  --color-border-strong: #cbd2c9;
+
+  /* Text */
+  --color-text: var(--ink-900);
+  --color-muted: var(--ink-600);
+  --color-subtle: #7d857f;
+
+  /* Accent — deep copper for contrast on paper */
+  --color-accent: var(--copper-600);
+  --color-accent-hover: var(--copper-700);
+  --color-accent-light: var(--copper-500);
+  --color-on-accent: #fff8f2;
+
+  /* Status / semantic — darkened for contrast on white */
+  --color-green: #1e8a4c;
+  --color-orange: #b06018;
+  --color-red: #c23a4b;
+
+  /* Tinted backgrounds */
+  --tint-accent: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --tint-green: color-mix(in srgb, var(--color-green) 11%, transparent);
+  --tint-orange: color-mix(in srgb, var(--color-orange) 11%, transparent);
+  --tint-red: color-mix(in srgb, var(--color-red) 11%, transparent);
+  --tint-dim: rgba(25, 29, 26, 0.05);
+
+  /* Focus / overlay */
+  --focus-ring: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  --color-scrim: rgba(22, 27, 23, 0.45);
+
+  /* Shadows */
+  --shadow-card: 0 2px 12px rgba(25, 29, 26, 0.08);
+  --shadow-lift: 0 10px 28px rgba(25, 29, 26, 0.14);
 
   color-scheme: light;
 }
+

@@ -9,9 +9,11 @@
   justify-content: center;
   padding: 32px 20px;
   background: var(--color-bg);
+  /* Fab-drawing grid paper — quiet, theme-aware. */
   background-image:
-    radial-gradient(ellipse at 50% -10%, rgba(79, 142, 247, 0.08), transparent 60%),
-    radial-gradient(ellipse at 50% 110%, rgba(91, 163, 245, 0.06), transparent 60%);
+    linear-gradient(var(--color-border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px);
+  background-size: 28px 28px;
   font-family: var(--font-display);
 }
 
@@ -95,8 +97,7 @@
 }
 .auth-social-btn:hover {
   background: var(--tint-dim);
-  border-color: #2a3046;
-  transform: translateY(-1px);
+  border-color: var(--color-border-strong);
 }
 
 .auth-social-icon {
@@ -156,7 +157,7 @@
   font-family: var(--font-display);
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--color-blue);
+  color: var(--color-accent);
   text-decoration: none;
 }
 .auth-link:hover { text-decoration: underline; }
@@ -174,8 +175,8 @@
 }
 .auth-input::placeholder { color: var(--color-muted); }
 .auth-input:focus {
-  border-color: var(--color-blue);
-  box-shadow: 0 0 0 3px var(--glow-blue);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .auth-error {
@@ -184,18 +185,18 @@
   font-size: 0.84rem;
   padding: 9px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(245, 85, 106, 0.25);
+  border: 1px solid color-mix(in srgb, var(--color-red) 25%, transparent);
 }
 
 /* Positive confirmation (e.g. reset link sent / password changed). Same
  * shape as .auth-error but green, so success flashes read distinctly. */
 .auth-note {
-  background: var(--tint-green, rgba(34, 197, 94, 0.12));
-  color: var(--color-green, #16a34a);
+  background: var(--tint-green);
+  color: var(--color-green);
   font-size: 0.84rem;
   padding: 9px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(34, 197, 94, 0.25);
+  border: 1px solid color-mix(in srgb, var(--color-green) 25%, transparent);
 }
 
 /* Banned-account refusal — heavier visual weight than a regular auth
@@ -212,7 +213,7 @@
   line-height: 1.45;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(245, 85, 106, 0.4);
+  border: 1px solid color-mix(in srgb, var(--color-red) 40%, transparent);
 }
 .auth-banned strong {
   font-family: var(--font-display);
@@ -226,7 +227,7 @@
 
 /* /redeem-specific: monospace input + success flash ---------------------- */
 .redeem-code-input {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -234,9 +235,9 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: color-mix(in srgb, var(--color-green, #5cd092) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-green, #5cd092) 40%, transparent);
-  color: var(--color-green, #5cd092);
+  background: color-mix(in srgb, var(--color-green) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-green) 40%, transparent);
+  color: var(--color-green);
   font-family: var(--font-body);
   font-size: 0.88rem;
   line-height: 1.45;
@@ -270,15 +271,15 @@
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  accent-color: var(--color-blue);
+  accent-color: var(--color-accent);
   cursor: pointer;
 }
 .auth-consent-text { flex: 1; }
 .auth-consent-text strong { color: var(--color-text); font-weight: 600; }
 
 .auth-submit {
-  background: var(--color-blue);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   border: none;
   border-radius: var(--radius-sm);
   padding: 12px 20px;
@@ -289,7 +290,7 @@
   margin-top: 6px;
   transition: background 0.15s, transform 0.12s;
 }
-.auth-submit:hover { background: #6ea3f7; transform: translateY(-1px); }
+.auth-submit:hover { background: var(--color-accent-hover); transform: translateY(-1px); }
 .auth-submit:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
 /* Footer link below card -------------------------------------------------- */
@@ -305,7 +306,7 @@
   text-decoration: none;
   font-weight: 600;
 }
-.auth-footer a:hover { color: var(--color-blue); }
+.auth-footer a:hover { color: var(--color-accent); }
 
 .auth-back {
   display: inline-flex;

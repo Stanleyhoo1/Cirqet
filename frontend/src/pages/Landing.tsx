@@ -8,7 +8,6 @@ import HeroDemo from '../components/landing/HeroDemo'
 import Reveal from '../components/landing/Reveal'
 import ShowcaseTabs from '../components/landing/ShowcaseTabs'
 import SupplierMarquee from '../components/landing/SupplierMarquee'
-import { useTypewriter } from '../components/landing/hooks'
 import './landing.css'
 
 const BETA_BANNER_DISMISSED_KEY = 'beta_banner_dismissed'
@@ -23,7 +22,7 @@ const PENDING_CHAT_QUERY_KEY = 'pending_chat_query'
  *  a styled "coming soon" frame instead of a player. */
 const DEMO_VIDEO_SRC: string | null = null
 
-const SEARCH_PLACEHOLDERS = [
+const SEARCH_SUGGESTIONS = [
   'low-power BLE SoC for a CR2032 sensor',
   '3.3 V boost converter, 500 mA, SOT-23',
   'IMU with SPI under $5, in stock today',
@@ -128,7 +127,6 @@ export default function Landing() {
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
   const [query, setQuery] = useState('')
-  const animatedPlaceholder = useTypewriter(SEARCH_PLACEHOLDERS)
   // Beta disclaimer banner. Defaults to visible; we hydrate from
   // localStorage on mount so SSR (if added later) won't flash a hidden
   // banner. Cheap and explicit beats sniffing window in render.
@@ -214,8 +212,8 @@ export default function Landing() {
         <div className="landing-beta-banner" role="status">
           <div className="landing-shell landing-beta-banner-inner">
             <span className="landing-beta-banner-text">
-              🚧 CirqetAI is in private beta. We collect your email and usage data to improve the
-              product. We don't sell your data.
+              <span className="landing-beta-banner-chip">Beta</span> CirqetAI is in private beta. We
+              collect your email and usage data to improve the product. We don't sell your data.
             </span>
             <button
               type="button"
@@ -248,11 +246,24 @@ export default function Landing() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Try: ${animatedPlaceholder}`}
+              placeholder="Describe the part or project you're building"
               aria-label="What part are you looking for?"
             />
             <button type="submit" className="landing-search-submit">Search</button>
           </form>
+
+          <div className="landing-search-suggestions" aria-label="Example searches">
+            {SEARCH_SUGGESTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className="landing-suggestion"
+                onClick={() => setQuery(s)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
 
           {authLoading ? null : user ? (
             <p className="landing-hero-foot">
@@ -347,7 +358,9 @@ export default function Landing() {
           <div className="landing-steps">
             {steps.map((s, i) => (
               <Reveal as="article" key={s.num} className="landing-step" delay={i * 120}>
-                <span className="landing-step-num" aria-hidden="true">{s.num}</span>
+                <span className="landing-step-num" aria-hidden="true">
+                  {String(s.num).padStart(2, '0')}
+                </span>
                 <h3 className="landing-step-title">{s.title}</h3>
                 <p className="landing-step-desc">{s.desc}</p>
               </Reveal>

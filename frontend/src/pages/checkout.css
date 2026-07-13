@@ -102,7 +102,7 @@
   width: 88px;
   height: 88px;
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--paper-0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -135,10 +135,9 @@
   flex-wrap: wrap;
 }
 .sourcing-card-mpn {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: -0.005em;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.98rem;
   color: var(--color-text);
 }
 .sourcing-card-mfr {

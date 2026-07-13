@@ -8,8 +8,7 @@
 .explore-chat-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(8, 11, 21, 0.55);
-  backdrop-filter: blur(2px);
+  background: var(--color-scrim);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease-out;
@@ -29,7 +28,7 @@
   width: min(560px, 100vw);
   background: var(--color-bg);
   border-left: 1px solid var(--color-border);
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+  box-shadow: -8px 0 32px color-mix(in srgb, var(--ink-900) 45%, transparent);
   display: flex;
   flex-direction: column;
   transform: translateX(100%);
@@ -78,7 +77,7 @@
 .explore-chat-panel-close svg { width: 16px; height: 16px; }
 .explore-chat-panel-close:hover {
   color: var(--color-text);
-  border-color: #2a3046;
+  border-color: var(--color-border-strong);
   background: var(--tint-dim);
 }
 
@@ -148,13 +147,13 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .explore-chat-kickoff-input:focus {
-  border-color: var(--color-blue);
-  box-shadow: 0 0 0 3px var(--glow-blue);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .explore-chat-kickoff-submit {
   align-self: flex-end;
-  background: var(--color-blue);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   border: none;
   padding: 9px 18px;
   border-radius: var(--radius-sm);
@@ -164,7 +163,7 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.explore-chat-kickoff-submit:hover:not(:disabled) { background: var(--color-blue-hover); }
+.explore-chat-kickoff-submit:hover:not(:disabled) { background: var(--color-accent-hover); }
 .explore-chat-kickoff-submit:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* ----- "Ask AI" toggle (lives next to the search bar) ----------------- */
@@ -188,12 +187,12 @@
 }
 .explore-ask-ai-toggle:hover {
   color: var(--color-text);
-  border-color: #2a3046;
+  border-color: var(--color-border-strong);
 }
 .explore-ask-ai-toggle.is-on {
-  color: var(--color-blue);
-  border-color: rgba(79, 142, 247, 0.5);
-  background: var(--tint-blue);
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  background: var(--tint-accent);
 }
 .explore-ask-ai-toggle-dot {
   width: 8px;
@@ -203,6 +202,6 @@
   transition: background 0.15s;
 }
 .explore-ask-ai-toggle.is-on .explore-ask-ai-toggle-dot {
-  background: var(--color-blue);
-  box-shadow: 0 0 0 3px rgba(79, 142, 247, 0.18);
+  background: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }

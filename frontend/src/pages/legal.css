@@ -26,8 +26,8 @@
 }
 
 .legal-disclaimer {
-  background: color-mix(in srgb, var(--color-blue) 8%, transparent);
-  border: 1px solid rgba(79, 142, 247, 0.35);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
   border-radius: var(--radius-md);
   padding: 14px 16px;
   font-size: 0.9rem;
@@ -36,7 +36,7 @@
   margin-bottom: 32px;
 }
 .legal-disclaimer a {
-  color: var(--color-blue);
+  color: var(--color-accent);
   text-decoration: none;
 }
 .legal-disclaimer a:hover { text-decoration: underline; }
@@ -61,11 +61,11 @@
 
 .legal-body p {
   margin: 0 0 12px;
-  color: var(--color-text-soft, #c8c8d8);
+  color: var(--color-text-soft);
 }
 
 .legal-body a {
-  color: var(--color-blue);
+  color: var(--color-accent);
   text-decoration: none;
 }
 .legal-body a:hover { text-decoration: underline; }

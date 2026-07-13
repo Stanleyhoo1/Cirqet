@@ -103,10 +103,8 @@ export default function HeroDemo() {
 
       <div className="demo-window" aria-hidden="true">
         <div className="demo-chrome">
-          <span className="demo-dot demo-dot--r" />
-          <span className="demo-dot demo-dot--y" />
-          <span className="demo-dot demo-dot--g" />
-          <span className="demo-chrome-title">cirqetAI — explore</span>
+          <span className="demo-chrome-refdes">U1</span>
+          <span className="demo-chrome-title">cirqetAI / explore</span>
           <span className="demo-chrome-live">
             <span className="demo-live-pulse" /> live demo
           </span>

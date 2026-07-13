@@ -7,8 +7,8 @@
   align-items: center;
   gap: 12px;
   padding: 9px 18px;
-  background: color-mix(in srgb, var(--color-orange, #e8a55a) 14%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-orange, #e8a55a) 40%, transparent);
+  background: color-mix(in srgb, var(--color-orange) 14%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-orange) 40%, transparent);
   color: var(--color-text);
   font-family: var(--font-display);
   font-size: 0.88rem;
@@ -16,7 +16,7 @@
 }
 .tier-banner.is-expired {
   background: var(--tint-red);
-  border-bottom-color: rgba(245, 85, 106, 0.4);
+  border-bottom-color: color-mix(in srgb, var(--color-red) 40%, transparent);
   color: var(--color-red);
 }
 

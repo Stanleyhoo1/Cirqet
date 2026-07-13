@@ -35,7 +35,7 @@
   gap: 12px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--color-border);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--color-text) 2%, transparent);
 }
 
 .cart-select-all {
@@ -50,7 +50,7 @@
   user-select: none;
 }
 .cart-select-all input[type='checkbox'] {
-  accent-color: var(--color-blue);
+  accent-color: var(--color-accent);
   width: 16px;
   height: 16px;
   cursor: pointer;
@@ -67,7 +67,7 @@
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
 }
-.cart-clear-btn:hover { color: var(--color-red); border-color: rgba(245, 85, 106, 0.4); }
+.cart-clear-btn:hover { color: var(--color-red); border-color: color-mix(in srgb, var(--color-red) 40%, transparent); }
 
 /* Row */
 .cart-line {
@@ -82,10 +82,10 @@
 }
 .cart-line:last-child { border-bottom: none; }
 .cart-line:hover {
-  background: rgba(79, 142, 247, 0.04);
+  background: color-mix(in srgb, var(--color-accent) 4%, transparent);
 }
 .cart-line:focus-visible {
-  outline: 2px solid var(--color-blue);
+  outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
 
@@ -113,7 +113,7 @@
   justify-content: center;
 }
 .cart-line-check input {
-  accent-color: var(--color-blue);
+  accent-color: var(--color-accent);
   width: 16px;
   height: 16px;
   cursor: pointer;
@@ -191,7 +191,7 @@
   align-items: center;
   justify-content: center;
 }
-.cart-stepper-btn:hover { color: var(--color-blue); }
+.cart-stepper-btn:hover { color: var(--color-accent); }
 .cart-stepper-btn:disabled { color: var(--color-muted); cursor: not-allowed; }
 
 .cart-stepper-input {
@@ -237,7 +237,7 @@
 }
 .cart-remove-btn:hover {
   color: var(--color-red);
-  border-color: rgba(245, 85, 106, 0.4);
+  border-color: color-mix(in srgb, var(--color-red) 40%, transparent);
   background: var(--tint-red);
 }
 .cart-remove-btn svg { width: 14px; height: 14px; }
@@ -316,8 +316,8 @@
 .cart-summary-total dd { font-family: var(--font-mono); }
 
 .cart-summary-cta {
-  background: var(--color-blue);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   border: none;
   padding: 13px 18px;
   border-radius: var(--radius-sm);
@@ -329,7 +329,7 @@
   text-align: center;
   transition: background 0.15s, transform 0.12s;
 }
-.cart-summary-cta:hover { background: #6ea3f7; transform: translateY(-1px); }
+.cart-summary-cta:hover { background: var(--color-accent-hover); }
 .cart-summary-cta:disabled,
 .cart-summary-cta.is-disabled {
   background: var(--tint-dim);

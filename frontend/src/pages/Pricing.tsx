@@ -164,7 +164,7 @@ export default function Pricing() {
         <section className="pricing-beta-section">
           <div className="pricing-beta-banner" role="note">
             <p className="pricing-beta-text">
-              <span className="pricing-beta-icon" aria-hidden="true">🚧</span>
+              <span className="pricing-beta-icon">Beta</span>
               Currently in beta — all features are free while we build. When paid
               plans launch, beta users get 3 months of Pro on us.
             </p>

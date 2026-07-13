@@ -60,10 +60,10 @@
   font: inherit;
 }
 .admin-codes-code-cell:hover .admin-codes-code-copy {
-  color: var(--color-blue);
+  color: var(--color-accent);
 }
 .admin-codes-code-text {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-mono);
   font-size: 0.86rem;
   letter-spacing: 0.02em;
 }
@@ -72,16 +72,16 @@
   color: var(--color-muted);
   transition: color 0.12s;
 }
-.admin-codes-code-copy.is-copied { color: var(--color-green, #5cd092); }
+.admin-codes-code-copy.is-copied { color: var(--color-green); }
 
 /* ----- Pill colours (added: blue + purple) ---------------------------- */
 .admin-pill-blue {
-  background: var(--tint-blue);
-  color: var(--color-blue);
+  background: var(--tint-accent);
+  color: var(--color-accent);
 }
 .admin-pill-purple {
-  background: color-mix(in srgb, #a78bfa 18%, transparent);
-  color: #c4b5fd;
+  background: color-mix(in srgb, var(--color-accent-light) 18%, transparent);
+  color: var(--color-accent-light);
 }
 
 /* ----- Generate-codes modal (sized larger than the ban modal) -------- */
@@ -158,7 +158,7 @@
 .admin-slideover-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(8, 11, 21, 0.5);
+  background: color-mix(in srgb, var(--color-bg) 50%, transparent);
   z-index: 200;
   display: flex;
   justify-content: flex-end;
@@ -170,7 +170,7 @@
   border-left: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
-  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.5);
+  box-shadow: -12px 0 36px color-mix(in srgb, var(--ink-900) 50%, transparent);
   animation: admin-slideover-in 180ms ease-out;
 }
 @keyframes admin-slideover-in {
@@ -231,7 +231,7 @@
   font-family: var(--font-display);
   font-size: 0.88rem;
   color: var(--color-text);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink-900) 40%, transparent);
   z-index: 250;
   animation: admin-toast-in 180ms ease-out;
 }
@@ -244,7 +244,7 @@
 .admin-error {
   background: var(--tint-red);
   color: var(--color-red);
-  border: 1px solid rgba(245, 85, 106, 0.3);
+  border: 1px solid color-mix(in srgb, var(--color-red) 30%, transparent);
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   font-family: var(--font-display);
