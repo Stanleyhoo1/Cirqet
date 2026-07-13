@@ -181,7 +181,7 @@
   word-break: break-word;
   text-align: right;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .cmp-specs { grid-template-columns: 1fr; }
 }
 
@@ -277,7 +277,7 @@
   pointer-events: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .cmp-suppliers {
     grid-template-columns: 1fr 1fr;
     row-gap: 6px;
@@ -287,4 +287,11 @@
   .cmp-suppliers .cmp-th:nth-child(4),
   .cmp-suppliers .cmp-th:nth-child(5),
   .cmp-suppliers .cmp-th:nth-child(6) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-modal-backdrop,
+  .cmp-modal {
+    animation: none;
+  }
 }

@@ -290,7 +290,7 @@
   margin-top: 6px;
   transition: background 0.15s, transform 0.12s;
 }
-.auth-submit:hover { background: var(--color-accent-hover); transform: translateY(-1px); }
+.auth-submit:hover { background: var(--color-accent-hover); }
 .auth-submit:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 
 /* Footer link below card -------------------------------------------------- */
@@ -319,7 +319,7 @@
 }
 .auth-back:hover { color: var(--color-text); }
 
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .auth-card { padding: 24px 18px; }
   .auth-social-row { grid-template-columns: 1fr; }
 }

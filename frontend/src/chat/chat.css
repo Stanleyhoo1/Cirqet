@@ -18,7 +18,7 @@
   --chat-scrollbar-pad: 8px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .chat-shell { grid-template-columns: 1fr; }
 }
 
@@ -32,7 +32,7 @@
   overflow: hidden;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .chat-sidebar { display: none; }
 }
 
@@ -1038,3 +1038,9 @@
   max-width: 56ch;
 }
 
+
+/* Reduced motion: entrance slides go static. Loading indicators (cursor
+   blink, thinking dots, pulses) stay — they communicate in-flight state. */
+@media (prefers-reduced-motion: reduce) {
+  .chat-error-banner { animation: none; }
+}

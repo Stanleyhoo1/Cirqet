@@ -135,7 +135,7 @@ function FounderCard({ founder }: { founder: Founder }) {
   const [photoFailed, setPhotoFailed] = useState(false)
 
   return (
-    <article className="landing-step about-founder">
+    <article className="about-founder">
       {photoFailed ? (
         <span className="about-founder-avatar" aria-hidden="true">{initials(founder.name)}</span>
       ) : (
@@ -146,9 +146,9 @@ function FounderCard({ founder }: { founder: Founder }) {
           onError={() => setPhotoFailed(true)}
         />
       )}
-      <h3 className="landing-step-title">{founder.name}</h3>
+      <h3 className="about-founder-name">{founder.name}</h3>
       <p className="about-founder-role">{founder.role}</p>
-      <p className="landing-step-desc">{founder.bio}</p>
+      <p className="about-founder-bio">{founder.bio}</p>
       <a
         href={founder.linkedin}
         target="_blank"

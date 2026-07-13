@@ -12,7 +12,7 @@
  * keep working without a redirect dance; only the page contents have
  * changed.
  */
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart, type CartItem } from '../cart/CartContext'
 import { EmptyState } from '../components/ui'
@@ -208,10 +208,17 @@ export default function Checkout() {
       </section>
 
       <ul className="sourcing-list">
-        {selectedItems.map((it) => {
+        {selectedItems.map((it, i) => {
           const lineTotal = it.unitPrice * it.quantity
           return (
-            <li key={it.partNo} className="sourcing-card">
+            <li
+              key={it.partNo}
+              className="sourcing-card reflow-item"
+              style={{ '--reflow-i': Math.min(i, 8) } as CSSProperties}
+            >
+              <span className="sourcing-card-index" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
               <div className="sourcing-card-img">
                 {it.imageUrl
                   ? <img src={it.imageUrl} alt="" />

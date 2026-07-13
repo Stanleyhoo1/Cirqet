@@ -41,7 +41,7 @@
   pointer-events: auto;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 560px) {
   .explore-chat-panel { width: 100vw; }
 }
 

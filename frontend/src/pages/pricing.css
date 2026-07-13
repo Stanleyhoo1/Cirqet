@@ -36,7 +36,7 @@
 
 /* On tablet drop to two columns (Free + Pro on top, Teams below); on phone
    stack everything in a single column so each tier gets full width. */
-@media (max-width: 1024px) {
+@media (max-width: 960px) {
   .pricing-tier-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 720px) {

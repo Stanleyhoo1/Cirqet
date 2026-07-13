@@ -7,7 +7,9 @@
 .about-mission-body {
   text-align: center;
   color: var(--color-muted);
-  font-size: 1.05rem;
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-size: clamp(1.05rem, 1.7vw, 1.25rem);
   line-height: 1.7;
   max-width: 700px;
   margin: 0 auto;
@@ -24,24 +26,65 @@
   .about-founders { grid-template-columns: repeat(2, 1fr); }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 560px) {
   .about-founders { grid-template-columns: 1fr; }
 }
 
+/* Founder cards: fab-drawing crop marks in the corners instead of a
+   heavy border — the card reads as a framed drawing of the person. */
 .about-founder {
+  position: relative;
   text-align: center;
   display: flex;
   flex-direction: column;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px;
+}
+.about-founder::before,
+.about-founder::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border: 0 solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+.about-founder::before {
+  top: 8px;
+  left: 8px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+.about-founder::after {
+  bottom: 8px;
+  right: 8px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.about-founder-name {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  margin: 0 0 10px;
+  color: var(--color-text);
 }
 
 /* Bio fills remaining vertical space so the LinkedIn icon below it
  * lines up at the bottom across all three cards regardless of bio length. */
-.about-founder .landing-step-desc {
+.about-founder-bio {
   flex: 1;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: 0;
 }
 
-/* The placeholder avatar — solid grey circle with the founder's initials.
- * Matches the muted/blue accent treatment used elsewhere in the app. */
+/* The placeholder avatar — initials in an avatar well. */
 .about-founder-avatar {
   display: inline-flex;
   align-items: center;
@@ -49,7 +92,7 @@
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: var(--color-surface);
+  background: var(--color-raised);
   border: 1px solid var(--color-border);
   color: var(--color-muted);
   font-family: var(--font-display);
@@ -72,11 +115,11 @@
 .about-founder-role {
   margin: -2px 0 12px;
   color: var(--color-accent);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.85rem;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.16em;
 }
 
 .about-founder-linkedin {

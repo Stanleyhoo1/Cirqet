@@ -220,7 +220,7 @@
   text-decoration: none;
   transition: background 0.15s, transform 0.12s;
 }
-.slideover-cta:hover { background: var(--color-accent-hover); transform: translateY(-1px); }
+.slideover-cta:hover { background: var(--color-accent-hover); }
 
 /* ----- BOM Section -------------------------------------------------------- */
 .bom-section {
@@ -288,7 +288,7 @@
   align-items: flex-start;
   gap: 16px;
 }
-@media (max-width: 600px) {
+@media (max-width: 560px) {
   .filter-group {
     flex-direction: column;
     gap: 8px;

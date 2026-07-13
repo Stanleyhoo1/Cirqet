@@ -8,6 +8,10 @@
    - Only this file may contain raw color literals (schematic canvas excepted).
    - Components consume the SEMANTIC layer (--color-*, --tint-*, --shadow-*).
    - The primitive layer below is theme-agnostic raw material.
+
+   Breakpoints (convention — CSS vars can't drive media queries):
+   the canonical widths are 560 / 720 / 960 / 1200 px. Review gate:
+   grep -rn "@media" src --include="*.css" | grep -vE "(560|720|960|1200)px|prefers-"
    ========================================================================== */
 
 :root {
@@ -24,6 +28,19 @@
   --mask-850: #16201c;
   --mask-800: #1c2822;
   --mask-700: #24332c;
+
+  /* ---- Primitives: board scene ------------------------------------------
+     The hero PCB and exploded-view diagram render as a physical object:
+     dark solder mask in BOTH themes (a board doesn't change color in
+     daylight — on the light theme it reads as a PCB on a fab drawing).
+     Consumable ONLY by circuitBoard.css and explodedView.css. The bright
+     LED and OLED values are luminous strokes and fills, never shadows. */
+  --board-mask: #0e1613;
+  --board-mask-edge: #1a2620;
+  --board-silk: #c9d4cc;
+  --led-green: #55e07a;
+  --led-amber: #f0b24a;
+  --oled-glow: #9fe8ef;
 
   /* ---- Primitives: fab drawing (light surfaces) ------------------------- */
   --paper-0: #ffffff;

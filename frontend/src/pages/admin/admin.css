@@ -57,9 +57,8 @@
 .admin-sidebar-brand-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 1px;
   background: var(--color-accent);
-  box-shadow: 0 0 10px var(--color-accent);
 }
 
 .admin-sidebar-nav {
@@ -73,18 +72,20 @@
 }
 
 .admin-sidebar-link {
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
+  padding: 9px 12px 9px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--color-muted);
   text-decoration: none;
-  transition: color 0.12s, background 0.12s;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
 }
 .admin-sidebar-link:hover { color: var(--color-text); background: var(--tint-dim); }
 .admin-sidebar-link.active {
   color: var(--color-text);
   background: var(--tint-accent);
+  border-left-color: var(--color-accent);
 }
 
 .admin-sidebar-footer {
@@ -153,40 +154,58 @@
   gap: 14px;
 }
 
+/* Measurement cards: mono label under a short copper rule tick, value in
+   tabular figures — reads like an instrument readout, not a KPI tile. */
 .admin-stat-card {
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 18px 20px;
+  padding: 16px 20px 18px;
 }
 .admin-stat-card-label {
-  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   color: var(--color-muted);
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+  padding-top: 8px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+  position: relative;
+}
+.admin-stat-card-label::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 2px;
+  background: var(--color-accent);
 }
 .admin-stat-card-value {
   font-family: var(--font-display);
+  font-stretch: 112%;
   font-weight: 800;
   font-size: 1.9rem;
   letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text);
   line-height: 1.1;
   margin: 0;
 }
 .admin-stat-card-sub {
   margin: 6px 0 0;
-  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--color-muted);
 }
 
-/* Highlight variant for "zero results > 20" warning */
+/* Warning variant: orange rail + tint, not a filled card. */
 .admin-stat-card.warn {
-  background: color-mix(in srgb, var(--color-orange) 12%, transparent);
-  border-color: color-mix(in srgb, var(--color-orange) 45%, transparent);
+  border-left: 2px solid var(--color-orange);
+  background: var(--tint-orange);
 }
+.admin-stat-card.warn .admin-stat-card-label::before { background: var(--color-orange); }
 .admin-stat-card.warn .admin-stat-card-value {
   color: var(--color-orange);
 }
@@ -219,16 +238,23 @@
   text-align: left;
 }
 .admin-table tr:last-child td { border-bottom: none; }
+.admin-table tbody tr { transition: background 0.12s; }
+.admin-table tbody tr:hover { background: var(--tint-dim); }
 .admin-table th {
-  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-raised);
   color: var(--color-muted);
+  font-family: var(--font-mono);
   text-transform: uppercase;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  font-weight: 500;
 }
 .admin-table td.num,
 .admin-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table td.num { font-family: var(--font-mono); font-size: 0.82rem; }
 .admin-table-empty {
   padding: 36px 14px;
   text-align: center;

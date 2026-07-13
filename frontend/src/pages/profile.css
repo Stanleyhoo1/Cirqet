@@ -148,7 +148,7 @@
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .profile-identity { grid-template-columns: auto 1fr; }
   .profile-edit-btn,
   .profile-edit-actions { grid-column: 1 / -1; }
@@ -282,7 +282,7 @@
 }
 .profile-history-trash svg { width: 14px; height: 14px; }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .profile-history-row { grid-template-columns: 1fr auto; row-gap: 4px; }
   .profile-history-meta { grid-column: 1 / -1; }
 }

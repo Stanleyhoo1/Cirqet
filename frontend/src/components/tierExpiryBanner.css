@@ -63,7 +63,7 @@
 }
 .tier-banner-dismiss:hover { opacity: 1; }
 
-@media (max-width: 600px) {
+@media (max-width: 560px) {
   .tier-banner {
     flex-wrap: wrap;
     padding: 8px 12px;
