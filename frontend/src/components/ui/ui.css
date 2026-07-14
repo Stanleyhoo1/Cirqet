@@ -241,16 +241,12 @@
   animation: reflow-in 240ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
 
-@keyframes reflow-in {
-  0%   { opacity: 0; transform: translateY(7px) scale(0.985); }
-  70%  { opacity: 1; transform: translateY(-1px) scale(1.003); }
-  100% { opacity: 1; transform: none; }
-}
-
-/* Staggered grid/list entrance: set --reflow-i (capped ~8 in JS) per item. */
-.reflow-item {
-  animation: reflow-in 200ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
-  animation-delay: calc(var(--reflow-i, 0) * 35ms);
+/* Opacity only — a transform here (even the translateY(0) end state kept
+   by the `both` fill) makes .route-fade a containing block for fixed
+   descendants, which breaks the landing page's fixed PCB trace background. */
+@keyframes route-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

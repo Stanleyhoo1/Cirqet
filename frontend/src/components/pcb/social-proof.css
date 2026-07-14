@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Social-proof band — count-up, stat pills, supplier wordmark marquee.
+   Tokens only, no hardcoded colors.
+   ========================================================================== */
+
+.pcb-proof {
+  padding-block: calc(var(--section-pad-y) * 0.7);
+  border-top: 1px solid var(--border);
+}
+
+.pcb-proof-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* ---- Counter ------------------------------------------------------------ */
+
+.pcb-proof-count {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pcb-proof-number {
+  font-family: var(--font-mono);
+  font-size: clamp(40px, 6vw, 64px);
+  font-weight: 500;
+  letter-spacing: var(--tracking-tight);
+  color: var(--accent-green);
+  font-variant-numeric: tabular-nums;
+}
+
+.pcb-proof-caption {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+/* ---- Stat pills ---------------------------------------------------------- */
+
+/* Plain mono text row separated by middots — no chip capsules */
+.pcb-proof-pills {
+  list-style: none;
+  margin: 32px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 22px;
+}
+
+.pcb-proof-pill {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.pcb-proof-pill + .pcb-proof-pill::before {
+  content: '·';
+  margin-right: 22px;
+  color: color-mix(in srgb, var(--text-muted) 50%, transparent);
+}
+
+
+/* ---- Marquee -------------------------------------------------------------- */
+
+.pcb-marquee {
+  margin-top: 56px;
+  overflow: hidden;
+  /* Fade wordmarks out at the edges */
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.pcb-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: pcb-marquee-scroll 45s linear infinite;
+}
+
+@keyframes pcb-marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.pcb-marquee-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+}
+
+.pcb-marquee-item {
+  padding: 6px 40px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  border-right: 1px solid var(--border); /* hairline divider */
+}
+
+/* ---- Static (reduced-motion) variant ------------------------------------ */
+
+.pcb-marquee--static {
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+.pcb-marquee--static .pcb-marquee-track {
+  width: auto;
+  animation: none;
+  justify-content: center;
+}
+
+.pcb-marquee--static .pcb-marquee-list {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 10px;
+}
+
+.pcb-marquee--static .pcb-marquee-item:last-child {
+  border-right: none;
+}
+
+/* CSS safety net if the OS preference flips while mounted (the component
+   also renders a static variant via JS). */
+@media (prefers-reduced-motion: reduce) {
+  .pcb-marquee-track {
+    animation: none;
+  }
+
+}

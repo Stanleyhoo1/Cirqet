@@ -1,0 +1,84 @@
+/* ==========================================================================
+   PCB trace background — fixed full-viewport layer behind the landing page.
+   Gold (--copper) traces at low alpha with brighter animated current pulses.
+   Sits at z-index 0; page content stacks above it (see pcb.css).
+   ========================================================================== */
+
+.pcb-trace-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  /* faint solder-mask green wash so the board reads green, not black */
+  background: radial-gradient(
+    70% 60% at 50% 0%,
+    color-mix(in srgb, var(--accent-green) 9%, transparent),
+    transparent 70%
+  );
+}
+
+.pcb-trace-bg svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Knock the center back toward --bg so hero copy stays readable */
+.pcb-trace-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    55% 50% at 50% 34%,
+    color-mix(in srgb, var(--bg) 78%, transparent),
+    transparent 100%
+  );
+}
+
+.pcb-trace {
+  fill: none;
+  stroke: color-mix(in srgb, var(--copper) 55%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pcb-via {
+  fill: var(--bg);
+  stroke: color-mix(in srgb, var(--copper) 65%, transparent);
+  stroke-width: 2;
+}
+
+/* The traveling current — a short bright dash cycling along the trace.
+   Traces are normalized to pathLength=100, so "8 92" is one 8%-long pulse
+   per loop and offset 100 → 0 is exactly one seamless forward cycle. */
+.pcb-trace-pulse {
+  fill: none;
+  stroke: color-mix(in srgb, var(--copper) 55%, #fff);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 8 92;
+  filter: drop-shadow(0 0 5px var(--copper));
+  animation-name: pcb-current;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes pcb-current {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcb-trace-pulse {
+    animation: none;
+    /* park a static highlight at the via end of each trace */
+    stroke-dashoffset: 8;
+  }
+}

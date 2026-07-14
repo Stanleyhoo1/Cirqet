@@ -4,9 +4,12 @@ import { AuthProvider } from './auth/AuthContext'
 import { CartProvider } from './cart/CartContext'
 import RequireAuth from './auth/RequireAuth'
 import AppLayout from './layouts/AppLayout'
-import Landing from './pages/Landing'
+import LandingV2 from './pages/LandingV2'
 import About from './pages/About'
 import Pricing from './pages/Pricing'
+import Suppliers from './pages/Suppliers'
+import Changelog from './pages/Changelog'
+import Contact from './pages/Contact'
 import { Privacy, Terms } from './pages/Legal'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
@@ -53,9 +56,12 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<PublicFade><Landing /></PublicFade>} />
+        <Route path="/" element={<PublicFade><LandingV2 /></PublicFade>} />
         <Route path="/about" element={<PublicFade><About /></PublicFade>} />
         <Route path="/pricing" element={<PublicFade><Pricing /></PublicFade>} />
+        <Route path="/suppliers" element={<PublicFade><Suppliers /></PublicFade>} />
+        <Route path="/changelog" element={<PublicFade><Changelog /></PublicFade>} />
+        <Route path="/contact" element={<PublicFade><Contact /></PublicFade>} />
         <Route path="/privacy" element={<PublicFade><Privacy /></PublicFade>} />
         <Route path="/terms" element={<PublicFade><Terms /></PublicFade>} />
         <Route path="/login" element={<PublicFade><Login /></PublicFade>} />

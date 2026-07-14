@@ -1,410 +1,265 @@
 /* ==========================================================================
-   /pricing — three-tier pricing page. Reuses landing-page primitives so the
-   dark theme stays consistent (.landing, .landing-shell, .landing-section,
-   .ui-btn variants).
+   /pricing — PCB theme. Layout only; all colors/typography come from the
+   pcb-theme.css tokens and pcb.css primitives (.pcb-section, .pcb-btn, …).
    ========================================================================== */
 
 /* ----- Hero ----- */
+
 .pricing-hero {
-  /* Tighter bottom padding so the cards feel attached to the hero copy. */
-  padding-bottom: 32px;
+  padding-bottom: 40px;
 }
 
-/* Hero subhead in amber so the "free during beta / 3 months Pro free" carrot
-   reads as a soft callout without competing with the CTAs below. */
-.pricing-hero-sub {
+.pricing-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  color: var(--color-orange);
-  font-size: 1rem;
-  max-width: 56ch;
-  margin: 0 auto;
-  line-height: 1.6;
 }
 
-/* ----- Tier cards grid ----- */
-.pricing-tier-section {
-  padding-top: 24px;
-  padding-bottom: 32px;
+/* ----- Tier cards ----- */
+
+.pricing-tiers-section {
+  padding-bottom: calc(var(--section-pad-y) * 0.7);
 }
 
-.pricing-tier-grid {
+.pricing-tiers {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
+  gap: 20px;
   align-items: stretch;
 }
 
-/* On tablet drop to two columns (Free + Pro on top, Teams below); on phone
-   stack everything in a single column so each tier gets full width. */
-@media (max-width: 960px) {
-  .pricing-tier-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 720px) {
-  .pricing-tier-grid { grid-template-columns: 1fr; }
-}
-
-.pricing-tier {
-  position: relative;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 32px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
-}
-.pricing-tier:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  box-shadow: none;
-}
-
-/* Pro tier — visually elevated. Brighter border + glow, slight scale-up so
-   the eye catches it first. The surrounding grid uses align-items: stretch,
-   so the scale-up only adjusts visually without breaking row heights. */
-.pricing-tier-highlighted {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 1px var(--color-accent);
-  transform: scale(1.02);
-}
-.pricing-tier-highlighted:hover {
-  border-color: var(--color-accent);
-  transform: scale(1.02);
-}
-@media (max-width: 720px) {
-  /* Disable the scale-up on phones — at full width it just looks lopsided. */
-  .pricing-tier-highlighted,
-  .pricing-tier-highlighted:hover {
-    transform: none;
+@media (max-width: 1024px) {
+  .pricing-tiers {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-.pricing-tier-badge {
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 5px 12px;
-  border-radius: 4px;
-  
+@media (max-width: 640px) {
+  .pricing-tiers {
+    grid-template-columns: 1fr;
+  }
 }
 
-.pricing-tier-label {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-
-.pricing-tier-price {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 2.6rem;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
+.pcb-tier {
+  position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  flex-direction: column;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 28px;
 }
 
-.pricing-tier-period {
-  font-size: 0.95rem;
+.pcb-tier--highlighted {
+  border-color: color-mix(in srgb, var(--copper) 60%, transparent);
+}
+
+.pcb-tier-badge {
+  position: absolute;
+  top: -11px;
+  right: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--grad-signature);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 500;
-  color: var(--color-muted);
-  letter-spacing: 0;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.pricing-tier-subtext {
-  margin: -6px 0 4px;
-  color: var(--color-muted);
-  font-size: 0.88rem;
+.pcb-tier-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
-.pricing-tier-features {
+.pcb-tier-price {
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+  color: var(--text);
+}
+
+.pcb-tier-period {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.pcb-tier-subtext {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pcb-tier-features {
   list-style: none;
-  margin: 4px 0;
+  margin: 26px 0 28px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  /* Push the CTA to the bottom so cards in the same grid row line up at
-     the foot regardless of feature-list length. */
-  flex: 1;
+  gap: 11px;
 }
 
-.pricing-tier-feature {
+.pcb-tier-feature {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  color: var(--color-text);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-.pricing-tier-feature-out {
-  color: var(--color-muted);
-  opacity: 0.55;
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--color-text) 18%, transparent);
-}
-
-.pricing-tier-mark {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.pricing-tier-mark svg { width: 12px; height: 12px; }
-.pricing-tier-mark-yes {
-  background: var(--tint-accent);
-  color: var(--color-accent);
-}
-.pricing-tier-mark-no {
-  background: var(--tint-red);
-  color: var(--color-red);
-  opacity: 0.85;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text);
 }
 
-.pricing-tier-cta {
+.pcb-tier-feature--out {
+  color: color-mix(in srgb, var(--text-muted) 60%, transparent);
+}
+
+.pcb-tier-mark {
+  display: inline-flex;
+  flex: none;
+}
+
+.pcb-tier-mark svg {
+  width: 15px;
+  height: 15px;
+}
+
+.pcb-tier-mark--yes {
+  color: color-mix(in srgb, var(--accent-green) 40%, var(--text));
+}
+
+.pcb-tier-mark--no {
+  color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+
+.pcb-tier-cta {
+  margin-top: auto;
   width: 100%;
-  margin-top: 4px;
 }
 
 /* ----- Beta banner ----- */
+
 .pricing-beta-section {
-  padding: 0 32px 64px;
-  display: flex;
-  justify-content: center;
+  padding-bottom: 24px;
 }
 
 .pricing-beta-banner {
-  width: 100%;
-  max-width: 600px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-orange);
-  border-radius: var(--radius-md);
-  padding: 16px 22px;
-}
-.pricing-beta-text {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 0.92rem;
-  line-height: 1.55;
-}
-.pricing-beta-icon {
-  display: inline-block;
-  margin-right: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-orange);
-  border: 1px solid color-mix(in srgb, var(--color-orange) 40%, transparent);
-  background: var(--tint-orange);
-  border-radius: 4px;
-  padding: 2px 7px;
-  vertical-align: 1px;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  border: 1px solid color-mix(in srgb, var(--copper) 50%, transparent);
+  background: color-mix(in srgb, var(--copper) 9%, transparent);
+  border-radius: var(--radius-card);
+  font-size: 14px;
+  line-height: var(--leading-body);
+  color: var(--text-muted);
+  text-align: center;
 }
 
 /* ----- FAQ ----- */
-.pricing-faq-section {
-  padding-top: 56px;
-  padding-bottom: 56px;
-}
 
-.pricing-faq {
-  max-width: 700px;
-  margin: 0 auto;
+/* Centered: header centered on the page, rows in a centered column
+   (row text itself stays left-aligned for readability). */
+.pricing-faq-inner {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  text-align: center;
 }
 
-.pricing-faq-row {
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  transition: border-color 0.15s;
-}
-.pricing-faq-row-open {
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-}
-
-.pricing-faq-q {
+.pcb-faq {
+  margin-top: 40px;
   width: 100%;
-  background: transparent;
-  border: none;
-  padding: 16px 20px;
+  max-width: 720px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+
+.pcb-faq-row {
+  border-bottom: 1px solid var(--border);
+}
+
+.pcb-faq-q {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.96rem;
-  text-align: left;
+  width: 100%;
+  padding: 18px 0;
+  background: none;
+  border: none;
   cursor: pointer;
-}
-.pricing-faq-q:hover { color: var(--color-accent-light); }
-.pricing-faq-q:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-
-.pricing-faq-toggle {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.3rem;
-  color: var(--color-accent);
-  line-height: 1;
-  width: 18px;
-  text-align: center;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
 }
 
-.pricing-faq-a {
+.pcb-faq-toggle {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--text-muted);
+}
+
+/* Slide-open: grid rows animate 0fr → 1fr (height auto isn't animatable),
+   with a slight fade riding along. The clip div hides the overflow. */
+.pcb-faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+
+.pcb-faq-body--open {
+  grid-template-rows: 1fr;
+}
+
+.pcb-faq-body-clip {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.pcb-faq-a {
   margin: 0;
-  padding: 0 20px 18px;
-  color: var(--color-muted);
-  font-size: 0.92rem;
-  line-height: 1.6;
+  padding: 0 32px 18px 0;
+  font-size: 14px;
+  line-height: var(--leading-body);
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.25s ease 0.05s;
+}
+
+.pcb-faq-body--open .pcb-faq-a {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcb-faq-body,
+  .pcb-faq-a {
+    transition: none;
+  }
 }
 
 /* ----- Bottom CTA ----- */
-.pricing-cta-section {
-  padding-top: 32px;
-  padding-bottom: 96px;
-}
 
-.pricing-cta-inner {
+.pricing-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
 }
 
 .pricing-cta-btn {
-  display: inline-flex;
-  margin: 8px auto 0;
-  padding: 14px 28px;
-  font-size: 1rem;
-}
-
-/* ==========================================================================
-   Legacy single-card classes — keep these around in case any other route
-   still imports pricing.css and references them. The new tier UI does not
-   use them.
-   ========================================================================== */
-.pricing-card-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 36px;
-}
-
-.pricing-card {
-  width: 100%;
-  max-width: 400px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 36px 30px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
-}
-.pricing-card:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  box-shadow: none;
-}
-
-.pricing-card-label {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.1rem;
-  letter-spacing: 0.02em;
-  color: var(--color-text);
-}
-
-.pricing-card-price {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 3rem;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-}
-
-.pricing-card-features {
-  list-style: none;
-  margin: 4px 0;
-  padding: 0;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.pricing-card-feature {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  color: var(--color-muted);
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-
-.pricing-card-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--tint-accent);
-  color: var(--color-accent);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.pricing-card-check svg { width: 14px; height: 14px; }
-
-.pricing-card-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border: none;
-  padding: 13px 18px;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.98rem;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 0.15s, transform 0.12s;
-  margin-top: 8px;
-}
-.pricing-card-cta:hover {
-  background: var(--color-accent-hover);
+  margin-top: 28px;
 }

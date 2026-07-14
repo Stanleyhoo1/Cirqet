@@ -30,6 +30,8 @@ services:
         DB_NAME: ${DB_NAME}
         DB_HOST: db
         DB_PORT: 5432
+        # inotify events don't cross the Windows->WSL2->Docker mount; poll instead
+        WATCHFILES_FORCE_POLLING: "true"
     depends_on:
       db:
         condition: service_healthy

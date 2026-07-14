@@ -5,6 +5,25 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+# Backend app imports pull in ingestion modules during test collection. Those
+# modules read supplier credentials at import time, but these tests mock the
+# external calls and only need inert placeholders so collection can proceed.
+_PLACEHOLDER_ENV = {
+    "DIGIKEY_CLIENT_ID": "test-id",
+    "DIGIKEY_CLIENT_SECRET": "test-secret",
+    "MOUSER_API_KEY": "test-mouser",
+    "MOUSER_SEARCH_API_KEY": "test-mouser",
+    "ELEMENT14_API_KEY": "test-e14",
+    "ELEMENT14_STORE_ID": "uk.farnell.com",
+    "POLOLU_API_KEY": "test-pololu",
+    "OPENAI_API_KEY": "test-openai",
+    "TME_TOKEN": "test-tme",
+    "TME_APP_SECRET": "test-tme-secret",
+}
+
+for _key, _val in _PLACEHOLDER_ENV.items():
+    os.environ.setdefault(_key, _val)
+
 from app.main import app
 from app.auth.dependencies import get_current_user
 import app.routes.schematic as schematic_module

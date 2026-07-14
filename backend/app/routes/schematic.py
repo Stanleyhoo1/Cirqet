@@ -13,6 +13,7 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 _schematic_rate_limit = rate_limit(bucket="schematic", max_requests=5, window_seconds=60.0)
+SCHEMATIC_PUBLIC_ERROR = "Could not generate the schematic right now. Please try again."
 
 
 @router.post("/schematic", tags=["build"])
@@ -26,8 +27,12 @@ def generate_schematic(
             payload.project_description,
             [item.model_dump() for item in payload.bom_items],
         )
-    except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+    except Exception:
+        logger.exception("schematic generation failed")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=SCHEMATIC_PUBLIC_ERROR,
+        )
 
     validation = validate_netlist(result)
     response = SchematicResponse(
