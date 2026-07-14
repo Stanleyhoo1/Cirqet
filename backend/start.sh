@@ -16,4 +16,10 @@ echo "Running migrations..."
 alembic upgrade head
 
 echo "Starting backend..."
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+# Auto-reload only in dev (ENV unset counts as dev); staging/production/typos
+# must never run under the reload supervisor.
+if [ "${ENV:-development}" = "development" ]; then
+  exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+else
+  exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+fi

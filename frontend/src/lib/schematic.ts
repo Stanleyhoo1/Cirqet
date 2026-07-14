@@ -26,6 +26,8 @@ export interface SchematicResult {
   validation_errors: string[]
 }
 
+export const SCHEMATIC_ERROR_MESSAGE = 'Could not generate the schematic right now. Please try again.'
+
 /** Matches backend BomItem Pydantic model. */
 interface BomItem {
   id: string
@@ -50,10 +52,10 @@ export async function callSchematic(
   })
 
   if (!res.ok) {
-    let detail = `Schematic generation failed (${res.status})`
+    let detail = SCHEMATIC_ERROR_MESSAGE
     try {
       const body = await res.json()
-      if (typeof body?.detail === 'string') detail = body.detail
+      if (res.status < 500 && typeof body?.detail === 'string') detail = body.detail
     } catch { /* ignore */ }
     throw new Error(detail)
   }
@@ -77,10 +79,10 @@ export async function generateSessionSchematic(
   })
 
   if (!res.ok) {
-    let detail = `Schematic generation failed (${res.status})`
+    let detail = SCHEMATIC_ERROR_MESSAGE
     try {
       const body = await res.json()
-      if (typeof body?.detail === 'string') detail = body.detail
+      if (res.status < 500 && typeof body?.detail === 'string') detail = body.detail
     } catch { /* ignore */ }
     throw new Error(detail)
   }

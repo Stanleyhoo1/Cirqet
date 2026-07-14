@@ -1,9 +1,10 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import AuthLayout from '../auth/AuthLayout'
+import PcbPage from '../components/pcb/PcbPage'
 import { useAuth } from '../auth/AuthContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import { redeemCode } from '../lib/codes'
+import './redeem.css'
 
 /**
  * /redeem — promo-code redemption page.
@@ -150,60 +151,63 @@ export default function Redeem() {
     void submitCode(code)
   }
 
-  // Render with the same AuthLayout shell as login/signup so unauthenticated
-  // users see a familiar centred card. Authenticated users see the same UI
-  // (the page is an action, not a route guard target).
+  // PCB-theme shell, same as the rest of the public site. The page is an
+  // action, not a route-guard target, so logged-in users see the same UI.
   return (
-    <AuthLayout
-      title="Redeem a code"
-      subtitle={
-        user
-          ? 'Enter your code to activate Pro or Teams access on this account.'
-          : 'Enter your code. We’ll create a free account and apply it in one step.'
-      }
-      footer={
-        user
-          ? <Link to="/app/profile">Back to profile</Link>
-          : <>Already have an account? <Link to="/login">Sign in</Link></>
-      }
-    >
-      <form className="auth-form" onSubmit={onSubmit} noValidate>
-        <div className="auth-field">
-          <label className="auth-label" htmlFor="redeem-code">Code</label>
-          <input
-            id="redeem-code"
-            className="auth-input redeem-code-input"
-            type="text"
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="XXXX-XXXX-XXXX"
-            autoComplete="off"
-            spellCheck={false}
-            // Uppercase visually + on blur the value is uppercase too,
-            // so the redeem call matches the codes the admin generated
-            // (case-insensitive on the server, but normalising client-
-            // side avoids weirdness on success-banner copy).
-            required
-          />
+    <PcbPage>
+      <section className="pcb-section pcb-section--flush">
+        <div className="pcb-shell pcb-redeem-inner">
+          <p className="pcb-label">Redeem</p>
+          <h1 className="pcb-section-title">Redeem a code</h1>
+          <p className="pcb-section-body">
+            {user
+              ? 'Enter your code to activate Pro or Teams access on this account.'
+              : 'Enter your code. We’ll create a free account and apply it in one step.'}
+          </p>
+
+          <form className="pcb-redeem-card" onSubmit={onSubmit} noValidate>
+            <label className="pcb-redeem-label" htmlFor="redeem-code">Code</label>
+            <input
+              id="redeem-code"
+              className="pcb-redeem-input"
+              type="text"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder="XXXX-XXXX-XXXX"
+              autoComplete="off"
+              spellCheck={false}
+              // Uppercase visually + on blur the value is uppercase too,
+              // so the redeem call matches the codes the admin generated
+              // (case-insensitive on the server, but normalising client-
+              // side avoids weirdness on success-banner copy).
+              required
+            />
+
+            {success ? (
+              <div className="pcb-redeem-success" role="status">
+                <strong>✓ {success}</strong>
+                <span className="pcb-redeem-success-sub">Redirecting…</span>
+              </div>
+            ) : error ? (
+              <p className="pcb-redeem-error" role="alert">{error}</p>
+            ) : null}
+
+            <button
+              type="submit"
+              className="pcb-btn pcb-btn--primary pcb-redeem-submit"
+              disabled={submitting || !!success}
+            >
+              {success ? 'Activated' : submitting ? 'Activating…' : user ? 'Activate' : 'Continue'}
+            </button>
+
+            <p className="pcb-redeem-foot">
+              {user
+                ? <Link to="/app/profile">Back to profile</Link>
+                : <>Already have an account? <Link to="/login">Sign in</Link></>}
+            </p>
+          </form>
         </div>
-
-        {success ? (
-          <div className="redeem-success" role="status">
-            <strong>✓ {success}</strong>
-            <span className="redeem-success-sub">Redirecting…</span>
-          </div>
-        ) : error ? (
-          <div className="auth-error" role="alert">{error}</div>
-        ) : null}
-
-        <button
-          type="submit"
-          className="auth-submit"
-          disabled={submitting || !!success}
-        >
-          {success ? 'Activated' : submitting ? 'Activating…' : user ? 'Activate' : 'Continue'}
-        </button>
-      </form>
-    </AuthLayout>
+      </section>
+    </PcbPage>
   )
 }

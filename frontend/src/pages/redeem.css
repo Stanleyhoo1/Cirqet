@@ -1,0 +1,105 @@
+/* ==========================================================================
+   /redeem — PCB theme. Centered card, mono code input.
+   ========================================================================== */
+
+.pcb-redeem-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.pcb-redeem-inner .pcb-section-body {
+  max-width: 440px;
+}
+
+.pcb-redeem-card {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 40px;
+  padding: 28px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.pcb-redeem-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.pcb-redeem-input {
+  width: 100%;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--text);
+}
+
+.pcb-redeem-input::placeholder {
+  color: color-mix(in srgb, var(--text-muted) 60%, transparent);
+  letter-spacing: 0.12em;
+}
+
+.pcb-redeem-input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--text) 25%, transparent);
+}
+
+.pcb-redeem-error {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--copper) 55%, var(--text));
+}
+
+.pcb-redeem-success {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent-green) 50%, transparent);
+  background: color-mix(in srgb, var(--accent-green) 8%, transparent);
+  border-radius: var(--radius-btn);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.pcb-redeem-success-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.pcb-redeem-submit {
+  margin-top: 20px;
+  width: 100%;
+}
+
+.pcb-redeem-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pcb-redeem-foot {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.pcb-redeem-foot a {
+  color: color-mix(in srgb, var(--accent-green) 35%, var(--text));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

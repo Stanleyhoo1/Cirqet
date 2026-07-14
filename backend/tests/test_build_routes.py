@@ -39,12 +39,19 @@ def test_build_components_folds_constraints(client):
 
 
 def test_build_components_claude_failure_maps_to_502(client):
-    with patch.object(build_module, "call_claude", side_effect=RuntimeError("api down")):
+    provider_error = "Messages.create() got an unexpected keyword argument 'output_config'"
+    with patch.object(
+        build_module,
+        "call_claude",
+        side_effect=RuntimeError(provider_error),
+    ):
         resp = client.post(
             "/build-components",
             json={"description": "A weather station with sensors and logging"},
         )
     assert resp.status_code == 502
+    assert resp.json()["detail"] == "Could not generate a parts list right now. Please try again."
+    assert "output_config" not in resp.text
 
 
 def test_build_components_rejects_short_description(client):

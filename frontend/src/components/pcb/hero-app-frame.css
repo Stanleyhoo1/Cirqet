@@ -1,0 +1,352 @@
+/* ==========================================================================
+   Hero app frame — composed product-UI mock inside .pcb-hero-visual.
+   Tokens only. Small type throughout (it reads as a "screenshot").
+   ========================================================================== */
+
+.haf {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  user-select: none;
+}
+
+/* ---- window chrome ---- */
+
+.haf-chrome {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.haf-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.haf-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+}
+
+.haf-url {
+  margin-inline: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 14px;
+}
+
+.haf-live {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ---- body: chat | main ---- */
+
+.haf-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* ---- chat panel ---- */
+
+.haf-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+}
+
+.haf-chat-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Anchored to the bottom like a real conversation — no dead middle. */
+.haf-msgs {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.haf-msg {
+  margin: 0;
+  max-width: 92%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.haf-msg--user {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text);
+  border-bottom-right-radius: 3px;
+}
+
+.haf-msg--agent {
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent-green) 7%, transparent);
+  border-bottom-left-radius: 3px;
+}
+
+.haf-msg--agent strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.haf-input {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 14px 14px;
+  padding: 9px 12px;
+  min-height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+.haf-input-hint {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.haf-caret {
+  flex: none;
+  width: 1.5px;
+  height: 14px;
+  background: var(--text);
+  animation: haf-blink 1.1s steps(1) infinite;
+}
+
+@keyframes haf-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---- main panel ---- */
+
+.haf-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.haf-tabs {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.haf-tab {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.haf-tab--active {
+  color: var(--text);
+  box-shadow: 0 12px 0 -10px var(--accent-green);
+}
+
+.haf-check {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--accent-green) 55%, var(--text));
+}
+
+/* ---- BOM rows — stretch to fill the panel, no dead space below ---- */
+
+.haf-rows {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.haf-row {
+  flex: 1;
+  display: grid;
+  /* mpn hugs the left, name sits right beside it — meta/price pinned right */
+  grid-template-columns: 200px minmax(0, 1fr) max-content max-content;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 18px;
+  min-height: 0;
+}
+
+.haf-row + .haf-row {
+  border-top: 1px solid var(--border);
+}
+
+/* Live-pricing tick — soft green wash that fades out after a stock update */
+.haf-row--tick {
+  animation: haf-tick 0.9s ease-out;
+}
+
+@keyframes haf-tick {
+  0% {
+    background: color-mix(in srgb, var(--accent-green) 12%, transparent);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+.haf-mpn {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.haf-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* tiny copper detail — marks the part the chat exchange swapped in */
+.haf-name-tag {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--copper) 70%, var(--text));
+}
+
+.haf-meta {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.haf-price {
+  justify-self: end;
+  min-width: 44px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+/* ---- footer ---- */
+
+.haf-foot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.haf-total {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.haf-total strong {
+  margin-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.haf-checkout {
+  margin-left: auto;
+  padding: 7px 14px;
+  border-radius: var(--radius-btn);
+  background: var(--grad-signature);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ---- responsive ---- */
+
+@media (max-width: 1020px) {
+  .haf-row {
+    grid-template-columns: 170px minmax(0, 1fr) max-content max-content;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 860px) {
+  .haf-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .haf-chat {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .haf-name,
+  .haf-url {
+    display: none;
+  }
+
+  .haf-row {
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+  }
+}
+
+/* ---- reduced motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .haf-caret,
+  .haf-row--tick {
+    animation: none;
+  }
+}

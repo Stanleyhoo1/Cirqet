@@ -59,14 +59,17 @@ TRUST_PROXY = os.getenv("TRUST_PROXY", "false").lower() == "true"
 
 
 def _client_ip(request: Request) -> str:
-    """Best-effort client IP. Honors the first hop in X-Forwarded-For only
-    when TRUST_PROXY=true (set it when deploying behind a CDN / reverse
-    proxy). Falls back to request.client.host."""
+    """Best-effort client IP. Honors X-Forwarded-For only when
+    TRUST_PROXY=true (set it when deploying behind a reverse proxy).
+    Falls back to request.client.host."""
     if TRUST_PROXY:
-        fwd = request.headers.get("x-forwarded-for")
-        if fwd:
-            # First entry is the original client; the rest is the proxy chain.
-            return fwd.split(",", 1)[0].strip()
+        fwd = request.headers.get("x-forwarded-for", "")
+        # In trusted-proxy deployments, the proxy owns this header. Our nginx
+        # config overwrites client-supplied XFF, so the first hop is the real
+        # originating client.
+        first = fwd.split(",", 1)[0].strip()
+        if first:
+            return first
     return (request.client.host if request.client else "unknown") or "unknown"
 
 

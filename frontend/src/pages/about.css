@@ -1,169 +1,180 @@
 /* ==========================================================================
-   /about — page-specific layout. All visual primitives (eyebrow, section
-   title, card surface) are reused from landing.css so the theme stays in
-   lockstep with the landing page.
+   /about — PCB theme. Layout only; colors/typography come from the
+   pcb-theme.css tokens and pcb.css primitives.
    ========================================================================== */
 
-.about-mission-body {
+/* ----- Mission ----- */
+
+.about-hero-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  color: var(--color-muted);
-  font-family: var(--font-display);
-  font-stretch: 112%;
-  font-size: clamp(1.05rem, 1.7vw, 1.25rem);
-  line-height: 1.7;
-  max-width: 700px;
-  margin: 0 auto;
 }
 
-/* Three-up grid that collapses to 2 then 1 on narrower viewports. */
+.about-hero-inner .pcb-section-body {
+  max-width: 680px;
+}
+
+/* ----- Founder cards ----- */
+
 .about-founders {
+  margin-top: 48px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: 20px;
 }
 
 @media (max-width: 960px) {
-  .about-founders { grid-template-columns: repeat(2, 1fr); }
+  .about-founders {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-@media (max-width: 560px) {
-  .about-founders { grid-template-columns: 1fr; }
+@media (max-width: 600px) {
+  .about-founders {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Founder cards: fab-drawing crop marks in the corners instead of a
    heavy border — the card reads as a framed drawing of the person. */
 .about-founder {
-  position: relative;
-  text-align: center;
   display: flex;
   flex-direction: column;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 32px 28px;
-}
-.about-founder::before,
-.about-founder::after {
-  content: '';
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-  border: 0 solid color-mix(in srgb, var(--color-accent) 55%, transparent);
-}
-.about-founder::before {
-  top: 8px;
-  left: 8px;
-  border-top-width: 1.5px;
-  border-left-width: 1.5px;
-}
-.about-founder::after {
-  bottom: 8px;
-  right: 8px;
-  border-bottom-width: 1.5px;
-  border-right-width: 1.5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 24px;
 }
 
-.about-founder-name {
-  font-family: var(--font-display);
-  font-stretch: 112%;
-  font-weight: 700;
-  font-size: 1.15rem;
-  letter-spacing: -0.01em;
-  margin: 0 0 10px;
-  color: var(--color-text);
+/* Header row: photo | name + role | LinkedIn pinned right */
+.about-founder-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
-/* Bio fills remaining vertical space so the LinkedIn icon below it
- * lines up at the bottom across all three cards regardless of bio length. */
-.about-founder-bio {
-  flex: 1;
-  color: var(--color-muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
-  margin: 0;
+.about-founder-id {
+  min-width: 0;
 }
 
-/* The placeholder avatar — initials in an avatar well. */
+.about-founder-photo,
+.about-founder-avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+
+.about-founder-photo {
+  object-fit: cover;
+}
+
 .about-founder-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: var(--color-raised);
-  border: 1px solid var(--color-border);
-  color: var(--color-muted);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   font-family: var(--font-display);
+  font-size: 17px;
   font-weight: 700;
-  font-size: 1.6rem;
-  letter-spacing: 0.04em;
-  margin: 0 auto 18px;
+  color: var(--text-muted);
 }
 
-.about-founder-photo {
-  display: block;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid color-mix(in srgb, var(--color-text) 10%, transparent);
-  margin: 0 auto 18px;
+.about-founder-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .about-founder-role {
-  margin: -2px 0 12px;
-  color: var(--color-accent);
+  margin: 4px 0 0;
   font-family: var(--font-mono);
+  font-size: 10.5px;
   font-weight: 500;
-  font-size: 0.72rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  letter-spacing: 0.16em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.about-founder-bio {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: var(--leading-body);
+  color: var(--text-muted);
 }
 
 .about-founder-linkedin {
-  display: inline-flex;
+  margin-left: auto;
+  align-self: flex-start;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.about-founder-linkedin:hover {
+  color: var(--text);
+}
+
+.about-founder-linkedin svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+/* ----- Backed-by + contact ----- */
+
+.about-outro-inner {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  align-self: center;
-  width: 22px;
-  height: 22px;
-  margin-top: 14px;
-  color: var(--color-muted);
-  transition: color 120ms ease;
-}
-.about-founder-linkedin:hover { color: var(--color-accent); }
-.about-founder-linkedin svg { width: 100%; height: 100%; }
-
-.about-contact {
+  gap: 12px;
   text-align: center;
-  color: var(--color-muted);
-  font-size: 1rem;
-  line-height: 1.7;
 }
-.about-contact-line {
-  margin: 0 0 6px;
-}
-.about-contact-line:last-child { margin-bottom: 0; }
-
-.about-contact-email {
-  color: var(--color-accent);
-  text-decoration: none;
-  font-weight: 500;
-}
-.about-contact-email:hover { text-decoration: underline; }
-
-/* Sections 3 & 4 are single-line trailing notes — trim the default 88px
- * top/bottom padding so they don't read as full-height sections. */
-.about-backed-section { padding: 56px 0 24px; }
-.about-contact-section { padding: 24px 0 88px; }
 
 .about-backed {
-  text-align: center;
-  color: var(--color-muted);
-  font-size: 0.85rem;
-  line-height: 1.6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  opacity: 0.85;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Tiny copper trace-dot — same sparing detail accent as the footer */
+.about-backed::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--copper);
+}
+
+.about-contact {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.about-contact a {
+  color: color-mix(in srgb, var(--accent-green) 35%, var(--text));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-founder-linkedin {
+    transition: none;
+  }
 }

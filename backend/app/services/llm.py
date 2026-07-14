@@ -14,7 +14,7 @@ import logging
 import os
 from typing import Any, AsyncIterator
 
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, BadRequestError
 
 from app.services import chat_tools
 
@@ -40,6 +40,45 @@ CHAT_MAX_COMPLETION_TOKENS = int(os.getenv("CHAT_MAX_COMPLETION_TOKENS", "1500")
 CHAT_TOPIC_GUARD = os.getenv("CHAT_TOPIC_GUARD", "true").lower() == "true"
 CHAT_GUARD_MODEL = os.getenv("CHAT_GUARD_MODEL") or os.getenv("OPENAI_MODEL", "gpt-5.4")
 GUARD_TIMEOUT_SECONDS = 10.0
+
+# Reasoning models spend hidden reasoning tokens against
+# max_completion_tokens before any visible text. A cap sized for the visible
+# answer alone (a word or two) makes them hit the limit mid-reasoning and
+# return EMPTY content — which fails open here, silently disabling the guard.
+# So these small classification calls get real headroom plus
+# reasoning_effort="minimal" to keep the spend near zero.
+GUARD_MAX_COMPLETION_TOKENS = 256
+TITLE_MAX_COMPLETION_TOKENS = 256
+
+
+# Models that rejected reasoning_effort (non-reasoning models 400 on it).
+# Remembered so we don't pay a doomed API round-trip on every guard/title
+# call — that extra latency could push the guard past its timeout and
+# silently fail it open.
+_no_reasoning_effort: set[str] = set()
+
+
+async def _small_completion(model: str, messages: list[dict[str, str]],
+                            max_completion_tokens: int, timeout: float) -> Any:
+    """One-shot completion for tiny classification/labeling calls.
+    Requests minimal reasoning effort; falls back (and remembers, per model)
+    for models that reject the parameter."""
+    client = get_client()
+    kwargs: dict[str, Any] = dict(
+        model=model,
+        messages=messages,
+        max_completion_tokens=max_completion_tokens,
+        timeout=timeout,
+    )
+    if model not in _no_reasoning_effort:
+        try:
+            return await client.chat.completions.create(
+                reasoning_effort="minimal", **kwargs
+            )
+        except BadRequestError:
+            _no_reasoning_effort.add(model)
+            log.info("model %s rejects reasoning_effort; omitting from now on", model)
+    return await client.chat.completions.create(**kwargs)
 
 OFF_TOPIC_REPLY = (
     "I can only help with electronics — components, sourcing, schematics, "
@@ -471,14 +510,13 @@ async def suggest_session_title(message: str) -> str:
     if not text:
         return "New conversation"
     try:
-        client = get_client()
-        resp = await client.chat.completions.create(
+        resp = await _small_completion(
             model=OPENAI_MODEL,
             messages=[
                 {"role": "system", "content": _TITLE_SYSTEM_PROMPT},
                 {"role": "user", "content": text[:1500]},
             ],
-            max_completion_tokens=20,
+            max_completion_tokens=TITLE_MAX_COMPLETION_TOKENS,
             timeout=OPENAI_STREAM_TIMEOUT_SECONDS,
         )
         raw = (resp.choices[0].message.content or "").strip()
@@ -522,17 +560,26 @@ async def message_is_on_topic(
     ]
     user_block = "\n".join([*context_lines, f"(new message) {message[:2000]}"])
     try:
-        client = get_client()
-        resp = await client.chat.completions.create(
+        resp = await _small_completion(
             model=CHAT_GUARD_MODEL,
             messages=[
                 {"role": "system", "content": _GUARD_SYSTEM_PROMPT},
                 {"role": "user", "content": user_block},
             ],
-            max_completion_tokens=3,
+            max_completion_tokens=GUARD_MAX_COMPLETION_TOKENS,
             timeout=GUARD_TIMEOUT_SECONDS,
         )
         verdict = (resp.choices[0].message.content or "").strip().upper()
+        if not verdict:
+            # Empty content almost always means the token cap swallowed the
+            # reply (reasoning-model misconfig). Fail open, but loudly —
+            # otherwise the guard is a silent no-op.
+            log.warning(
+                "topic guard returned empty verdict (finish_reason=%s, "
+                "model=%s) — admitting message",
+                resp.choices[0].finish_reason, CHAT_GUARD_MODEL,
+            )
+            return True
         return not verdict.startswith("OFF")
     except Exception:  # noqa: BLE001
         log.exception("topic guard call failed — admitting message")
