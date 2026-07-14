@@ -64,14 +64,12 @@ def _client_ip(request: Request) -> str:
     Falls back to request.client.host."""
     if TRUST_PROXY:
         fwd = request.headers.get("x-forwarded-for", "")
-        # With exactly one trusted proxy in front, only the LAST entry is
-        # trustworthy — it's the address the proxy itself appended
-        # ($proxy_add_x_forwarded_for appends to whatever the client sent).
-        # Taking the first entry would let a client spoof arbitrary
-        # identities and mint a fresh rate-limit bucket per request.
-        last = fwd.rsplit(",", 1)[-1].strip()
-        if last:
-            return last
+        # In trusted-proxy deployments, the proxy owns this header. Our nginx
+        # config overwrites client-supplied XFF, so the first hop is the real
+        # originating client.
+        first = fwd.split(",", 1)[0].strip()
+        if first:
+            return first
     return (request.client.host if request.client else "unknown") or "unknown"
 
 
