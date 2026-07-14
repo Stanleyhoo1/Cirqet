@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import PcbPage from '../components/pcb/PcbPage'
 import BatteryScrollbar from '../components/pcb/BatteryScrollbar'
@@ -7,8 +7,17 @@ import HeroAppFrame from '../components/pcb/HeroAppFrame'
 import HowItWorks from '../components/pcb/HowItWorks'
 import SocialProof from '../components/pcb/SocialProof'
 
+// Section anchors the old landing page exposed (bookmarks, marketing posts).
+// The sections no longer exist, so map each to its nearest replacement.
+const LEGACY_HASHES: Record<string, string> = {
+  '#suppliers': '/suppliers',
+  '#showcase': '/#how-it-works',
+  '#features': '/#how-it-works',
+}
+
 export default function LandingV2() {
   const location = useLocation()
+  const navigate = useNavigate()
   const { hash } = location
 
   useDocumentMeta(
@@ -23,6 +32,11 @@ export default function LandingV2() {
   // it means the top of the page, not an element. Respect reduced-motion.
   useEffect(() => {
     if (!hash) return
+    const legacy = LEGACY_HASHES[hash]
+    if (legacy) {
+      navigate(legacy, { replace: true })
+      return
+    }
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? ('auto' as const)
       : ('smooth' as const)

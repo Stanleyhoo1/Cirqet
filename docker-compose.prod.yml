@@ -51,6 +51,12 @@ services:
       # of keying every request on the nginx container's IP.
       ENV: production
       TRUST_PROXY: "true"
+      # ENV=production makes auth cookies Secure-only, which browsers refuse
+      # to store over plain HTTP — login silently loops. Fine once TLS is in
+      # front of nginx (the real deployment), but if you're trying this stack
+      # over plain http://host:3001, uncomment the override below. Never
+      # leave it on for a real deployment.
+      # COOKIE_SECURE: "false"
     depends_on:
       db:
         condition: service_healthy

@@ -46,7 +46,8 @@ def send_contact(
     payload: ContactCreate,
     _: None = Depends(_contact_limit),
 ):
-    host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    # `or` (not a getenv default) so a blank SMTP_HOST= line also falls back.
+    host = os.getenv("SMTP_HOST") or "smtp.gmail.com"
     try:
         # `or` (not a getenv default) so a blank SMTP_PORT= line also falls back.
         port = int(os.getenv("SMTP_PORT") or 587)

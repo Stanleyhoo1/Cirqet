@@ -45,7 +45,7 @@ function LegalPage({
 /* --------------------------------------------------------------------- */
 export function Privacy() {
   useDocumentMeta(
-    'Privacy — CirqetAI',
+    'Privacy',
     'How CirqetAI handles your data during the private beta.',
   )
   return (
@@ -117,7 +117,7 @@ export function Privacy() {
 /* --------------------------------------------------------------------- */
 export function Terms() {
   useDocumentMeta(
-    'Terms — CirqetAI',
+    'Terms',
     'Interim terms of service for CirqetAI during the private beta.',
   )
   return (
