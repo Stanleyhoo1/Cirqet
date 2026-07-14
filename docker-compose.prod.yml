@@ -1,0 +1,75 @@
+# Production stack. Differences from docker-compose.yml (dev):
+#   - frontend is a static build served by nginx (Dockerfile.prod), not the Vite
+#     dev server; nginx proxies /api/* to the backend
+#   - no source-code volume mounts — code is baked into the images; rebuild to deploy
+#   - backend runs without --reload (ENV=production is pinned below)
+#   - db and backend ports are not published; only nginx (3001) is reachable
+#
+# Usage (same env files as dev, with production values):
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# The project name below keeps this stack's containers separate from the dev
+# compose file's, so an accidental plain `docker compose up` can't replace the
+# prod containers. The postgres volume is pinned to its pre-existing name
+# (cirqet_postgres_data) so existing production data is kept — which also means
+# the dev compose file on the same host points at the SAME volume: never run
+# `docker compose down -v` (with either file) on the production host.
+name: cirqet-prod
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    shm_size: 1gb
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME} -h localhost -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_HOST: db
+      DB_PORT: 5432
+      # Pin the prod/dev switches here instead of trusting backend/.env edits:
+      # ENV gates secret enforcement, Secure cookies, and --reload in start.sh;
+      # TRUST_PROXY makes rate limiting use X-Forwarded-For from nginx instead
+      # of keying every request on the nginx container's IP.
+      ENV: production
+      TRUST_PROXY: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh /app/start.sh
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    # Explicit name so the cirqet-prod project keeps using the volume the
+    # original (project-name "cirqet") stack created — do not change, or the
+    # stack will come up against a fresh empty database.
+    name: cirqet_postgres_data

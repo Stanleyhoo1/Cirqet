@@ -1,0 +1,81 @@
+/* ==========================================================================
+   PCB Theme — design tokens
+   Linear-inspired dark theme in a blue/green solder-mask palette.
+   Single source of truth for the new public-facing pages.
+
+   USAGE
+   -----
+   Opt a page (or subtree) in by adding the `theme-pcb` class to its root
+   element — nothing outside that scope is affected, so the existing app
+   theme (tokens.css) keeps working untouched:
+
+       <div className="theme-pcb"> ...page... </div>
+
+   Rules of the system:
+   • ONE ACCENT RULE — blue/green appears sparingly: small uppercase labels,
+     links, ONE primary CTA per view, and gradient glows. Everything else
+     stays neutral (--text / --text-muted on --bg / --bg-elevated).
+   • --copper is a trace/detail accent — hairlines, tiny decorative marks.
+     Never for text blocks or buttons.
+   • --font-mono is ONLY for part numbers, datasheet-style labels, and
+     technical micro-copy — never body text or headings.
+   • Headings: --font-display with letter-spacing --tracking-tight (-0.02em).
+     Body: line-height --leading-body (1.6).
+   • Borders are always 1px solid var(--border). No thicker strokes.
+   • Content is centered at max-width var(--content-max) (1140px). Sections
+     get var(--section-pad-y) vertical padding (96px desktop, 56px mobile —
+     the token itself responds, just use it).
+   • Radii: cards var(--radius-card) (14px), buttons var(--radius-btn) (8px).
+   ========================================================================== */
+
+.theme-pcb {
+  /* Surfaces */
+  --bg: #0a0f0e;                       /* near-black, faint solder-mask green tint */
+  --bg-elevated: #121a18;              /* cards / raised surfaces */
+  --border: rgba(120, 200, 180, 0.1);  /* faint teal-tinted hairline */
+
+  /* Text */
+  --text: #eaf2ef;
+  --text-muted: #8ca39c;
+
+  /* Accents — use sparingly (see ONE ACCENT RULE above) */
+  --accent-blue: #024879;
+  --accent-green: #005542;
+  --copper: #63481c;                   /* trace / detail accent — dark bronze */
+  /* Signature gradient — built from --copper so it matches the PCB traces
+     exactly. Dark enough that fills take LIGHT text (var(--text)). */
+  --grad-signature: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--copper) 82%, #fff) 0%,
+    var(--copper) 50%,
+    color-mix(in srgb, var(--copper) 78%, #000) 100%
+  );
+
+  /* Typography */
+  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --tracking-tight: -0.02em;           /* headings */
+  --leading-body: 1.6;                 /* body copy */
+
+  /* Layout */
+  --content-max: 1140px;
+  --section-pad-y: 96px;
+
+  /* Shape */
+  --radius-card: 14px;
+  --radius-btn: 8px;
+
+  /* Base — applying the scope class themes the subtree */
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: var(--leading-body);
+  color-scheme: dark;
+}
+
+@media (max-width: 768px) {
+  .theme-pcb {
+    --section-pad-y: 56px;
+  }
+}

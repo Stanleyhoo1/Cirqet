@@ -33,14 +33,19 @@ TRUST_PROXY = os.getenv("TRUST_PROXY", "false").lower() == "true"
 
 
 def _client_ip(request: Request) -> str:
-    """Best-effort client IP. Honors the first hop in X-Forwarded-For only
-    when TRUST_PROXY=true (set it when deploying behind a CDN / reverse
-    proxy). Falls back to request.client.host."""
+    """Best-effort client IP. Honors X-Forwarded-For only when
+    TRUST_PROXY=true (set it when deploying behind a reverse proxy).
+    Falls back to request.client.host."""
     if TRUST_PROXY:
-        fwd = request.headers.get("x-forwarded-for")
-        if fwd:
-            # First entry is the original client; the rest is the proxy chain.
-            return fwd.split(",", 1)[0].strip()
+        fwd = request.headers.get("x-forwarded-for", "")
+        # With exactly one trusted proxy in front, only the LAST entry is
+        # trustworthy — it's the address the proxy itself appended
+        # ($proxy_add_x_forwarded_for appends to whatever the client sent).
+        # Taking the first entry would let a client spoof arbitrary
+        # identities and mint a fresh rate-limit bucket per request.
+        last = fwd.rsplit(",", 1)[-1].strip()
+        if last:
+            return last
     return (request.client.host if request.client else "unknown") or "unknown"
 
 

@@ -214,9 +214,12 @@
   animation: route-fade-in 200ms ease-out both;
 }
 
+/* Opacity only — a transform here (even the translateY(0) end state kept
+   by the `both` fill) makes .route-fade a containing block for fixed
+   descendants, which breaks the landing page's fixed PCB trace background. */
 @keyframes route-fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

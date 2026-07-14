@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Battery scrollbar — landing-page scroll indicator styled as a battery.
+   Full at page top, drains as you scroll; the fill is also a draggable
+   scrollbar thumb. Desktop-pointer-only: on touch/small screens the widget
+   is hidden and the native scrollbar is left alone (both gated on the same
+   media query below, so they can't get out of sync).
+
+   Charge colors are local to this widget — device-indicator semantics
+   (green/amber/red), intentionally outside the page's ONE ACCENT RULE the
+   way the trace background is.
+   ========================================================================== */
+
+.pcb-battery {
+  --batt-ok: #35d399;
+  --batt-low: #f0b429;
+  --batt-critical: #ef4466;
+  --batt-outline: color-mix(in srgb, var(--text) 28%, transparent);
+
+  display: none;
+  position: fixed;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  z-index: 60;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  /* Padding widens the drag target beyond the visual (handlers are on this
+     element), without shifting the battery visually */
+  padding: 10px 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.pcb-battery:active {
+  cursor: grabbing;
+}
+
+@media (hover: hover) and (min-width: 861px) {
+  .pcb-battery {
+    display: flex;
+  }
+
+  /* Hide the native scrollbar only while the battery is actually shown */
+  html.pcb-battery-page {
+    scrollbar-width: none;
+  }
+
+  html.pcb-battery-page::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Positive terminal */
+.pcb-battery-cap {
+  width: 11px;
+  height: 5px;
+  border-radius: 3px 3px 0 0;
+  background: var(--batt-outline);
+}
+
+.pcb-battery-body {
+  position: relative;
+  width: 22px;
+  height: 160px;
+  border: 1px solid var(--batt-outline);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+  overflow: hidden;
+}
+
+/* Charge fill — anchored to the bottom like a real battery icon; its top
+   edge is effectively the scrollbar thumb position. Height is set inline. */
+.pcb-battery-fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  border-radius: 3px 3px 4px 4px;
+  transition: background-color 0.25s ease;
+}
+
+.pcb-battery-fill--ok {
+  background: var(--batt-ok);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--batt-ok) 45%, transparent);
+}
+
+.pcb-battery-fill--low {
+  background: var(--batt-low);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--batt-low) 45%, transparent);
+}
+
+.pcb-battery-fill--critical {
+  background: var(--batt-critical);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--batt-critical) 45%, transparent);
+}
+
+/* Charge readout — datasheet-style technical micro-copy, so mono is in-spec */
+/* Fixed width so the widget doesn't shift when the digit count changes
+   (100% → 9%); the text centers within it instead. */
+.pcb-battery-pct {
+  width: 4ch;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcb-battery-fill {
+    transition: none;
+  }
+}
