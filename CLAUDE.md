@@ -136,11 +136,43 @@ cd frontend && npm run build   # outputs to dist/
 ```
 
 ### Tests
+
+Every layer has a suite. Backend + ingestion run under the backend venv
+(`backend/.venv`); the frontend runs under Node via Vitest.
+
 ```bash
-cd backend && ../env/bin/python -m pytest
+# Backend (pytest.ini sets pythonpath so app.* and ingestion.* both import)
+cd backend && .venv/bin/python -m pytest
+# Add real-DB integration tests (auth/codes/chat) — needs a disposable pgvector PG:
+cd backend && RUN_DB_TESTS=1 DATABASE_URL=<disposable pgvector url> .venv/bin/python -m pytest
+
+# Ingestion (env-stubbing conftest lets modules import without real creds)
+cd ingestion && ../backend/.venv/bin/python -m pytest
+
+# Frontend (Vitest + jsdom + Testing Library). Run inside the frontend
+# container (node:20 — Node >=22 ships an experimental global localStorage
+# that shadows jsdom's):
+cd frontend && npm test        # in the compose frontend container, or:
+docker run --rm -v "$PWD":/app -v cirqet_fe_test_nm:/app/node_modules \
+  -w /app node:20-alpine sh -c "npm install && npx vitest run"
 ```
-Tests live in `backend/tests/` and focus on schematic generation, the `/schematic`
-route, and netlist validation. There are currently no frontend tests.
+
+Coverage by layer:
+- **Backend** (`backend/tests/`): pure units for suppliers/PartOption mapping,
+  datasheet parsing + SSRF guard, vectors, cache, auth (security/admin/ban/rate
+  limit/oauth), schema validators, and the LLM/agent/chat-tool helpers; plus
+  mocked-integration tests (Anthropic + OpenAI clients, supplier HTTP, DB pool
+  all patched) for the claude service, search/build/datasheet/waitlist/vectors
+  routes, and the async llm/bom-agent seams. DB-backed auth/codes/admin/chat
+  tests are gated behind `RUN_DB_TESTS`. External LLM/HTTP/DB clients are always
+  patched at the route/service import site — no test makes a real network call.
+- **Ingestion** (`ingestion/tests/`): normalization, resistor-value query
+  expansion, embedding-text assembly, db text-search helpers, every
+  `sources/*.normalize`, and mocked-OpenAI embedding calls.
+- **Frontend** (`frontend/src/**/*.test.ts[x]`): `safeUrl`, `titleForPath`,
+  theme settings, the `SchematicSymbols` pure helpers + `computeLayout`
+  invariants (driven by `scripts/*.json` fixtures), the per-user `CartContext`,
+  and the `codes` fetch client.
 
 ## Environment variables
 

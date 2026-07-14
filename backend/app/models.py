@@ -253,3 +253,79 @@ class CodeRedemption(Base):
 
     code: Mapped["PromoCode"] = relationship(back_populates="redemptions")
     user: Mapped["User"] = relationship(back_populates="code_redemptions")
+
+
+class PasswordResetToken(Base):
+    """Single-use, short-TTL password reset token for local (password)
+    accounts. We store only the SHA-256 of a high-entropy random token — the
+    raw token lives only in the emailed link — so a DB leak can't be replayed.
+    A high-entropy token is looked up by its hash, which is why SHA-256 (not
+    per-call-salted argon2) is the right "hashed at rest" choice here. TTL and
+    single-use are enforced by the reset route against expires_at / used_at.
+
+    No relationship is declared on User; the FK's ON DELETE CASCADE handles
+    cleanup when a user is removed."""
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False,
+    )
+    token_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False, index=True,
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False,
+    )
+    used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False,
+    )
+
+
+class SavedBuild(Base):
+    """A user's saved build snapshot: normalized BOM line items plus an
+    optional schematic netlist. Independent of chat sessions (which persist
+    their own copy) — this is the explicit "Save build" surface the Builder
+    writes to. bom_items is a list of normalized dicts (see schemas/builds.py)
+    so CSV export and reload don't depend on find_parts' internal shape."""
+    __tablename__ = "saved_builds"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False,
+    )
+    name: Mapped[str] = mapped_column(
+        String(200), nullable=False, default="Untitled build",
+    )
+    bom_items: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    schematic: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Optional provenance: the chat session this build was snapshotted from.
+    # Plain int (no FK) so deleting the session never cascades away the build.
+    source_session_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False,
+    )
+
+
+class AdminAuditLog(Base):
+    """Append-only record of admin mutations + table-viewer access. There is
+    exactly one admin (the shared-password session), so there's no actor FK;
+    we capture the source IP instead. target_id is a plain string with no FK
+    so audit history survives deletion of the row it references."""
+    __tablename__ = "admin_audit_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False, index=True,
+    )
+    action: Mapped[str] = mapped_column(String(64), nullable=False)
+    target_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    target_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    detail: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    ip: Mapped[str | None] = mapped_column(String(64), nullable=True)

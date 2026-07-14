@@ -21,7 +21,7 @@ because it's still useful for on-the-fly schema spelunking.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import MetaData, inspect, select
 from sqlalchemy.orm import Session
@@ -33,11 +33,18 @@ from app.auth.admin_session import (
     password_matches,
     set_admin_cookie,
 )
-from app.auth.rate_limit import rate_limit
+from app.auth.rate_limit import _client_ip, rate_limit
 from app.config import DB_VIEWER_PAGE_SIZE
 from app.database import engine, get_db
+from app.services.audit import record_admin_action
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+# Columns the DB-row inspector must never surface to the browser, even to an
+# authenticated admin. Credential material has no reason to leave the server;
+# the viewer is for schema spelunking, not secret extraction. Matched by exact
+# column name (case-insensitive) across every reflected table.
+_REDACTED_COLUMNS = {"password_hash"}
 
 
 # Re-exported under the original name so other modules (admin_stats.py)
@@ -116,6 +123,7 @@ def list_tables(
 @router.get("/tables/{table_name}")
 def get_table_rows(
     table_name: str,
+    request: Request,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DB_VIEWER_PAGE_SIZE, ge=1, le=200),
     db: Session = Depends(get_db),
@@ -138,6 +146,10 @@ def get_table_rows(
     for row in result_rows:
         row_dict = dict(row)
         for key, value in row_dict.items():
+            # Never leak credential columns, regardless of table.
+            if key.lower() in _REDACTED_COLUMNS:
+                row_dict[key] = "[redacted]" if value is not None else None
+                continue
             # Handle pgvector/numpy arrays — convert to plain lists or
             # truncate when they're too large to safely return.
             if hasattr(value, "tolist"):
@@ -147,6 +159,13 @@ def get_table_rows(
             else:
                 row_dict[key] = value
         safe_rows.append(row_dict)
+
+    # Audit the row-level view (not the table list) so there's a record of who
+    # inspected raw data. Uses its own commit inside record_admin_action.
+    record_admin_action(
+        db, action="tables.view", target_type="table", target_id=table_name,
+        detail={"page": page}, ip=_client_ip(request),
+    )
 
     return {
         "table": table_name,

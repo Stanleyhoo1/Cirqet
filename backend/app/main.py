@@ -13,6 +13,7 @@ from app.routes import (
     admin_stats,
     auth,
     build,
+    builds,
     chat,
     codes,
     datasheets,
@@ -93,6 +94,7 @@ app.include_router(admin.router)
 app.include_router(admin_stats.router)
 app.include_router(auth.router)
 app.include_router(build.router)
+app.include_router(builds.router)
 app.include_router(chat.router)
 app.include_router(codes.router)
 app.include_router(datasheets.router)

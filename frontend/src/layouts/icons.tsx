@@ -82,3 +82,10 @@ export const MyProjectsIcon = () => (
     <path d="M8 13h8M8 16h5" />
   </svg>
 )
+
+export const SaveIcon = () => (
+  <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+    <path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+    <path d="M8 3v5h7M8 21v-6h8v6" />
+  </svg>
+)
