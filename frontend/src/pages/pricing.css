@@ -114,45 +114,10 @@
 
 .pcb-tier-feature {
   display: flex;
-<<<<<<< HEAD
   align-items: center;
   gap: 10px;
   font-size: 14px;
   color: var(--text);
-=======
-  align-items: flex-start;
-  gap: 12px;
-  color: var(--color-text);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-.pricing-tier-feature-out {
-  color: var(--color-muted);
-  opacity: 0.55;
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, var(--color-text) 18%, transparent);
-}
-
-.pricing-tier-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.pricing-tier-mark svg { width: 12px; height: 12px; }
-.pricing-tier-mark-yes {
-  background: var(--tint-accent);
-  color: var(--color-accent);
-}
-.pricing-tier-mark-no {
-  background: var(--tint-red);
-  color: var(--color-red);
-  opacity: 0.85;
->>>>>>> cc0d20c5e5bd9cfa400eba0d7ac214338e1a037c
 }
 
 .pcb-tier-feature--out {
@@ -189,7 +154,6 @@
 }
 
 .pricing-beta-banner {
-<<<<<<< HEAD
   max-width: 780px;
   margin: 0 auto;
   padding: 16px 24px;
@@ -200,36 +164,6 @@
   line-height: var(--leading-body);
   color: var(--text-muted);
   text-align: center;
-=======
-  width: 100%;
-  max-width: 600px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-orange);
-  border-radius: var(--radius-md);
-  padding: 16px 22px;
-}
-.pricing-beta-text {
-  margin: 0;
-  color: var(--color-text);
-  font-size: 0.92rem;
-  line-height: 1.55;
-}
-.pricing-beta-icon {
-  display: inline-block;
-  margin-right: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-orange);
-  border: 1px solid color-mix(in srgb, var(--color-orange) 40%, transparent);
-  background: var(--tint-orange);
-  border-radius: 4px;
-  padding: 2px 7px;
-  vertical-align: 1px;
->>>>>>> cc0d20c5e5bd9cfa400eba0d7ac214338e1a037c
 }
 
 /* ----- FAQ ----- */
@@ -243,23 +177,8 @@
   text-align: center;
 }
 
-<<<<<<< HEAD
 .pcb-faq {
   margin-top: 40px;
-=======
-.pricing-faq-row {
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  transition: border-color 0.15s;
-}
-.pricing-faq-row-open {
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-}
-
-.pricing-faq-q {
->>>>>>> cc0d20c5e5bd9cfa400eba0d7ac214338e1a037c
   width: 100%;
   max-width: 720px;
   border-top: 1px solid var(--border);
@@ -280,7 +199,6 @@
   background: none;
   border: none;
   cursor: pointer;
-<<<<<<< HEAD
   text-align: left;
   font-family: var(--font-body);
   font-size: 15px;
@@ -293,23 +211,6 @@
   font-family: var(--font-mono);
   font-size: 16px;
   color: var(--text-muted);
-=======
-}
-.pricing-faq-q:hover { color: var(--color-accent-light); }
-.pricing-faq-q:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-
-.pricing-faq-toggle {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.3rem;
-  color: var(--color-accent);
-  line-height: 1;
-  width: 18px;
-  text-align: center;
->>>>>>> cc0d20c5e5bd9cfa400eba0d7ac214338e1a037c
 }
 
 /* Slide-open: grid rows animate 0fr → 1fr (height auto isn't animatable),
@@ -360,116 +261,5 @@
 }
 
 .pricing-cta-btn {
-<<<<<<< HEAD
   margin-top: 28px;
-=======
-  display: inline-flex;
-  margin: 8px auto 0;
-  padding: 14px 28px;
-  font-size: 1rem;
-}
-
-/* ==========================================================================
-   Legacy single-card classes — keep these around in case any other route
-   still imports pricing.css and references them. The new tier UI does not
-   use them.
-   ========================================================================== */
-.pricing-card-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 36px;
-}
-
-.pricing-card {
-  width: 100%;
-  max-width: 400px;
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 36px 30px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
-}
-.pricing-card:hover {
-  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  box-shadow: none;
-}
-
-.pricing-card-label {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.1rem;
-  letter-spacing: 0.02em;
-  color: var(--color-text);
-}
-
-.pricing-card-price {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 3rem;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-}
-
-.pricing-card-features {
-  list-style: none;
-  margin: 4px 0;
-  padding: 0;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.pricing-card-feature {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  color: var(--color-muted);
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-
-.pricing-card-check {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--tint-accent);
-  color: var(--color-accent);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.pricing-card-check svg { width: 14px; height: 14px; }
-
-.pricing-card-cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-  border: none;
-  padding: 13px 18px;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.98rem;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 0.15s, transform 0.12s;
-  margin-top: 8px;
-}
-.pricing-card-cta:hover {
-  background: var(--color-accent-hover);
->>>>>>> cc0d20c5e5bd9cfa400eba0d7ac214338e1a037c
 }
