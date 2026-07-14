@@ -44,6 +44,8 @@ _build_rate_limit = rate_limit(bucket="build", max_requests=10, window_seconds=6
 _FIND_PARTS_PER_SUPPLIER = 5
 _FIND_PARTS_MAX_CANDIDATES = 8
 _DB_SUPPLIERS = ["digikey", "mouser", "element14", "adafruit", "sparkfun", "seeed", "pololu"]
+BOM_PUBLIC_ERROR = "Could not generate a parts list right now. Please try again."
+FIND_PARTS_PUBLIC_ERROR = "Could not find parts right now. Please try again."
 
 # Tape-and-reel and similar bulk-only listings often have a min order in the
 # thousands. Anything above this is treated as bulk-only when the user opts out
@@ -82,8 +84,12 @@ def build_components(
     }
     try:
         result = call_claude(payload.description, constraints)
-    except Exception as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+    except Exception:
+        logger.exception("build_components: BOM generation failed")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=BOM_PUBLIC_ERROR,
+        )
     return BuildComponentsResponse(**result)
 
 
@@ -164,8 +170,9 @@ async def find_parts(
             for item in keywords_result
             if "component_index" in item and item.get("keywords")
         }
-    except Exception as exc:
-        errors.append(f"Keyword generation failed: {exc}")
+    except Exception:
+        logger.exception("find_parts: keyword generation failed")
+        errors.append("Keyword generation failed.")
         keywords_map = {}
 
     # Step 2: For each component, embed the keyword and pull top-N per supplier from the DB
@@ -187,8 +194,12 @@ async def find_parts(
                 suppliers=_DB_SUPPLIERS,
                 per_supplier_limit=_FIND_PARTS_PER_SUPPLIER,
             )
-        except Exception as exc:
-            errors.append(f"DB search failed for component {comp.get('type')!r}: {exc}")
+        except Exception:
+            logger.exception(
+                "find_parts: DB search failed for component %r",
+                comp.get("type"),
+            )
+            errors.append(f"Parts search failed for component {comp.get('type')!r}.")
             return []
         return [_row_to_part_option(r) for r in rows]
 
@@ -233,8 +244,9 @@ async def find_parts(
         selection_map: dict[int, dict] = {
             s["component_index"]: s for s in selections if "component_index" in s
         }
-    except Exception as exc:
-        errors.append(f"Build optimization failed: {exc}")
+    except Exception:
+        logger.exception("find_parts: build optimization failed")
+        errors.append("Build optimization failed.")
         selection_map = {}
 
     # Step 4: Assemble build
@@ -502,9 +514,9 @@ async def find_parts_v2(
                         session_id = None
                 last_complete["session_id"] = session_id
                 yield _format_sse("complete", last_complete)
-        except Exception as exc:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             logger.exception("find_parts_v2: agent crashed")
-            yield _format_sse("error", {"message": str(exc)})
+            yield _format_sse("error", {"message": FIND_PARTS_PUBLIC_ERROR})
 
     return StreamingResponse(
         event_stream(),

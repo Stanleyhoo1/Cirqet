@@ -73,6 +73,7 @@ _chat_mutate_limit = rate_limit(bucket="chat_mutate", max_requests=60, window_se
 # Generating a schematic is a Claude call — share the standalone /schematic
 # route's tighter budget so the per-session endpoint can't be used to dodge it.
 _chat_schematic_limit = rate_limit(bucket="schematic", max_requests=5, window_seconds=60.0)
+SCHEMATIC_PUBLIC_ERROR = "Could not generate the schematic right now. Please try again."
 
 
 # ---------------------------------------------------------------------------
@@ -710,8 +711,12 @@ def generate_session_schematic(
 
     try:
         netlist = call_claude_schematic(description, bom_items)
-    except Exception as exc:  # noqa: BLE001 — surface as a gateway error
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
+    except Exception:  # noqa: BLE001
+        log.exception("session schematic generation failed session_id=%s", sess.id)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=SCHEMATIC_PUBLIC_ERROR,
+        )
 
     validation = validate_netlist(netlist)
     stored = {

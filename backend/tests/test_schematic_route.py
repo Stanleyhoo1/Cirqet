@@ -77,12 +77,15 @@ def test_schematic_requires_auth(client):
 
 
 def test_schematic_502_on_claude_failure(client):
+    provider_error = "Messages.create() got an unexpected keyword argument 'output_config'"
     with patch(
         "app.routes.schematic.call_claude_schematic",
-        side_effect=Exception("Claude unavailable"),
+        side_effect=Exception(provider_error),
     ):
         resp = client.post("/schematic", json=VALID_PAYLOAD)
     assert resp.status_code == 502
+    assert resp.json()["detail"] == "Could not generate the schematic right now. Please try again."
+    assert "output_config" not in resp.text
 
 
 def test_schematic_validation_errors_non_blocking(client):
