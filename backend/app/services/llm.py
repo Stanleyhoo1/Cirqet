@@ -51,11 +51,18 @@ GUARD_MAX_COMPLETION_TOKENS = 256
 TITLE_MAX_COMPLETION_TOKENS = 256
 
 
+# Models that rejected reasoning_effort (non-reasoning models 400 on it).
+# Remembered so we don't pay a doomed API round-trip on every guard/title
+# call — that extra latency could push the guard past its timeout and
+# silently fail it open.
+_no_reasoning_effort: set[str] = set()
+
+
 async def _small_completion(model: str, messages: list[dict[str, str]],
                             max_completion_tokens: int, timeout: float) -> Any:
     """One-shot completion for tiny classification/labeling calls.
-    Requests minimal reasoning effort; retries without it for models that
-    reject the parameter (non-reasoning guard models)."""
+    Requests minimal reasoning effort; falls back (and remembers, per model)
+    for models that reject the parameter."""
     client = get_client()
     kwargs: dict[str, Any] = dict(
         model=model,
@@ -63,12 +70,15 @@ async def _small_completion(model: str, messages: list[dict[str, str]],
         max_completion_tokens=max_completion_tokens,
         timeout=timeout,
     )
-    try:
-        return await client.chat.completions.create(
-            reasoning_effort="minimal", **kwargs
-        )
-    except BadRequestError:
-        return await client.chat.completions.create(**kwargs)
+    if model not in _no_reasoning_effort:
+        try:
+            return await client.chat.completions.create(
+                reasoning_effort="minimal", **kwargs
+            )
+        except BadRequestError:
+            _no_reasoning_effort.add(model)
+            log.info("model %s rejects reasoning_effort; omitting from now on", model)
+    return await client.chat.completions.create(**kwargs)
 
 OFF_TOPIC_REPLY = (
     "I can only help with electronics — components, sourcing, schematics, "

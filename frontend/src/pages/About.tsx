@@ -48,7 +48,7 @@ function initials(name: string): string {
 
 export default function About() {
   useDocumentMeta(
-    'About — CirqetAI',
+    'About',
     'Built by hardware engineers tired of fighting supplier sites. Backed by HackNation Venture Labs.',
   )
 

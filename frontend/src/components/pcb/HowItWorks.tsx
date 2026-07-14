@@ -525,32 +525,33 @@ export default function HowItWorks() {
               </AnimatePresence>
             </div>
 
-            <div className="hiw-acc" role="list">
+            <ul className="hiw-acc">
               {STEPS.map((s, i) => {
                 const open = active === i
                 return (
-                  <button
+                  <li
                     key={s.title}
-                    type="button"
-                    role="listitem"
                     className={`hiw-acc-item${open ? ' hiw-acc-item--open' : ''}`}
-                    aria-expanded={open}
-                    aria-controls={`hiw-acc-body-${i}`}
-                    onClick={() => jumpTo(i)}
                   >
-                    <span className="hiw-acc-head">
+                    <button
+                      type="button"
+                      className="hiw-acc-head"
+                      aria-expanded={open}
+                      aria-controls={`hiw-acc-body-${i}`}
+                      onClick={() => jumpTo(i)}
+                    >
                       <span className="hiw-acc-num">{String(i + 1).padStart(2, '0')}</span>
                       <span className="hiw-acc-title">{s.title}</span>
-                    </span>
-                    <span id={`hiw-acc-body-${i}`} className="hiw-acc-body">
-                      <span className="hiw-acc-body-clip">
+                    </button>
+                    <div id={`hiw-acc-body-${i}`} className="hiw-acc-body">
+                      <div className="hiw-acc-body-clip">
                         <span className="hiw-acc-desc">{s.desc}</span>
-                      </span>
-                    </span>
-                  </button>
+                      </div>
+                    </div>
+                  </li>
                 )
               })}
-            </div>
+            </ul>
             </div>
           </div>
         </div>

@@ -84,7 +84,7 @@ const FAQS: FaqItem[] = [
 
 export default function Pricing() {
   useDocumentMeta(
-    'Pricing — CirqetAI',
+    'Pricing',
     'Simple, transparent pricing. Free during beta. Paid plans launch later in 2026.',
   )
 
