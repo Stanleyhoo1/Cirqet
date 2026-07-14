@@ -3,6 +3,14 @@ import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { navItems } from './navigation'
 import { LogoutIcon, SidebarToggleIcon } from './icons'
+import { useTheme, type ThemePref } from '../lib/settings'
+
+const THEME_ORDER: ThemePref[] = ['auto', 'light', 'dark']
+const THEME_LABEL: Record<ThemePref, string> = {
+  auto: 'Auto',
+  light: 'Light',
+  dark: 'Dark',
+}
 
 interface SidebarProps {
   collapsed: boolean
@@ -21,10 +29,16 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { user, signOut } = useAuth()
   const { count } = useCart()
   const navigate = useNavigate()
+  const [themePref, setThemePref] = useTheme()
 
   const handleLogout = async () => {
     await signOut()
     navigate('/')
+  }
+
+  const cycleTheme = () => {
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(themePref) + 1) % THEME_ORDER.length]
+    setThemePref(next)
   }
 
   return (
@@ -63,6 +77,32 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </nav>
 
       <div className="app-sidebar-foot">
+        {collapsed ? (
+          <button
+            type="button"
+            className="app-sidebar-theme-cycle"
+            onClick={cycleTheme}
+            title={`Theme: ${THEME_LABEL[themePref]} — click to change`}
+            aria-label={`Theme: ${THEME_LABEL[themePref]} — click to change`}
+          >
+            {THEME_LABEL[themePref][0]}
+          </button>
+        ) : (
+          <div className="app-sidebar-theme" role="group" aria-label="Theme">
+            {THEME_ORDER.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`app-sidebar-theme-seg${themePref === t ? ' is-active' : ''}`}
+                onClick={() => setThemePref(t)}
+                aria-pressed={themePref === t}
+              >
+                {THEME_LABEL[t]}
+              </button>
+            ))}
+          </div>
+        )}
+
         {user ? (
           <NavLink to="/app/profile" className="app-sidebar-user" title={collapsed ? user.email : undefined}>
             <span className="app-avatar" aria-hidden="true">{initialsFor(user)}</span>

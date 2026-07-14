@@ -32,11 +32,13 @@
   border: 0;
 }
 
-/* ----- Scroll reveal ------------------------------------------------------ */
+/* ----- Scroll reveal ------------------------------------------------------
+   Same settle curve as the app-wide solder-reflow entrances (ui.css). */
 .reveal {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transform: translateY(14px) scale(0.99);
+  transition: opacity 0.45s cubic-bezier(0.2, 0.8, 0.25, 1),
+    transform 0.45s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
 .reveal.is-visible {
   opacity: 1;
@@ -48,8 +50,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(7, 9, 15, 0.78);
-  backdrop-filter: blur(14px);
+  background: var(--color-bg);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -128,7 +129,7 @@
 
 /* ----- Beta banner ------------------------------------------------------- */
 .landing-beta-banner {
-  background: #1a1f2e;
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   font-family: var(--font-display);
 }
@@ -147,6 +148,22 @@
   color: var(--color-text);
   font-size: 0.85rem;
   line-height: 1.5;
+}
+
+.landing-beta-banner-chip {
+  display: inline-block;
+  margin-right: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-orange);
+  border: 1px solid color-mix(in srgb, var(--color-orange) 40%, transparent);
+  background: var(--tint-orange);
+  border-radius: 4px;
+  padding: 2px 7px;
+  vertical-align: 1px;
 }
 
 .landing-beta-banner-close {
@@ -170,7 +187,7 @@
 }
 .landing-beta-banner-close:hover {
   color: var(--color-text);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
 @media (max-width: 720px) {
@@ -191,15 +208,16 @@
   z-index: 1;
 }
 
-/* Animated PCB-trace backdrop behind the hero copy. */
+/* Animated PCB-trace backdrop behind the hero copy. Quieter than it used
+   to be — the board scene is the hero's subject now. */
 .circuit-backdrop {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.5;
+  opacity: 0.35;
   /* Fade the traces away from the headline and toward the edges. */
-  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, transparent 30%, #000 75%);
-  mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, transparent 30%, #000 75%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 35%, transparent 25%, black 80%);
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 35%, transparent 25%, black 80%);
 }
 .circuit-backdrop svg {
   width: 100%;
@@ -207,12 +225,12 @@
 }
 .circuit-traces path {
   fill: none;
-  stroke: rgba(79, 142, 247, 0.18);
+  stroke: color-mix(in srgb, var(--color-accent) 18%, transparent);
   stroke-width: 1.5;
   stroke-linecap: round;
 }
 .circuit-traces--flow path {
-  stroke: rgba(79, 142, 247, 0.55);
+  stroke: color-mix(in srgb, var(--color-accent) 55%, transparent);
   stroke-dasharray: 14 220;
   animation: trace-flow 5.5s linear infinite;
 }
@@ -220,7 +238,7 @@
 .circuit-traces--flow path:nth-child(3) { animation-delay: 3.4s; }
 .circuit-vias circle {
   fill: var(--color-bg);
-  stroke: rgba(79, 142, 247, 0.3);
+  stroke: color-mix(in srgb, var(--color-accent) 30%, transparent);
   stroke-width: 1.5;
 }
 
@@ -229,33 +247,57 @@
   to { stroke-dashoffset: -468; }
 }
 
+/* Silkscreen glyph layer (nearest parallax plane): faint part outlines,
+   designators, and a fab ruler. */
+.circuit-silk rect,
+.circuit-silk line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text) 14%, transparent);
+  stroke-width: 1.2;
+}
+.circuit-silk text {
+  fill: color-mix(in srgb, var(--color-text) 18%, transparent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+
+/* Parallax: the hero writes --hp (0–1 viewport progress, via
+   useScrollProgress). Deep layers drift most — depth without moving any
+   interactive content. Transforms only; reduced motion never sets --hp. */
+.circuit-layer { will-change: transform; }
+.circuit-layer--deep { transform: translateY(calc(var(--hp, 0) * 46px)); }
+.circuit-layer--mid { transform: translateY(calc(var(--hp, 0) * 26px)); }
+.circuit-layer--near { transform: translateY(calc(var(--hp, 0) * 12px)); }
+
 .landing-hero-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-display);
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--color-blue);
-  background: var(--tint-blue);
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+  padding: 5px 12px;
+  border-radius: 4px;
   margin-bottom: 28px;
 }
 .landing-hero-eyebrow::before {
   content: '';
   width: 6px;
   height: 6px;
-  border-radius: 50%;
-  background: var(--color-blue);
-  box-shadow: 0 0 12px var(--color-blue);
+  border-radius: 1px;
+  background: var(--color-accent);
 }
 
 .landing-hero-title {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-stretch: 116%;
+  font-weight: 750;
   font-size: clamp(2.4rem, 6vw, 4.4rem);
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -265,7 +307,7 @@
 }
 
 .landing-hero-title-accent {
-  color: var(--color-blue);
+  color: var(--color-accent);
 }
 
 .landing-hero-sub {
@@ -291,8 +333,8 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .landing-search:focus-within {
-  border-color: var(--color-blue);
-  box-shadow: 0 0 0 4px var(--glow-blue);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--focus-ring);
 }
 
 .landing-search-icon {
@@ -320,8 +362,8 @@
 .landing-search-input::placeholder { color: var(--color-muted); }
 
 .landing-search-submit {
-  background: var(--color-blue);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   border: none;
   padding: 0 24px;
   border-radius: var(--radius-sm);
@@ -331,10 +373,10 @@
   cursor: pointer;
   transition: background 0.15s, transform 0.12s;
 }
-.landing-search-submit:hover { background: #6ea3f7; transform: translateY(-1px); }
+.landing-search-submit:hover { background: var(--color-accent-hover); }
 
 .landing-hero-foot {
-  margin-top: 18px;
+  margin-top: 28px;
   color: var(--color-muted);
   font-size: 0.88rem;
 }
@@ -344,10 +386,11 @@
   text-decoration-color: var(--color-border);
   text-underline-offset: 3px;
 }
-.landing-hero-foot a:hover { text-decoration-color: var(--color-blue); }
+.landing-hero-foot a:hover { text-decoration-color: var(--color-accent); }
 
-.landing-hero-demo {
-  margin-top: 64px;
+/* The scripted chat demo now lives in the showcase section. */
+.landing-showcase-demo {
+  margin-bottom: 48px;
 }
 
 /* ----- Hero live demo window --------------------------------------------- */
@@ -360,8 +403,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(79, 142, 247, 0.06),
-    0 0 80px rgba(79, 142, 247, 0.08);
+  box-shadow: var(--shadow-lift);
   overflow: hidden;
   text-align: left;
 }
@@ -372,22 +414,28 @@
   gap: 7px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--color-border);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--color-text) 2%, transparent);
 }
 
-.demo-dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
+/* EDA-style title block: designator chip + sheet name, no browser cosplay. */
+.demo-chrome-refdes {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--color-accent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-radius: 4px;
+  padding: 3px 8px;
+  line-height: 1.2;
 }
-.demo-dot--r { background: #f5556a; }
-.demo-dot--y { background: #f7b53a; }
-.demo-dot--g { background: #22c55e; }
 
 .demo-chrome-title {
-  margin-left: 10px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
   color: var(--color-muted);
 }
 
@@ -404,16 +452,10 @@
 }
 
 .demo-live-pulse {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
   background: var(--color-green);
-  animation: demo-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes demo-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5); }
-  50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0); }
 }
 
 .demo-body {
@@ -438,8 +480,8 @@
 
 .demo-msg--user {
   align-self: flex-end;
-  background: var(--tint-blue);
-  border: 1px solid rgba(79, 142, 247, 0.25);
+  background: var(--tint-accent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
   color: var(--color-text);
   min-height: 41px;
 }
@@ -455,7 +497,7 @@
   display: inline-block;
   width: 2px;
   height: 1em;
-  background: var(--color-blue);
+  background: var(--color-accent);
   margin-left: 2px;
   vertical-align: text-bottom;
   animation: demo-blink 0.85s step-end infinite;
@@ -538,12 +580,14 @@
 }
 
 .demo-part-supplier {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--color-blue);
-  background: var(--tint-blue);
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-accent);
+  background: var(--tint-accent);
+  padding: 3px 8px;
+  border-radius: 4px;
   white-space: nowrap;
 }
 
@@ -584,8 +628,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  background: var(--tint-blue);
-  border: 1px solid rgba(79, 142, 247, 0.3);
+  background: var(--tint-accent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
   border-radius: var(--radius-md);
 }
 
@@ -596,8 +640,8 @@
 .demo-bom-label strong { font-weight: 700; }
 
 .demo-bom-btn {
-  background: var(--color-blue);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-size: 0.82rem;
   font-weight: 600;
   padding: 7px 14px;
@@ -707,7 +751,7 @@
   padding: 12px 22px;
   background: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 0.95rem;
@@ -716,15 +760,14 @@
 }
 .marquee-chip:hover {
   color: var(--color-text);
-  border-color: rgba(79, 142, 247, 0.4);
-  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
 }
 
 .marquee-chip-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
-  background: var(--color-blue);
+  border-radius: 1px;
+  background: var(--color-accent);
   opacity: 0.7;
 }
 
@@ -735,19 +778,20 @@
 
 .landing-section-eyebrow {
   text-align: center;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: var(--color-blue);
+  letter-spacing: 0.16em;
+  color: var(--color-accent);
   margin: 0 0 12px;
 }
 
 .landing-section-title {
   text-align: center;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-stretch: 114%;
+  font-weight: 700;
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -781,17 +825,15 @@
 /* The reveal transition and hover transform share `transform`; once
    visible, hover wins because the reveal end-state is `transform: none`. */
 .landing-feature.is-visible:hover {
-  transform: translateY(-3px);
-  border-color: rgba(79, 142, 247, 0.35);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
 .landing-feature-icon {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--tint-blue);
-  color: var(--color-blue);
+  background: var(--tint-accent);
+  color: var(--color-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -856,7 +898,7 @@
   left: -2px;
   top: 0;
   width: 2px;
-  background: var(--color-blue);
+  background: var(--color-accent);
   animation: showcase-progress 6s linear forwards;
 }
 
@@ -867,7 +909,7 @@
 
 /* When rotation is paused (manual selection), mark the whole rail instead. */
 .showcase-item--active {
-  border-left-color: rgba(79, 142, 247, 0.45);
+  border-left-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 .showcase-item-head {
@@ -901,7 +943,7 @@
 
 .showcase-item-head:hover .showcase-item-title { color: var(--color-text); }
 .showcase-item--active .showcase-item-title { color: var(--color-text); }
-.showcase-item--active .showcase-item-index { color: var(--color-blue); }
+.showcase-item--active .showcase-item-index { color: var(--color-accent); }
 
 /* Smooth expand/collapse without measuring heights: animate 0fr → 1fr. */
 .showcase-item-body {
@@ -990,8 +1032,8 @@
 .showcase-mock-query {
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--color-blue);
-  background: var(--tint-blue);
+  color: var(--color-accent);
+  background: var(--tint-accent);
   border-radius: var(--radius-sm);
   padding: 9px 12px;
 }
@@ -1045,8 +1087,8 @@
   font-weight: 700;
 }
 .showcase-mock-tick--pending {
-  background: var(--tint-blue);
-  color: var(--color-blue);
+  background: var(--tint-accent);
+  color: var(--color-accent);
   animation: demo-bounce 1.1s ease-in-out infinite;
 }
 
@@ -1069,10 +1111,10 @@
   fill: var(--color-card);
   stroke-width: 1.5;
 }
-.showcase-block--power { stroke: var(--color-green); fill: rgba(34, 197, 94, 0.08); }
-.showcase-block--mcu { stroke: var(--color-blue); fill: rgba(79, 142, 247, 0.08); }
-.showcase-block--sensor { stroke: var(--color-orange); fill: rgba(247, 133, 58, 0.08); }
-.showcase-block--actuator { stroke: var(--color-red); fill: rgba(245, 85, 106, 0.08); }
+.showcase-block--power { stroke: var(--color-green); fill: color-mix(in srgb, var(--color-green) 8%, transparent); }
+.showcase-block--mcu { stroke: var(--color-accent); fill: color-mix(in srgb, var(--color-accent) 8%, transparent); }
+.showcase-block--sensor { stroke: var(--color-orange); fill: color-mix(in srgb, var(--color-orange) 8%, transparent); }
+.showcase-block--actuator { stroke: var(--color-red); fill: color-mix(in srgb, var(--color-red) 8%, transparent); }
 
 .showcase-block-label {
   fill: var(--color-text);
@@ -1085,7 +1127,7 @@
 
 .showcase-wire {
   fill: none;
-  stroke: rgba(148, 163, 184, 0.45);
+  stroke: color-mix(in srgb, var(--color-subtle) 45%, transparent);
   stroke-width: 1.5;
   stroke-dasharray: 5 7;
   animation: trace-flow 3.5s linear infinite;
@@ -1116,7 +1158,7 @@
 
 .showcase-mock-bom { margin-top: 4px; }
 
-@media (max-width: 880px) {
+@media (max-width: 960px) {
   .showcase-flow {
     grid-template-columns: 1fr;
     gap: 28px;
@@ -1144,17 +1186,17 @@
   justify-content: center;
   gap: 14px;
   min-height: 220px;
-  border: 1px dashed rgba(79, 142, 247, 0.35);
+  border: 1px dashed color-mix(in srgb, var(--color-accent) 35%, transparent);
   border-radius: var(--radius-lg);
-  background: rgba(79, 142, 247, 0.04);
+  background: color-mix(in srgb, var(--color-accent) 4%, transparent);
 }
 
 .landing-video-play {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--tint-blue);
-  color: var(--color-blue);
+  background: var(--tint-accent);
+  color: var(--color-accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1167,55 +1209,9 @@
   color: var(--color-muted);
 }
 
-/* ----- How it works ------------------------------------------------------ */
-.landing-steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-  position: relative;
-}
-
-.landing-step {
-  background: var(--color-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 32px 28px;
-  position: relative;
-}
-
-.landing-step-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--tint-blue);
-  color: var(--color-blue);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1rem;
-  margin-bottom: 18px;
-}
-
-.landing-step-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.15rem;
-  letter-spacing: -0.01em;
-  margin: 0 0 10px;
-}
-
-.landing-step-desc {
-  color: var(--color-muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
-  margin: 0;
-}
-
-@media (max-width: 800px) {
-  .landing-steps { grid-template-columns: 1fr; }
-}
+/* ----- How it works -------------------------------------------------------
+   The three step cards became the ExplodedView scroll assembly —
+   see components/landing/ExplodedView/explodedView.css. */
 
 /* ----- Final CTA band ----------------------------------------------------- */
 .landing-cta-band-section {
@@ -1230,15 +1226,14 @@
   text-align: center;
   padding: 64px 32px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(79, 142, 247, 0.25);
-  background:
-    radial-gradient(ellipse 60% 120% at 50% 0%, rgba(79, 142, 247, 0.16), transparent),
-    var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  background: var(--color-surface);
 }
 
 .landing-cta-band-title {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-stretch: 114%;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3.5vw, 2.3rem);
   letter-spacing: -0.01em;
   margin: 0;
@@ -1365,7 +1360,6 @@
   .circuit-traces--flow path,
   .showcase-wire,
   .marquee-track,
-  .demo-live-pulse,
   .demo-pop,
   .showcase-item-progress,
   .showcase-mock-tick--pending {

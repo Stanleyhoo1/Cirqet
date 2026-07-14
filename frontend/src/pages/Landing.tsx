@@ -8,7 +8,10 @@ import HeroDemo from '../components/landing/HeroDemo'
 import Reveal from '../components/landing/Reveal'
 import ShowcaseTabs from '../components/landing/ShowcaseTabs'
 import SupplierMarquee from '../components/landing/SupplierMarquee'
-import { useTypewriter } from '../components/landing/hooks'
+import BoardScene from '../components/landing/CircuitBoard/BoardScene'
+import ExplodedView from '../components/landing/ExplodedView/ExplodedView'
+import { useReducedMotion } from '../components/landing/hooks'
+import { useScrollProgress } from '../components/landing/useScrollProgress'
 import './landing.css'
 
 const BETA_BANNER_DISMISSED_KEY = 'beta_banner_dismissed'
@@ -23,7 +26,7 @@ const PENDING_CHAT_QUERY_KEY = 'pending_chat_query'
  *  a styled "coming soon" frame instead of a player. */
 const DEMO_VIDEO_SRC: string | null = null
 
-const SEARCH_PLACEHOLDERS = [
+const SEARCH_SUGGESTIONS = [
   'low-power BLE SoC for a CR2032 sensor',
   '3.3 V boost converter, 500 mA, SOT-23',
   'IMU with SPI under $5, in stock today',
@@ -128,7 +131,25 @@ export default function Landing() {
   const navigate = useNavigate()
   const { user, loading: authLoading } = useAuth()
   const [query, setQuery] = useState('')
-  const animatedPlaceholder = useTypewriter(SEARCH_PLACEHOLDERS)
+  const reducedMotion = useReducedMotion()
+  // Parallax: the decorative backdrop layers read --hp off the hero.
+  const heroRef = useScrollProgress<HTMLElement>({
+    property: '--hp',
+    mode: 'viewport',
+    reducedValue: 0,
+  })
+  // Example queries rotate through the search placeholder (the old chip row
+  // is replaced by the circuit board). Static under reduced motion.
+  const [suggestionIdx, setSuggestionIdx] = useState(0)
+
+  useEffect(() => {
+    if (reducedMotion) return
+    const t = window.setInterval(
+      () => setSuggestionIdx((i) => (i + 1) % SEARCH_SUGGESTIONS.length),
+      3500,
+    )
+    return () => window.clearInterval(t)
+  }, [reducedMotion])
   // Beta disclaimer banner. Defaults to visible; we hydrate from
   // localStorage on mount so SSR (if added later) won't flash a hidden
   // banner. Cheap and explicit beats sniffing window in render.
@@ -214,8 +235,8 @@ export default function Landing() {
         <div className="landing-beta-banner" role="status">
           <div className="landing-shell landing-beta-banner-inner">
             <span className="landing-beta-banner-text">
-              🚧 CirqetAI is in private beta. We collect your email and usage data to improve the
-              product. We don't sell your data.
+              <span className="landing-beta-banner-chip">Beta</span> CirqetAI is in private beta. We
+              collect your email and usage data to improve the product. We don't sell your data.
             </span>
             <button
               type="button"
@@ -229,7 +250,7 @@ export default function Landing() {
         </div>
       ) : null}
 
-      <section className="landing-hero">
+      <section className="landing-hero" ref={heroRef}>
         <CircuitBackdrop />
         <div className="landing-shell landing-hero-content">
           <span className="landing-hero-eyebrow">AI for hardware sourcing</span>
@@ -248,11 +269,17 @@ export default function Landing() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Try: ${animatedPlaceholder}`}
+              placeholder={
+                reducedMotion
+                  ? "Describe the part or project you're building"
+                  : `Try: ${SEARCH_SUGGESTIONS[suggestionIdx]}`
+              }
               aria-label="What part are you looking for?"
             />
             <button type="submit" className="landing-search-submit">Search</button>
           </form>
+
+          <BoardScene />
 
           {authLoading ? null : user ? (
             <p className="landing-hero-foot">
@@ -264,10 +291,6 @@ export default function Landing() {
               New here? <Link to="/signup">Create a free account</Link> to save your builds.
             </p>
           )}
-
-          <Reveal className="landing-hero-demo">
-            <HeroDemo />
-          </Reveal>
         </div>
       </section>
 
@@ -313,7 +336,11 @@ export default function Landing() {
             From a one-line idea to a priced, compatibility-checked, exportable BOM.
           </p>
 
-          <Reveal>
+          <Reveal className="landing-showcase-demo">
+            <HeroDemo />
+          </Reveal>
+
+          <Reveal delay={100}>
             <ShowcaseTabs />
           </Reveal>
 
@@ -344,15 +371,7 @@ export default function Landing() {
             No catalogs, no datasheet marathons, no spreadsheet copy-paste.
           </p>
 
-          <div className="landing-steps">
-            {steps.map((s, i) => (
-              <Reveal as="article" key={s.num} className="landing-step" delay={i * 120}>
-                <span className="landing-step-num" aria-hidden="true">{s.num}</span>
-                <h3 className="landing-step-title">{s.title}</h3>
-                <p className="landing-step-desc">{s.desc}</p>
-              </Reveal>
-            ))}
-          </div>
+          <ExplodedView steps={steps} />
         </div>
       </section>
 

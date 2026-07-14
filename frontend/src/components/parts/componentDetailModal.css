@@ -5,8 +5,7 @@
 .cmp-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(7, 9, 15, 0.6);
-  backdrop-filter: blur(4px);
+  background: var(--color-scrim);
   z-index: 200;
   animation: cmp-fade 140ms ease-out;
 }
@@ -27,7 +26,7 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--ink-900) 55%, transparent);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -82,7 +81,7 @@
   justify-content: center;
   flex-shrink: 0;
 }
-.cmp-modal-close:hover { color: var(--color-text); border-color: #2a3046; }
+.cmp-modal-close:hover { color: var(--color-text); border-color: var(--color-border-strong); }
 .cmp-modal-close svg { width: 14px; height: 14px; }
 
 .cmp-modal-body {
@@ -148,7 +147,7 @@
   text-decoration: none;
   width: fit-content;
 }
-.cmp-modal-datasheet:hover { border-color: var(--color-blue); color: var(--color-blue); }
+.cmp-modal-datasheet:hover { border-color: var(--color-accent); color: var(--color-accent); }
 
 /* Specs grid (filtered + prioritised) */
 .cmp-specs {
@@ -182,7 +181,7 @@
   word-break: break-word;
   text-align: right;
 }
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .cmp-specs { grid-template-columns: 1fr; }
 }
 
@@ -240,8 +239,8 @@
 }
 
 .cmp-supplier-add {
-  background: var(--color-blue);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   border: none;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
@@ -252,8 +251,8 @@
   white-space: nowrap;
   width: 100%;
 }
-.cmp-supplier-add:hover { background: var(--color-blue-hover); }
-.cmp-supplier-add.is-added { background: var(--tint-blue); color: var(--color-blue); }
+.cmp-supplier-add:hover { background: var(--color-accent-hover); }
+.cmp-supplier-add.is-added { background: var(--tint-accent); color: var(--color-accent); }
 
 .cmp-supplier-link {
   display: inline-flex;
@@ -272,13 +271,13 @@
   width: 100%;
   box-sizing: border-box;
 }
-.cmp-supplier-link:hover { border-color: var(--color-blue); color: var(--color-blue); }
+.cmp-supplier-link:hover { border-color: var(--color-accent); color: var(--color-accent); }
 .cmp-supplier-link[aria-disabled='true'] {
   opacity: 0.4;
   pointer-events: none;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .cmp-suppliers {
     grid-template-columns: 1fr 1fr;
     row-gap: 6px;
@@ -288,4 +287,11 @@
   .cmp-suppliers .cmp-th:nth-child(4),
   .cmp-suppliers .cmp-th:nth-child(5),
   .cmp-suppliers .cmp-th:nth-child(6) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-modal-backdrop,
+  .cmp-modal {
+    animation: none;
+  }
 }

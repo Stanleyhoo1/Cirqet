@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, EmptyState, PageHeader, Skeleton } from '../components/ui'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
@@ -78,8 +78,12 @@ export default function SavedBuilds() {
         />
       ) : (
         <div style={{ display: 'grid', gap: 12 }}>
-          {builds.map((b) => (
-            <Card key={b.id}>
+          {builds.map((b, i) => (
+            <Card
+              key={b.id}
+              className="reflow-item"
+              style={{ '--reflow-i': Math.min(i, 8) } as CSSProperties}
+            >
               <div
                 style={{
                   display: 'flex',

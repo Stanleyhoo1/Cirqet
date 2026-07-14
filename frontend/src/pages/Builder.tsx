@@ -178,14 +178,67 @@ const POWERS: PickOption[] = [
 
 interface SkillOption {
   id: Exclude<Skill, ''>
-  emoji: string
+  icon: ReactNode
   name: string
   desc: string
 }
+const LedIcon = () => (
+  <svg viewBox="0 0 32 32" {...stroke} aria-hidden="true">
+    <path d="M16 4v6m0 12v6" />
+    <path d="M11 10h10l-5 12z" />
+    <path d="M11 22h10" />
+    <path d="m22 6 3-3m-1 7 4-2" />
+  </svg>
+)
+const SolderIcon = () => (
+  <svg viewBox="0 0 32 32" {...stroke} aria-hidden="true">
+    <path d="M5 27 15 17" />
+    <path d="m14 10 8 8-4 2-6-6z" />
+    <path d="m22 4 6 6-4 2-4-4z" />
+    <circle cx="6" cy="26" r="1" fill="currentColor" stroke="none" />
+  </svg>
+)
+const ChipIcon = () => (
+  <svg viewBox="0 0 32 32" {...stroke} aria-hidden="true">
+    <rect x="9" y="9" width="14" height="14" rx="1.5" />
+    <circle cx="13" cy="13" r="1" fill="currentColor" stroke="none" />
+    <path d="M12 9V5m8 4V5M12 27v-4m8 4v-4M9 12H5m4 8H5m22-8h-4m4 8h-4" />
+  </svg>
+)
+
+/** Silkscreen reference designators (R1, C2, U3…) derived from component
+ *  types, numbered per prefix in list order. Purely presentational. */
+function refDesPrefix(type?: string | null): string {
+  const t = (type ?? '').toLowerCase()
+  if (/resistor|potentiometer|thermistor/.test(t)) return 'R'
+  if (/capacitor/.test(t)) return 'C'
+  if (/inductor|ferrite|choke/.test(t)) return 'L'
+  if (/\bled\b|diode|rectifier/.test(t)) return 'D'
+  if (/transistor|mosfet|\bfet\b|\bbjt\b/.test(t)) return 'Q'
+  if (/crystal|oscillator|resonator/.test(t)) return 'Y'
+  if (/connector|header|jack|socket|terminal|\busb\b/.test(t)) return 'J'
+  if (/switch|button/.test(t)) return 'S'
+  if (/battery|cell/.test(t)) return 'BT'
+  if (/motor|servo|pump|fan/.test(t)) return 'M'
+  if (/fuse/.test(t)) return 'F'
+  if (/relay/.test(t)) return 'K'
+  if (/antenna/.test(t)) return 'ANT'
+  return 'U'
+}
+
+function assignRefDes(types: (string | null | undefined)[]): string[] {
+  const counts: Record<string, number> = {}
+  return types.map((t) => {
+    const p = refDesPrefix(t)
+    counts[p] = (counts[p] ?? 0) + 1
+    return `${p}${counts[p]}`
+  })
+}
+
 const SKILLS: SkillOption[] = [
-  { id: 'beginner', emoji: '🌱', name: 'Beginner', desc: "New to electronics. We'll include basic tools." },
-  { id: 'hobbyist', emoji: '🔧', name: 'Hobbyist', desc: "You have a breadboard. We'll skip the basics." },
-  { id: 'engineer', emoji: '⚙️', name: 'Engineer', desc: 'Full bench setup. Project-specific parts only.' },
+  { id: 'beginner', icon: <LedIcon />, name: 'Beginner', desc: "New to electronics. We'll include basic tools." },
+  { id: 'hobbyist', icon: <SolderIcon />, name: 'Hobbyist', desc: "You have a breadboard. We'll skip the basics." },
+  { id: 'engineer', icon: <ChipIcon />, name: 'Engineer', desc: 'Full bench setup. Project-specific parts only.' },
 ]
 
 const HOBBYIST_SPECIAL = [
@@ -932,7 +985,7 @@ export default function Builder() {
                 aria-pressed={skill === s.id}
                 disabled={isBusy}
               >
-                <span className="builder-pick-emoji" aria-hidden="true">{s.emoji}</span>
+                <span className="builder-pick-icon" aria-hidden="true">{s.icon}</span>
                 <span className="builder-pick-name">{s.name}</span>
                 <span className="builder-pick-desc">{s.desc}</span>
               </button>
@@ -1190,7 +1243,12 @@ export default function Builder() {
                 {bom.map((c, i) => (
                   <li key={`${c.type}-${i}`} className="builder-component">
                     <div>
-                      <div className="builder-component-type">{c.type || '—'}</div>
+                      <div className="builder-component-type">
+                        <span className="ui-refdes" aria-hidden="true">
+                          {assignRefDes(bom.map((b) => b.type))[i]}
+                        </span>
+                        {c.type || '—'}
+                      </div>
                       {c.role ? <div className="builder-component-meta">{c.role}</div> : null}
                       {c.reasoning ? (
                         <p className="builder-component-reasoning">{c.reasoning}</p>
@@ -1303,6 +1361,9 @@ export default function Builder() {
             return (
               <article key={`${slot.component_type}-${idx}`} className="builder-slot">
                 <div className="builder-slot-head">
+                  <span className="ui-refdes ui-refdes--accent" aria-hidden="true">
+                    {assignRefDes(partsBuild.map((sl) => sl.component_type))[idx]}
+                  </span>
                   <span className="builder-slot-type">
                     {slot.component_type} × {slot.quantity}
                   </span>
@@ -1659,6 +1720,9 @@ function BomAgentV2Section({
             return (
               <article key={`${slot.component_type}-${idx}`} className="builder-slot">
                 <div className="builder-slot-head">
+                  <span className="ui-refdes ui-refdes--accent" aria-hidden="true">
+                    {assignRefDes(result!.bom.map((sl) => sl.component_type))[idx]}
+                  </span>
                   <span className="builder-slot-type">
                     {slot.component_type}
                     {slot.quantity > 1 ? ` × ${slot.quantity}` : ''}
@@ -1797,7 +1861,7 @@ function PartCard({
         <div className="builder-part-meta">
           <span>{fmt(part.unit_price)}</span>
           {part.in_stock_quantity != null && part.in_stock_quantity > 0 ? (
-            <span style={{ color: 'var(--color-blue)' }}>
+            <span style={{ color: 'var(--color-accent)' }}>
               {part.in_stock_quantity.toLocaleString()} in stock
             </span>
           ) : (

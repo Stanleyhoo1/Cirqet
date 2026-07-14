@@ -25,27 +25,27 @@ const ZONE_LABELS: Record<string, string> = {
 
 // ─── Colours ───────────────────────────────────────────────────────────────────
 
-const BG      = '#0f172a'
-const PANEL   = '#1e293b'
-const BORDER  = '#334155'
-const TEXT_HI = '#f1f5f9'
-const TEXT_MD = '#94a3b8'
-const TEXT_LO = '#475569'
+const BG      = '#0c1210'
+const PANEL   = '#16201c'
+const BORDER  = '#2a3a33'
+const TEXT_HI = '#e4eae4'
+const TEXT_MD = '#9aa8a0'
+const TEXT_LO = '#5c6a61'
 
 const ZONE_CLR: Record<string, string> = {
-  power: '#fbbf24', microcontroller: '#818cf8', sensors: '#34d399', actuators: '#fb923c',
+  power: '#e8b23c', microcontroller: '#d08850', sensors: '#4fbf8b', actuators: '#e8933c',
 }
 const WIRE_CLR: Record<string, string> = {
-  power: '#f59e0b', ground: '#64748b', gnd: '#64748b',
-  i2c: '#60a5fa', spi: '#a78bfa', uart: '#f472b6', signal: '#34d399',
+  power: '#e8b23c', ground: '#7c8a82', gnd: '#7c8a82',
+  i2c: '#5aa7d6', spi: '#b087d6', uart: '#e28bb4', signal: '#4fbf8b',
 }
 
-function wireColor(t: string): string { return WIRE_CLR[t.toLowerCase()] ?? '#818cf8' }
+function wireColor(t: string): string { return WIRE_CLR[t.toLowerCase()] ?? '#d08850' }
 function vccColor(lbl: string): string {
   const u = lbl.toUpperCase()
-  if (u.includes('3V3') || u.includes('3.3')) return '#22c55e'
-  if (u.includes('12'))                        return '#ef4444'
-  return '#f59e0b'
+  if (u.includes('3V3') || u.includes('3.3')) return '#3fb96a'
+  if (u.includes('12'))                        return '#e25563'
+  return '#e8b23c'
 }
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -578,16 +578,16 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
             return (
               <g>
                 <line x1={railStartX} y1={lay.gndY} x2={SVG_W - 20} y2={lay.gndY}
-                  stroke="#64748b" strokeWidth={3} strokeDasharray="6 3" />
+                  stroke="#7c8a82" strokeWidth={3} strokeDasharray="6 3" />
                 <text x={railStartX + 4} y={lay.gndY - 4} textAnchor="start"
-                  fill="#64748b" fontSize={8} fontWeight={700} fontFamily="ui-monospace, monospace">
+                  fill="#7c8a82" fontSize={8} fontWeight={700} fontFamily="ui-monospace, monospace">
                   GND
                 </text>
                 {tapPts.map((pt, i) => (
                   <g key={i}>
                     <line x1={pt.x} y1={pt.y} x2={pt.x} y2={lay.gndY}
-                      stroke="#64748b" strokeWidth={1.5} strokeOpacity={0.7} />
-                    <circle cx={pt.x} cy={lay.gndY} r={4} fill="#64748b" />
+                      stroke="#7c8a82" strokeWidth={1.5} strokeOpacity={0.7} />
+                    <circle cx={pt.x} cy={lay.gndY} r={4} fill="#7c8a82" />
                   </g>
                 ))}
               </g>

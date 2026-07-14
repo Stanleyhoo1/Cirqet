@@ -15,3 +15,6 @@ export type { EmptyStateProps } from './EmptyState'
 
 export { Skeleton } from './Skeleton'
 export type { SkeletonProps } from './Skeleton'
+
+export { RefDes } from './RefDes'
+export type { RefDesProps } from './RefDes'
