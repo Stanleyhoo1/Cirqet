@@ -7,18 +7,21 @@ import { MCU_NODE } from './boardData'
  *  status LED heartbeat. */
 export default function McuModule({
   onActivate,
+  onSelect,
 }: {
   onActivate: (id: string | null) => void
+  /** When set, the module is a button that calls this instead of navigating. */
+  onSelect?: (id: string) => void
 }) {
-  return (
-    <Link
-      to={`/app/explore?q=${encodeURIComponent(MCU_NODE.searchTerm)}`}
-      className="board-mcu"
-      onMouseEnter={() => onActivate(MCU_NODE.id)}
-      onMouseLeave={() => onActivate(null)}
-      onFocus={() => onActivate(MCU_NODE.id)}
-      onBlur={() => onActivate(null)}
-    >
+  const hoverProps = {
+    onMouseEnter: () => onActivate(MCU_NODE.id),
+    onMouseLeave: () => onActivate(null),
+    onFocus: () => onActivate(MCU_NODE.id),
+    onBlur: () => onActivate(null),
+  }
+
+  const inner = (
+    <>
       <span className="board-mcu-pins board-mcu-pins--left" aria-hidden="true" />
       <span className="board-mcu-pins board-mcu-pins--right" aria-hidden="true" />
       <span className="board-mcu-body">
@@ -35,6 +38,16 @@ export default function McuModule({
           <span className="board-mcu-label">{MCU_NODE.label}</span>
         </span>
       </span>
+    </>
+  )
+
+  return onSelect ? (
+    <button type="button" className="board-mcu" onClick={() => onSelect(MCU_NODE.id)} {...hoverProps}>
+      {inner}
+    </button>
+  ) : (
+    <Link to={`/app/explore?q=${encodeURIComponent(MCU_NODE.searchTerm)}`} className="board-mcu" {...hoverProps}>
+      {inner}
     </Link>
   )
 }

@@ -33,14 +33,23 @@
      The hero PCB and exploded-view diagram render as a physical object:
      dark solder mask in BOTH themes (a board doesn't change color in
      daylight — on the light theme it reads as a PCB on a fab drawing).
-     Consumable ONLY by circuitBoard.css and explodedView.css. The bright
-     LED and OLED values are luminous strokes and fills, never shadows. */
+     Consumable ONLY by circuitBoard.css, explodedView.css, and board3d.css.
+     The bright LED and OLED values are luminous strokes and fills, never
+     shadows. */
   --board-mask: #0e1613;
   --board-mask-edge: #1a2620;
   --board-silk: #c9d4cc;
   --led-green: #55e07a;
   --led-amber: #f0b24a;
   --oled-glow: #9fe8ef;
+  /* Component materials for the 3D teardown (board3d.css + partArt.tsx):
+     neutral — real parts aren't tinted by the solder mask around them. */
+  --cmp-silver: #c9ccce;
+  --cmp-steel: #999fa3;
+  --cmp-steel-dark: #62686d;
+  --cmp-epoxy: #212326;
+  --cmp-ceramic: #eceae3;
+  --cmp-gold: #d9a648;
 
   /* ---- Primitives: fab drawing (light surfaces) ------------------------- */
   --paper-0: #ffffff;

@@ -148,6 +148,11 @@
   border: 1px solid color-mix(in srgb, var(--board-silk) 16%, transparent);
   border-radius: 8px;
   text-decoration: none;
+  /* Reset so the node renders identically whether it's an <a> or a <button>. */
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
   transition: transform 0.18s ease, border-color 0.18s ease;
 }
 
@@ -225,6 +230,14 @@
   height: calc(260 / 640 * 100%);
   transform: translate(-50%, -50%);
   text-decoration: none;
+  /* Reset so the module renders identically whether it's an <a> or a <button>. */
+  appearance: none;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
   transition: transform 0.18s ease;
   z-index: 1;
 }

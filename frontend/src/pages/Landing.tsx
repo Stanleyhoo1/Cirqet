@@ -8,7 +8,7 @@ import HeroDemo from '../components/landing/HeroDemo'
 import Reveal from '../components/landing/Reveal'
 import ShowcaseTabs from '../components/landing/ShowcaseTabs'
 import SupplierMarquee from '../components/landing/SupplierMarquee'
-import BoardScene from '../components/landing/CircuitBoard/BoardScene'
+import Board3D from '../components/landing/Board3D/Board3D'
 import ExplodedView from '../components/landing/ExplodedView/ExplodedView'
 import { useReducedMotion } from '../components/landing/hooks'
 import { useScrollProgress } from '../components/landing/useScrollProgress'
@@ -279,8 +279,6 @@ export default function Landing() {
             <button type="submit" className="landing-search-submit">Search</button>
           </form>
 
-          <BoardScene />
-
           {authLoading ? null : user ? (
             <p className="landing-hero-foot">
               Welcome back{user.name ? `, ${user.name.split(' ')[0]}` : ''}.{' '}
@@ -325,6 +323,22 @@ export default function Landing() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="landing-section" id="teardown">
+        <div className="landing-shell">
+          {/* Only the header goes in a Reveal — wrapping the 3D scene would
+              flatten its preserve-3d context while the opacity animates. */}
+          <Reveal>
+            <p className="landing-section-eyebrow">The build</p>
+            <h2 className="landing-section-title">Every part, accounted for.</h2>
+            <p className="landing-section-sub">
+              Scroll to take the board apart — every component identified, priced, and ready to
+              order.
+            </p>
+          </Reveal>
+          <Board3D />
         </div>
       </section>
 

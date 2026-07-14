@@ -17,6 +17,7 @@ import {
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import ExploreChatPanel from '../explore/ExploreChatPanel'
 import { CURATED_SHELVES, type CuratedShelf } from '../explore/curatedShelves'
+import BoardScene from '../components/landing/CircuitBoard/BoardScene'
 import './search.css'
 import './explore.css'
 
@@ -206,20 +207,6 @@ const BookmarkSVG = ({ filled }: { filled: boolean }) => (
   </svg>
 )
 
-/* -------------------------------------------------------------------------- */
-/* Homepage category data                                                      */
-/* -------------------------------------------------------------------------- */
-
-const QUICK_CATS = [
-  { id: 'microcontrollers', title: 'Microcontrollers', image: '/images/explore/microcontroller.jpg', search: 'microcontroller' },
-  { id: 'sensors', title: 'Sensors', image: '/images/explore/sensor.jpg', search: 'sensor' },
-  { id: 'power', title: 'Power & Regulation', image: '/images/explore/power.jpg', search: 'voltage regulator' },
-  { id: 'passives', title: 'Passives', image: '/images/explore/passive.jpg', search: 'resistor capacitor' },
-  { id: 'wireless', title: 'Wireless & RF', image: '/images/explore/wireless.jpg', search: 'WiFi bluetooth module' },
-  { id: 'motors', title: 'Motors & Robotics', image: '/images/explore/robotic.jpg', search: 'motor driver' },
-  { id: 'displays', title: 'Displays & Lighting', image: '/images/explore/display.jpg', search: 'OLED display LED' },
-]
-
 /** Cache TTL for the curated-shelf MPN lookups. The shelves are
  *  hand-curated, so the underlying MPN list doesn't change between
  *  loads — only the supplier listings (price/stock) drift. 1h is a fair
@@ -353,7 +340,7 @@ function CategoryShelf({
   const showNav = !loading && items.length > 4
 
   return (
-    <section className="category-shelf" ref={shelfRef}>
+    <section className="category-shelf" id={`shelf-${shelf.id}`} ref={shelfRef}>
       <div className="category-shelf-header">
         <h2 className="category-shelf-title">{shelf.title}</h2>
         <button type="button" className="category-shelf-see-all" onClick={() => onSearch(shelf.searchTerm)}>
@@ -771,6 +758,13 @@ export default function Explore() {
     }
   }
 
+  // BoardScene nodes scroll to their matching curated shelf on this page
+  // (node ids mirror CuratedShelf ids) instead of running a search.
+  const scrollToShelf = (id: string) => {
+    const el = document.getElementById(`shelf-${id}`)
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   // Derived
   const allCards = useMemo(() => flattenItems(rawResults), [rawResults])
 
@@ -1170,20 +1164,8 @@ export default function Explore() {
               </p>
             </header>
 
-            <div className="explore-quick-cats">
-              {QUICK_CATS.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  className="explore-quick-cat"
-                  onClick={() => seedSearch(cat.search)}
-                  aria-label={`Browse ${cat.title}`}
-                >
-                  <div className="explore-quick-cat-bg" style={{ backgroundImage: `url(${cat.image})` }} />
-                  <div className="explore-quick-cat-overlay" />
-                  <span className="explore-quick-cat-label">{cat.title}</span>
-                </button>
-              ))}
+            <div className="explore-board-scene">
+              <BoardScene onNodeSelect={scrollToShelf} />
             </div>
 
             {CURATED_SHELVES.map((shelf) => (
