@@ -41,6 +41,14 @@ import {
 import { useCart } from '../cart/CartContext'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import { callSchematic, type SchematicResult } from '../lib/schematic'
+import {
+  bomItemsFromBuild,
+  createBuild,
+  downloadBuildCsv,
+  getBuild,
+  updateBuild,
+  type BomItem,
+} from '../lib/builds'
 import SchematicViewer from './SchematicViewer'
 import SchematicSymbols from './SchematicSymbols'
 import './builder.css'
@@ -170,14 +178,67 @@ const POWERS: PickOption[] = [
 
 interface SkillOption {
   id: Exclude<Skill, ''>
-  emoji: string
+  icon: ReactNode
   name: string
   desc: string
 }
+const LedIcon = () => (
+  <svg viewBox="0 0 32 32" {...stroke} aria-hidden="true">
+    <path d="M16 4v6m0 12v6" />
+    <path d="M11 10h10l-5 12z" />
+    <path d="M11 22h10" />
+    <path d="m22 6 3-3m-1 7 4-2" />
+  </svg>
+)
+const SolderIcon = () => (
+  <svg viewBox="0 0 32 32" {...stroke} aria-hidden="true">
+    <path d="M5 27 15 17" />
+    <path d="m14 10 8 8-4 2-6-6z" />
+    <path d="m22 4 6 6-4 2-4-4z" />
+    <circle cx="6" cy="26" r="1" fill="currentColor" stroke="none" />
+  </svg>
+)
+const ChipIcon = () => (
+  <svg viewBox="0 0 32 32" {...stroke} aria-hidden="true">
+    <rect x="9" y="9" width="14" height="14" rx="1.5" />
+    <circle cx="13" cy="13" r="1" fill="currentColor" stroke="none" />
+    <path d="M12 9V5m8 4V5M12 27v-4m8 4v-4M9 12H5m4 8H5m22-8h-4m4 8h-4" />
+  </svg>
+)
+
+/** Silkscreen reference designators (R1, C2, U3…) derived from component
+ *  types, numbered per prefix in list order. Purely presentational. */
+function refDesPrefix(type?: string | null): string {
+  const t = (type ?? '').toLowerCase()
+  if (/resistor|potentiometer|thermistor/.test(t)) return 'R'
+  if (/capacitor/.test(t)) return 'C'
+  if (/inductor|ferrite|choke/.test(t)) return 'L'
+  if (/\bled\b|diode|rectifier/.test(t)) return 'D'
+  if (/transistor|mosfet|\bfet\b|\bbjt\b/.test(t)) return 'Q'
+  if (/crystal|oscillator|resonator/.test(t)) return 'Y'
+  if (/connector|header|jack|socket|terminal|\busb\b/.test(t)) return 'J'
+  if (/switch|button/.test(t)) return 'S'
+  if (/battery|cell/.test(t)) return 'BT'
+  if (/motor|servo|pump|fan/.test(t)) return 'M'
+  if (/fuse/.test(t)) return 'F'
+  if (/relay/.test(t)) return 'K'
+  if (/antenna/.test(t)) return 'ANT'
+  return 'U'
+}
+
+function assignRefDes(types: (string | null | undefined)[]): string[] {
+  const counts: Record<string, number> = {}
+  return types.map((t) => {
+    const p = refDesPrefix(t)
+    counts[p] = (counts[p] ?? 0) + 1
+    return `${p}${counts[p]}`
+  })
+}
+
 const SKILLS: SkillOption[] = [
-  { id: 'beginner', emoji: '🌱', name: 'Beginner', desc: "New to electronics. We'll include basic tools." },
-  { id: 'hobbyist', emoji: '🔧', name: 'Hobbyist', desc: "You have a breadboard. We'll skip the basics." },
-  { id: 'engineer', emoji: '⚙️', name: 'Engineer', desc: 'Full bench setup. Project-specific parts only.' },
+  { id: 'beginner', icon: <LedIcon />, name: 'Beginner', desc: "New to electronics. We'll include basic tools." },
+  { id: 'hobbyist', icon: <SolderIcon />, name: 'Hobbyist', desc: "You have a breadboard. We'll skip the basics." },
+  { id: 'engineer', icon: <ChipIcon />, name: 'Engineer', desc: 'Full bench setup. Project-specific parts only.' },
 ]
 
 const HOBBYIST_SPECIAL = [
@@ -312,6 +373,37 @@ function clearBuilderCache(): void {
   try { sessionStorage.removeItem(BUILDER_STATE_KEY) } catch { /* ignore */ }
 }
 
+/** Reconstruct a Builder slot from a saved BOM line item. Saved builds are a
+ *  normalized snapshot (no alternatives), so the loaded slot has the stored
+ *  part as its `selected` and an empty alternatives list — enough to re-render
+ *  the parts list, re-export CSV, and re-generate a schematic. */
+function slotFromBomItem(item: BomItem): ComponentBuild {
+  const selected: PartOption = {
+    provider: item.supplier ?? '',
+    title: item.mpn ?? item.component_type ?? 'Part',
+    manufacturer: item.manufacturer ?? null,
+    manufacturer_part_number: item.mpn ?? null,
+    supplier_part_number: null,
+    unit_price: item.unit_price ?? null,
+    min_order_qty: null,
+    price_currency: item.currency ?? null,
+    in_stock_quantity: null,
+    product_url: item.product_url ?? null,
+    image_url: null,
+    datasheet_url: item.datasheet_url ?? null,
+  }
+  return {
+    component_type: item.component_type ?? item.mpn ?? 'Part',
+    specs: {},
+    required: true,
+    role: item.role ?? null,
+    quantity: item.quantity ?? 1,
+    selected,
+    alternatives: [],
+    selection_reason: null,
+  }
+}
+
 export default function Builder() {
   useDocumentMeta('Project Builder')
 
@@ -377,6 +469,42 @@ export default function Builder() {
   const [schematic, setSchematic] = useState<SchematicResult | null>(null)
   const [schematicError, setSchematicError] = useState<string | null>(null)
   const [schematicView, setSchematicView] = useState<'block' | 'schematic'>('block')
+
+  // Server-side saved build. Once saved we keep the id so re-saving updates the
+  // same row and CSV export has something to point at.
+  const [savedBuildId, setSavedBuildId] = useState<number | null>(null)
+  type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+  const [saveState, setSaveState] = useState<SaveState>('idle')
+  const [saveError, setSaveError] = useState<string | null>(null)
+  // Guard so opening the same ?build=<id> doesn't re-hydrate on every render.
+  const loadedBuildRef = useRef<number | null>(null)
+
+  // Load a saved build when arrived at via /app/build?build=<id> (the "Open"
+  // action on the Saved Builds page). Hydrates the find-parts store so the
+  // parts list, CSV export, and schematic generation all work on the reload.
+  useEffect(() => {
+    const raw = new URLSearchParams(location.search).get('build')
+    if (!raw) return
+    const id = Number(raw)
+    if (!Number.isFinite(id) || loadedBuildRef.current === id) return
+    loadedBuildRef.current = id
+    let cancelled = false
+    void (async () => {
+      try {
+        const b = await getBuild(id)
+        if (cancelled) return
+        hydrateFindParts((b.bom_items || []).map(slotFromBomItem), [], null)
+        setSavedBuildId(b.id)
+        setDescription((prev) => prev || b.name)
+        setSaveState('saved')
+      } catch {
+        // Leave the Builder as-is if the build can't be loaded (deleted, not
+        // owned, etc.) — the user still has an empty form to work from.
+      }
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search])
 
   const [addedPartKeys, setAddedPartKeys] = useState<Set<string>>(new Set())
   const [swappingSlot, setSwappingSlot] = useState<number | null>(null)
@@ -656,6 +784,64 @@ export default function Builder() {
     }
   }
 
+  /** Derive a human name for the saved build from the project description. */
+  const buildName = (): string => {
+    const d = description.trim().replace(/\s+/g, ' ')
+    return d ? d.slice(0, 80) : 'Untitled build'
+  }
+
+  /** Create (or update, if already saved) the server-side snapshot from the
+   *  current find-parts run + schematic. Returns the build id. */
+  const ensureSaved = async (): Promise<number> => {
+    if (!partsBuild || partsBuild.length === 0) {
+      throw new Error('Find parts before saving a build.')
+    }
+    const bom_items = bomItemsFromBuild(partsBuild)
+    const schematicPayload = (schematic as unknown as Record<string, unknown>) ?? null
+    if (savedBuildId != null) {
+      await updateBuild(savedBuildId, {
+        name: buildName(),
+        bom_items,
+        schematic: schematicPayload,
+      })
+      return savedBuildId
+    }
+    const created = await createBuild({
+      name: buildName(),
+      bom_items,
+      schematic: schematicPayload,
+      source_session_id: sessionId,
+    })
+    setSavedBuildId(created.id)
+    return created.id
+  }
+
+  const handleSaveBuild = async () => {
+    setSaveState('saving')
+    setSaveError(null)
+    try {
+      await ensureSaved()
+      setSaveState('saved')
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save build.')
+      setSaveState('error')
+    }
+  }
+
+  const handleDownloadCsv = async () => {
+    setSaveError(null)
+    try {
+      // CSV renders from the server-side snapshot, so persist first.
+      const id = await ensureSaved()
+      setSavedBuildId(id)
+      setSaveState('saved')
+      await downloadBuildCsv(id, buildName())
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not export CSV.')
+      setSaveState('error')
+    }
+  }
+
   /** Swap a slot's selected pick with one of its alternatives. Hits the
    *  same backend endpoint the chat view uses; the in-place patch keeps the
    *  Builder's part list and the chat session aligned. */
@@ -799,7 +985,7 @@ export default function Builder() {
                 aria-pressed={skill === s.id}
                 disabled={isBusy}
               >
-                <span className="builder-pick-emoji" aria-hidden="true">{s.emoji}</span>
+                <span className="builder-pick-icon" aria-hidden="true">{s.icon}</span>
                 <span className="builder-pick-name">{s.name}</span>
                 <span className="builder-pick-desc">{s.desc}</span>
               </button>
@@ -1057,7 +1243,12 @@ export default function Builder() {
                 {bom.map((c, i) => (
                   <li key={`${c.type}-${i}`} className="builder-component">
                     <div>
-                      <div className="builder-component-type">{c.type || '—'}</div>
+                      <div className="builder-component-type">
+                        <span className="ui-refdes" aria-hidden="true">
+                          {assignRefDes(bom.map((b) => b.type))[i]}
+                        </span>
+                        {c.type || '—'}
+                      </div>
                       {c.role ? <div className="builder-component-meta">{c.role}</div> : null}
                       {c.reasoning ? (
                         <p className="builder-component-reasoning">{c.reasoning}</p>
@@ -1135,12 +1326,32 @@ export default function Builder() {
               >
                 {schematicPhase === 'loading' ? 'Generating schematic…' : 'Generate schematic →'}
               </button>
+              <button
+                type="button"
+                className="builder-submit builder-submit--ghost"
+                onClick={() => { void handleSaveBuild() }}
+                disabled={saveState === 'saving'}
+              >
+                {saveState === 'saving'
+                  ? 'Saving…'
+                  : saveState === 'saved'
+                    ? 'Saved ✓'
+                    : 'Save build'}
+              </button>
+              <button
+                type="button"
+                className="builder-submit builder-submit--ghost"
+                onClick={() => { void handleDownloadCsv() }}
+              >
+                Download CSV
+              </button>
               <button type="button" className="builder-submit" onClick={addAllSelected}>
                 Add all to cart
               </button>
             </div>
           </div>
 
+          {saveError ? <div className="builder-error" role="alert">{saveError}</div> : null}
           {compatibility ? <BuilderCompatBanner report={compatibility} /> : null}
           {swapError ? <div className="builder-error" role="alert">{swapError}</div> : null}
 
@@ -1150,6 +1361,9 @@ export default function Builder() {
             return (
               <article key={`${slot.component_type}-${idx}`} className="builder-slot">
                 <div className="builder-slot-head">
+                  <span className="ui-refdes ui-refdes--accent" aria-hidden="true">
+                    {assignRefDes(partsBuild.map((sl) => sl.component_type))[idx]}
+                  </span>
                   <span className="builder-slot-type">
                     {slot.component_type} × {slot.quantity}
                   </span>
@@ -1506,6 +1720,9 @@ function BomAgentV2Section({
             return (
               <article key={`${slot.component_type}-${idx}`} className="builder-slot">
                 <div className="builder-slot-head">
+                  <span className="ui-refdes ui-refdes--accent" aria-hidden="true">
+                    {assignRefDes(result!.bom.map((sl) => sl.component_type))[idx]}
+                  </span>
                   <span className="builder-slot-type">
                     {slot.component_type}
                     {slot.quantity > 1 ? ` × ${slot.quantity}` : ''}
@@ -1644,7 +1861,7 @@ function PartCard({
         <div className="builder-part-meta">
           <span>{fmt(part.unit_price)}</span>
           {part.in_stock_quantity != null && part.in_stock_quantity > 0 ? (
-            <span style={{ color: 'var(--color-blue)' }}>
+            <span style={{ color: 'var(--color-accent)' }}>
               {part.in_stock_quantity.toLocaleString()} in stock
             </span>
           ) : (

@@ -57,9 +57,8 @@
 .admin-sidebar-brand-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
-  background: var(--color-blue);
-  box-shadow: 0 0 10px var(--color-blue);
+  border-radius: 1px;
+  background: var(--color-accent);
 }
 
 .admin-sidebar-nav {
@@ -73,18 +72,20 @@
 }
 
 .admin-sidebar-link {
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
+  padding: 9px 12px 9px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--color-muted);
   text-decoration: none;
-  transition: color 0.12s, background 0.12s;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
 }
 .admin-sidebar-link:hover { color: var(--color-text); background: var(--tint-dim); }
 .admin-sidebar-link.active {
   color: var(--color-text);
-  background: var(--tint-blue);
+  background: var(--tint-accent);
+  border-left-color: var(--color-accent);
 }
 
 .admin-sidebar-footer {
@@ -142,7 +143,7 @@
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--color-blue);
+  color: var(--color-accent);
   margin: 0 0 14px;
 }
 
@@ -153,42 +154,60 @@
   gap: 14px;
 }
 
+/* Measurement cards: mono label under a short copper rule tick, value in
+   tabular figures — reads like an instrument readout, not a KPI tile. */
 .admin-stat-card {
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 18px 20px;
+  padding: 16px 20px 18px;
 }
 .admin-stat-card-label {
-  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   color: var(--color-muted);
-  margin: 0 0 8px;
+  margin: 0 0 10px;
+  padding-top: 8px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+  position: relative;
+}
+.admin-stat-card-label::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 2px;
+  background: var(--color-accent);
 }
 .admin-stat-card-value {
   font-family: var(--font-display);
+  font-stretch: 112%;
   font-weight: 800;
   font-size: 1.9rem;
   letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text);
   line-height: 1.1;
   margin: 0;
 }
 .admin-stat-card-sub {
   margin: 6px 0 0;
-  font-size: 0.78rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--color-muted);
 }
 
-/* Highlight variant for "zero results > 20" warning */
+/* Warning variant: orange rail + tint, not a filled card. */
 .admin-stat-card.warn {
-  background: color-mix(in srgb, var(--color-orange, #e8a55a) 12%, transparent);
-  border-color: color-mix(in srgb, var(--color-orange, #e8a55a) 45%, transparent);
+  border-left: 2px solid var(--color-orange);
+  background: var(--tint-orange);
 }
+.admin-stat-card.warn .admin-stat-card-label::before { background: var(--color-orange); }
 .admin-stat-card.warn .admin-stat-card-value {
-  color: var(--color-orange, #e8a55a);
+  color: var(--color-orange);
 }
 
 .admin-section-summary {
@@ -219,16 +238,23 @@
   text-align: left;
 }
 .admin-table tr:last-child td { border-bottom: none; }
+.admin-table tbody tr { transition: background 0.12s; }
+.admin-table tbody tr:hover { background: var(--tint-dim); }
 .admin-table th {
-  background: rgba(255, 255, 255, 0.03);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-raised);
   color: var(--color-muted);
+  font-family: var(--font-mono);
   text-transform: uppercase;
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  font-weight: 500;
 }
 .admin-table td.num,
 .admin-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.admin-table td.num { font-family: var(--font-mono); font-size: 0.82rem; }
 .admin-table-empty {
   padding: 36px 14px;
   text-align: center;
@@ -252,7 +278,7 @@
 .admin-th-sort:hover { color: var(--color-text); }
 .admin-th-sort-arrow {
   font-size: 0.7rem;
-  color: var(--color-blue);
+  color: var(--color-accent);
 }
 
 /* Filter bar (used on Users + Components pages) */
@@ -277,17 +303,17 @@
   border: 1px solid var(--color-border);
   color: var(--color-muted);
   padding: 6px 14px;
-  border-radius: var(--radius-pill);
+  border-radius: 4px;
   font-family: var(--font-display);
   font-size: 0.82rem;
   cursor: pointer;
   transition: all 0.12s;
 }
-.admin-tab:hover { color: var(--color-text); border-color: rgba(79, 142, 247, 0.4); }
+.admin-tab:hover { color: var(--color-text); border-color: color-mix(in srgb, var(--color-accent) 40%, transparent); }
 .admin-tab.active {
-  background: var(--color-blue);
-  color: #fff;
-  border-color: var(--color-blue);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
 }
 
 .admin-input,
@@ -304,8 +330,8 @@
 }
 .admin-input:focus,
 .admin-select:focus {
-  border-color: var(--color-blue);
-  box-shadow: 0 0 0 3px var(--glow-blue);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .admin-input { min-width: 220px; }
 .admin-input::placeholder { color: var(--color-muted); }
@@ -327,19 +353,19 @@
   gap: 6px;
 }
 .admin-btn:hover:not(:disabled) {
-  border-color: rgba(79, 142, 247, 0.5);
-  background: var(--tint-blue);
+  border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  background: var(--tint-accent);
 }
 .admin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .admin-btn-primary {
-  background: var(--color-blue);
-  border-color: var(--color-blue);
-  color: #fff;
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 .admin-btn-primary:hover:not(:disabled) {
-  background: var(--color-blue-hover);
-  border-color: var(--color-blue-hover);
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
 }
 
 /* Compact button used inside table rows. */
@@ -348,20 +374,20 @@
   font-size: 0.78rem;
 }
 .admin-btn-warn {
-  border-color: color-mix(in srgb, var(--color-orange, #e8a55a) 50%, transparent);
-  color: var(--color-orange, #e8a55a);
+  border-color: color-mix(in srgb, var(--color-orange) 50%, transparent);
+  color: var(--color-orange);
 }
 .admin-btn-warn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-orange, #e8a55a) 14%, transparent);
-  border-color: var(--color-orange, #e8a55a);
+  background: color-mix(in srgb, var(--color-orange) 14%, transparent);
+  border-color: var(--color-orange);
 }
 .admin-btn-danger {
-  border-color: color-mix(in srgb, var(--color-red, #d33) 50%, transparent);
-  color: var(--color-red, #d33);
+  border-color: color-mix(in srgb, var(--color-red) 50%, transparent);
+  color: var(--color-red);
 }
 .admin-btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-red, #d33) 14%, transparent);
-  border-color: var(--color-red, #d33);
+  background: color-mix(in srgb, var(--color-red) 14%, transparent);
+  border-color: var(--color-red);
 }
 
 /* Per-row action bar — keeps the Ban / Delete buttons inline with sane gaps. */
@@ -400,27 +426,27 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 10px;
-  border-radius: var(--radius-pill);
+  border-radius: 4px;
   font-family: var(--font-display);
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
 .admin-pill-green {
-  background: color-mix(in srgb, var(--color-blue) 12%, transparent);
-  color: var(--color-blue);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--color-accent);
 }
 .admin-pill-grey {
   background: var(--tint-dim);
   color: var(--color-muted);
 }
 .admin-pill-amber {
-  background: color-mix(in srgb, var(--color-orange, #e8a55a) 18%, transparent);
-  color: var(--color-orange, #e8a55a);
+  background: color-mix(in srgb, var(--color-orange) 18%, transparent);
+  color: var(--color-orange);
 }
 .admin-pill-red {
-  background: color-mix(in srgb, var(--color-red, #d33) 18%, transparent);
-  color: var(--color-red, #d33);
+  background: color-mix(in srgb, var(--color-red) 18%, transparent);
+  color: var(--color-red);
 }
 
 /* Loading + empty + error states */
@@ -432,10 +458,10 @@
   font-size: 0.9rem;
 }
 .admin-error {
-  background: color-mix(in srgb, var(--color-red, #d33) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-red, #d33) 40%, transparent);
+  background: color-mix(in srgb, var(--color-red) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-red) 40%, transparent);
   border-radius: var(--radius-md);
-  color: var(--color-red, #d33);
+  color: var(--color-red);
 }
 
 /* Refresh control on the dashboard */
@@ -497,9 +523,9 @@
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-red, #d33) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-red, #d33) 38%, transparent);
-  color: var(--color-red, #d33);
+  background: color-mix(in srgb, var(--color-red) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-red) 38%, transparent);
+  color: var(--color-red);
   font-size: 0.84rem;
 }
 
@@ -514,8 +540,7 @@
 .admin-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(8, 11, 21, 0.6);
-  backdrop-filter: blur(2px);
+  background: var(--color-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -531,7 +556,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 12px 36px color-mix(in srgb, var(--ink-900) 50%, transparent);
 }
 .admin-modal-title {
   margin: 0;

@@ -4,7 +4,7 @@
    ========================================================================== */
 
 .legal-shell {
-  max-width: 760px;
+  max-width: 72ch;
 }
 
 .legal-meta {
@@ -41,6 +41,7 @@
   margin-top: 40px;
 }
 
+/* Each h2 is a numbered section: § 01, § 02… with a copper hairline. */
 .legal-body h2 {
   margin: 36px 0 10px;
   font-family: var(--font-display);
@@ -53,6 +54,17 @@
 .legal-body h2:first-child {
   margin-top: 0;
 }
+.legal-body h2::before {
+  content: '§ ' counter(legal-section, decimal-leading-zero);
+  display: inline-block;
+  margin-right: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--color-accent);
+  transform: translateY(-1px);
+}
 
 .legal-body p {
   margin: 0 0 14px;
@@ -60,6 +72,7 @@
   line-height: 1.7;
   color: var(--text-muted);
 }
+.legal-body p strong { color: var(--color-text); }
 
 .legal-body strong {
   color: var(--text);

@@ -40,5 +40,14 @@ class UpdateProfileRequest(BaseModel):
     marketing_opt_in: bool | None = None
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=8, max_length=512)
+    password: str = Field(min_length=12, max_length=200)
+
+
 class MessageResponse(BaseModel):
     message: str

@@ -37,6 +37,8 @@
   }
 }
 
+/* Founder cards: fab-drawing crop marks in the corners instead of a
+   heavy border — the card reads as a framed drawing of the person. */
 .about-founder {
   display: flex;
   flex-direction: column;

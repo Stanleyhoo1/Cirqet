@@ -26,7 +26,6 @@ from app.schemas import (
     Element14SearchResponse,
     MouserSearchResponse,
     ProductSearchRequest,
-    ProductSearchResponse,
     RSComponentsSearchResponse,
 )
 from app.services.cache import cached_supplier_search
@@ -71,36 +70,6 @@ logger = logging.getLogger(__name__)
 _db_search_limit = rate_limit(bucket="search_db", max_requests=60, window_seconds=60.0)
 _supplier_search_limit = rate_limit(bucket="search_supplier", max_requests=20, window_seconds=60.0)
 _llm_search_limit = rate_limit(bucket="search_llm", max_requests=15, window_seconds=60.0)
-
-
-@router.post("/search/products", response_model=ProductSearchResponse, tags=["search"])
-async def search_products(
-    request: Request,
-    payload: ProductSearchRequest,
-    user: User = Depends(get_current_user),
-    _: None = Depends(_db_search_limit),
-):
-    keywords = payload.keywords.strip()
-    rows = await search_components(
-        request.app.state.pool,
-        keywords,
-        {"limit": payload.limit},
-    )
-    items = [
-        ProductSearchItem(
-            manufacturer_part_number=r.get("mpn") or "",
-            manufacturer=r.get("manufacturer") or "",
-            digikey_part_number=r.get("supplier_pn") or "",
-            description=r.get("description") or "",
-            unit_price=r.get("unit_price"),
-            in_stock_quantity=r.get("stock_qty"),
-            product_url=None,
-            datasheet_url=None,
-            image_url=None,
-        )
-        for r in rows
-    ]
-    return ProductSearchResponse(results=items, count=len(items))
 
 
 @router.post("/search/database", response_model=DatabaseSearchResponse, tags=["search"])

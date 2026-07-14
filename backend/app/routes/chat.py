@@ -52,6 +52,13 @@ _chat_turn_limit = rate_limit(bucket="chat_turn", max_requests=30, window_second
 # Daily ceiling per account — the burst limit above stops scripts, this one
 # bounds total spend. 300 turns/day is far past any honest sourcing session
 # but caps what a patient abuser (or leaked account) can burn in tokens.
+#
+# CAVEAT: this rides the in-process sliding-window limiter, so the "daily"
+# count is not durable — a backend restart resets it, and a second replica
+# would each keep their own count (effectively doubling the ceiling). That's
+# acceptable on the current single-container deployment. Before scaling
+# horizontally (or if durable daily spend caps become a hard requirement),
+# move this bucket to a shared store (Postgres/Redis) keyed by (user, UTC day).
 _chat_daily_limit = rate_limit(
     bucket="chat_daily",
     max_requests=int(os.getenv("CHAT_DAILY_MESSAGE_LIMIT", "300")),

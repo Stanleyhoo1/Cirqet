@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 export type ThemePref = 'auto' | 'dark' | 'light'
 
@@ -38,25 +38,49 @@ export function applyTheme(pref: ThemePref): void {
   document.documentElement.dataset.theme = effectiveTheme(pref)
 }
 
+/* Theme pref lives in a module-level store so every subscriber (Profile,
+   the sidebar toggle) sees the same value and re-renders on change. */
+let themePref: ThemePref | null = null
+const themeListeners = new Set<() => void>()
+let osListenerAttached = false
+
+function getThemePref(): ThemePref {
+  if (themePref === null) themePref = getStoredTheme()
+  return themePref
+}
+
+/* One app-lifetime OS listener; only acts while the pref is 'auto'. */
+function attachOsListener(): void {
+  if (osListenerAttached || typeof window === 'undefined') return
+  osListenerAttached = true
+  const mq = window.matchMedia('(prefers-color-scheme: light)')
+  mq.addEventListener?.('change', () => {
+    if (getThemePref() === 'auto') applyTheme('auto')
+  })
+}
+
+export function setThemePref(pref: ThemePref): void {
+  themePref = pref
+  try {
+    localStorage.setItem(THEME_KEY, pref)
+  } catch {
+    /* ignore */
+  }
+  applyTheme(pref)
+  for (const listener of themeListeners) listener()
+}
+
+function subscribeTheme(listener: () => void): () => void {
+  attachOsListener()
+  themeListeners.add(listener)
+  return () => {
+    themeListeners.delete(listener)
+  }
+}
+
 export function useTheme() {
-  const [pref, setPref] = useState<ThemePref>(getStoredTheme)
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(THEME_KEY, pref)
-    } catch {
-      /* ignore */
-    }
-    applyTheme(pref)
-
-    if (pref !== 'auto' || typeof window === 'undefined') return
-    const mq = window.matchMedia('(prefers-color-scheme: light)')
-    const handler = () => applyTheme('auto')
-    mq.addEventListener?.('change', handler)
-    return () => mq.removeEventListener?.('change', handler)
-  }, [pref])
-
-  return [pref, setPref] as const
+  const pref = useSyncExternalStore(subscribeTheme, getThemePref)
+  return [pref, setThemePref] as const
 }
 
 function readNotifs(): NotificationPrefs {

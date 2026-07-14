@@ -1,4 +1,4 @@
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { ChangeEvent, CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import DiscoveryLayout from '../layouts/DiscoveryLayout'
 import { Badge, EmptyState, Skeleton } from '../components/ui'
@@ -389,14 +389,15 @@ function CategoryShelf({
               </div>
             ))
           ) : (
-            items.map((c) => {
+            items.map((c, i) => {
               const added = cartHas(c.partNo)
               const saved = isSaved(c.partNo)
               return (
                 <article
                   key={c.cardId}
-                  className="mini-product-card"
+                  className="mini-product-card reflow-item"
                   onClick={() => onPartSelect(rawItemToPartDetail(c.raw))}
+                  style={{ '--reflow-i': Math.min(i, 8) } as CSSProperties}
                 >
                   <div className="mini-product-card-img">
                     {c.imageUrl
@@ -1060,7 +1061,7 @@ export default function Explore() {
                   }
                 />
               ) : (
-                visibleCards.map((c) => {
+                visibleCards.map((c, i) => {
                   const added = cartHas(c.partNo)
                   const saved = isSaved(c.partNo)
                   const stockBadge =
@@ -1071,9 +1072,9 @@ export default function Explore() {
                   return (
                     <article
                       key={c.cardId}
-                      className="search-result-card"
+                      className="search-result-card reflow-item"
                       onClick={() => setSelectedPart(rawItemToPartDetail(c.raw))}
-                      style={{ cursor: 'pointer' }}
+                      style={{ cursor: 'pointer', '--reflow-i': Math.min(i, 8) } as CSSProperties}
                     >
                       <div className="search-result-image">
                         {c.imageUrl ? <img src={c.imageUrl} alt="" /> : <span className="search-result-image-placeholder">IC</span>}

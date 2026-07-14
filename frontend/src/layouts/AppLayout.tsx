@@ -16,7 +16,8 @@ function readInitialCollapsed(): boolean {
   const stored = localStorage.getItem(COLLAPSE_KEY)
   if (stored === 'true') return true
   if (stored === 'false') return false
-  return typeof window !== 'undefined' && window.innerWidth < 768
+  // Matches the app.css narrow-viewport breakpoint (720px canonical set).
+  return typeof window !== 'undefined' && window.innerWidth < 720
 }
 
 export default function AppLayout() {

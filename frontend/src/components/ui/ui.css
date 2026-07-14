@@ -3,27 +3,51 @@
    All `.ui-*` classes are owned by src/components/ui/ React components.
    ========================================================================== */
 
-/* ----- Badge ------------------------------------------------------------- */
+/* ----- Badge — silkscreen chip: mono, square-cornered, thin-framed ------- */
 .ui-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  padding: 4px 9px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
 }
 
-.ui-badge--green  { background: var(--tint-green);  color: var(--color-green); }
-.ui-badge--blue   { background: var(--tint-blue);   color: var(--color-blue); }
-.ui-badge--orange { background: var(--tint-orange); color: var(--color-orange); }
-.ui-badge--red    { background: var(--tint-red);    color: var(--color-red); }
-.ui-badge--dim    { background: var(--tint-dim);    color: var(--color-muted); }
+.ui-badge--green  { background: var(--tint-green);  color: var(--color-green);  border-color: color-mix(in srgb, var(--color-green) 30%, transparent); }
+.ui-badge--blue   { background: var(--tint-accent); color: var(--color-accent); border-color: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+.ui-badge--orange { background: var(--tint-orange); color: var(--color-orange); border-color: color-mix(in srgb, var(--color-orange) 30%, transparent); }
+.ui-badge--red    { background: var(--tint-red);    color: var(--color-red);    border-color: color-mix(in srgb, var(--color-red) 30%, transparent); }
+.ui-badge--dim    { background: var(--tint-dim);    color: var(--color-muted);  border-color: var(--color-border); }
+
+/* ----- RefDes — the reference-designator eyebrow (U1, BOM, NET…) --------- */
+.ui-refdes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.ui-refdes--accent {
+  color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
 
 /* ----- Button ------------------------------------------------------------ */
 .ui-btn {
@@ -52,13 +76,14 @@
 .ui-btn--md { padding: 11px 20px; font-size: 0.92rem; }
 
 .ui-btn--primary {
-  background: var(--color-blue);
-  color: #fff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 .ui-btn--primary:hover:not(:disabled) {
-  background: var(--color-blue-hover);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px var(--glow-blue);
+  background: var(--color-accent-hover);
+}
+.ui-btn--primary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .ui-btn--ghost {
@@ -68,16 +93,16 @@
 }
 .ui-btn--ghost:hover:not(:disabled) {
   background: var(--tint-dim);
-  border-color: #2a3046;
+  border-color: var(--color-border-strong);
 }
 
 .ui-btn--danger {
   background: var(--tint-red);
   color: var(--color-red);
-  border-color: rgba(245, 85, 106, 0.35);
+  border-color: color-mix(in srgb, var(--color-red) 35%, transparent);
 }
 .ui-btn--danger:hover:not(:disabled) {
-  background: rgba(245, 85, 106, 0.22);
+  background: color-mix(in srgb, var(--color-red) 22%, transparent);
   border-color: var(--color-red);
 }
 
@@ -91,9 +116,7 @@
 }
 
 .ui-card:hover {
-  transform: translateY(-2px);
-  border-color: #2a3046;
-  box-shadow: var(--shadow-card);
+  border-color: var(--color-border-strong);
 }
 
 /* ----- PageHeader -------------------------------------------------------- */
@@ -113,9 +136,10 @@
 
 .ui-page-header-title {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-stretch: 112%;
+  font-weight: 700;
   font-size: clamp(1.6rem, 3vw, 2.2rem);
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
   line-height: 1.25;
   color: var(--color-text);
   margin: 0;
@@ -136,7 +160,7 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .ui-page-header {
     flex-direction: column;
     align-items: flex-start;
@@ -153,7 +177,7 @@
   padding: 56px 24px;
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
-  background: rgba(20, 24, 33, 0.4);
+  background: color-mix(in srgb, var(--color-bg) 40%, transparent);
 }
 
 .ui-empty-icon {
@@ -193,7 +217,7 @@
   background: linear-gradient(
     90deg,
     var(--color-card) 0%,
-    rgba(255, 255, 255, 0.05) 50%,
+    color-mix(in srgb, var(--color-text) 5%, transparent) 50%,
     var(--color-card) 100%
   );
   background-size: 200% 100%;
@@ -209,9 +233,12 @@
   .ui-skeleton { animation: none; opacity: 0.6; }
 }
 
-/* ----- Route fade transition (200ms in) -------------------------------- */
+/* ----- Solder-reflow transitions -----------------------------------------
+   Entrances settle like a component placed into paste: rise, one subtle
+   overshoot, settle. Fast enough to never feel like a loading state.
+   (Entrance translateY is fine — the design rule bans hover lifts.) */
 .route-fade {
-  animation: route-fade-in 200ms ease-out both;
+  animation: reflow-in 240ms cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
 
 /* Opacity only — a transform here (even the translateY(0) end state kept
@@ -223,5 +250,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-fade { animation: none; }
+  .route-fade,
+  .reflow-item {
+    animation: none;
+  }
 }

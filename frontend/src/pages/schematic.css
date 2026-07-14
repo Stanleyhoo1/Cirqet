@@ -5,18 +5,18 @@
 .schematic-messages {
   margin-bottom: 12px;
   padding: 8px 12px;
-  background: var(--color-bg-secondary, #f8fafc);
-  border: 1px solid var(--color-border, #e2e8f0);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   font-size: 13px;
-  color: var(--color-text-secondary, #64748b);
+  color: var(--color-muted);
 }
 
 .schematic-messages summary {
   cursor: pointer;
   user-select: none;
   font-weight: 500;
-  color: var(--color-text, #1e293b);
+  color: var(--color-text);
 }
 
 .schematic-messages ul {
@@ -30,19 +30,19 @@
 }
 
 .schematic-msg-error {
-  color: #dc2626;
+  color: var(--color-red);
 }
 
 .schematic-msg-warning {
-  color: #d97706;
+  color: var(--color-orange);
 }
 
 .schematic-svg-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid #1e293b;
+  border: 1px solid #24332c;
   border-radius: 8px;
-  background: #0f172a;
+  background: #0c1210;
 }
 
 .schematic-svg {
