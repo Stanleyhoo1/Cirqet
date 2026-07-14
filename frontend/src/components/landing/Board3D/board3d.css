@@ -1,0 +1,461 @@
+/* ==========================================================================
+   3D teardown board — CSS-3D assembled PCB that explodes on scroll.
+   The scroller carries --p (0–1, useScrollProgress); every lift/opacity
+   below derives from it. Board surfaces use the sanctioned --board-* /
+   --led-* primitives (theme-invariant: the board is a physical object,
+   dark in both themes). No blur, no glow shadows — depth comes from
+   neutral scrim gradients and geometry.
+
+   preserve-3d rules: nothing between .b3d-viewport and the parts may set
+   overflow, opacity or filter. Readable text lives only in the unrotated
+   .b3d-callouts overlay.
+   ========================================================================== */
+
+.b3d-scroller {
+  position: relative;
+  height: 300vh; /* dwell assembled at the start, hold exploded at the end */
+  /* Effective progress: the explosion completes at 80% of the pinned
+     travel, then the finished scene HOLDS for the remaining scroll — a
+     beat of stillness before the page continues. Everything below
+     animates from --pe, never --p directly. */
+  --pe: min(1, calc(var(--p, 0) * 1.25));
+}
+
+/* The stage pins for the full viewport with the board anchored LOW —
+   the assembled board sits near the bottom edge so the explosion has the
+   entire upper viewport to expand into without clipping. */
+.b3d-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* Responsive downscale happens OUTSIDE the perspective element so the
+   camera geometry stays identical at every size. */
+.b3d-fit {
+  transform: scale(var(--b3d-scale, 1));
+}
+
+.b3d-viewport {
+  perspective: 1400px;
+  width: 480px;
+  height: 320px;
+  /* The projected board extends ~150px below its layout box (the near
+     edge grows under perspective); this margin puts the visible board
+     edge just above the viewport bottom. */
+  margin-bottom: 60px;
+}
+
+.b3d-world {
+  position: relative;
+  width: 480px;
+  height: 320px;
+  transform-style: preserve-3d;
+  /* The board turns in your hands as it opens: tilts up 13° and swings
+     36° across the explosion. */
+  transform: rotateX(calc(56deg - var(--pe, 0) * 13deg))
+    rotateZ(calc(-35deg + var(--pe, 0) * 36deg));
+}
+
+/* ----- Board slab ---------------------------------------------------------- */
+.b3d-board {
+  position: absolute;
+  inset: 0;
+  background: var(--board-mask);
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--board-silk) 14%, transparent);
+  transform-style: preserve-3d;
+}
+
+/* FR-4 substrate edges (the two faces the camera can see). */
+.b3d-edge {
+  position: absolute;
+  background: color-mix(in srgb, var(--copper-300) 22%, var(--board-mask));
+}
+.b3d-edge--front {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 12px;
+  transform-origin: top;
+  transform: rotateX(-90deg);
+}
+.b3d-edge--right {
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 12px;
+  transform-origin: left;
+  transform: rotateY(90deg);
+}
+
+/* Silkscreen + copper print on the top face. */
+.b3d-silk {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.b3d-traces path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--copper-400) 30%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.b3d-fp {
+  fill: none;
+  stroke: color-mix(in srgb, var(--board-silk) 26%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.b3d-fp-ref {
+  fill: color-mix(in srgb, var(--board-silk) 55%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+.b3d-pad {
+  fill: color-mix(in srgb, var(--copper-400) 80%, var(--board-mask));
+}
+.b3d-legend {
+  fill: color-mix(in srgb, var(--board-silk) 38%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+.b3d-hole {
+  fill: var(--color-bg);
+  stroke: color-mix(in srgb, var(--board-silk) 30%, transparent);
+  stroke-width: 1.5;
+}
+
+/* Ground shadow per footprint — stays on the board plane and fades as the
+   part rises. Neutral scrim only. */
+.b3d-shadow {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-scrim), transparent 72%);
+  /* Fade only once the explosion window opens (parts start at --pe 0.24). */
+  opacity: clamp(0.12, calc(0.5 - max(0, calc(var(--pe, 0) - 0.24)) * 0.55), 0.5);
+}
+
+/* ----- Parts (extruded-flat system) ---------------------------------------- */
+/* Top face = the div (detailed); bottom face = ::before pushed back to the
+   board; corner shading = ::after.
+   --t is the part's normalized flight progress: 0 until --start, 1 at
+   p=1. Each part flies along its own vector — lateral (--sx/--sy) scatter
+   in board-plane coordinates, lift (+z), and a slight spin. */
+.b3d-part {
+  position: absolute;
+  transform-style: preserve-3d;
+  --t: max(0, calc((var(--pe, 0) - var(--start)) / (1 - var(--start))));
+  transform: translate3d(
+      calc(var(--sx, 0px) * var(--t)),
+      calc(var(--sy, 0px) * var(--t)),
+      calc(var(--depth) + var(--lift, 0px) * var(--t))
+    )
+    rotateZ(calc(var(--rz, 0deg) * var(--t)));
+}
+.b3d-part::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--board-mask) 65%, var(--wall-base, var(--board-mask-edge)));
+  transform: translateZ(calc(-1 * var(--depth)));
+}
+.b3d-part::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* Top-face lighting: sheen from the upper-left, falloff to the SE. */
+  background:
+    linear-gradient(315deg, transparent 62%, color-mix(in srgb, var(--board-silk) 13%, transparent)),
+    linear-gradient(135deg, transparent 55%, var(--color-scrim) 135%);
+  pointer-events: none;
+}
+
+/* Extrusion walls — four side faces folded down from the top face, shaded
+   for light from the upper-left (N/W lit, S mid, E darkest). Each part
+   sets --wall-base to its body material so edges match (ceramic resistors
+   have pale sides, epoxy modules dark ones). */
+.b3d-wall {
+  position: absolute;
+  backface-visibility: visible;
+}
+.b3d-wall--n {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--depth);
+  transform-origin: top;
+  transform: rotateX(-90deg);
+  background: color-mix(in srgb, var(--board-silk) 22%, var(--wall-base, var(--board-mask-edge)));
+}
+.b3d-wall--s {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--depth);
+  transform-origin: top;
+  transform: rotateX(-90deg);
+  background: color-mix(in srgb, var(--board-mask) 40%, var(--wall-base, var(--board-mask-edge)));
+}
+.b3d-wall--w {
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--depth);
+  transform-origin: left;
+  transform: rotateY(90deg);
+  background: color-mix(in srgb, var(--board-silk) 10%, var(--wall-base, var(--board-mask-edge)));
+}
+.b3d-wall--e {
+  left: 100%;
+  top: 0;
+  bottom: 0;
+  width: var(--depth);
+  transform-origin: left;
+  transform: rotateY(90deg);
+  background: color-mix(in srgb, var(--board-mask) 62%, var(--wall-base, var(--board-mask-edge)));
+}
+
+/* Flex ribbon draping off the module's lower edge. */
+.b3d-eink-fpc {
+  position: absolute;
+  left: 30%;
+  right: 36%;
+  top: 100%;
+  height: 12px;
+  transform-origin: top;
+  transform: rotateX(-64deg);
+  border-radius: 0 0 2px 2px;
+  background: color-mix(in srgb, var(--board-mask) 35%, var(--board-mask-edge));
+}
+
+/* Component-accurate detail overlay (partArt.tsx): castellations, chip
+   layouts, laser markings. Pads overhang the body edges — keep visible. */
+.b3d-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Per-part body shells: the full top-face art is drawn by partArt.tsx;
+   these set the wall/bottom material and the radius the box inherits. */
+.b3d-part--mcu {
+  --wall-base: var(--cmp-epoxy);
+  border-radius: 4px;
+}
+.b3d-part--eink {
+  --wall-base: var(--cmp-epoxy);
+  border-radius: 4px;
+}
+.b3d-part--sensor {
+  --wall-base: var(--cmp-steel-dark);
+  border-radius: 2px;
+}
+.b3d-part--charger {
+  --wall-base: var(--board-mask-edge);
+  border-radius: 4px;
+}
+.b3d-part--crystal {
+  --wall-base: var(--cmp-steel-dark);
+  border-radius: 5px;
+}
+.b3d-part--resistor {
+  --wall-base: color-mix(in srgb, var(--cmp-ceramic) 70%, var(--cmp-steel));
+  border-radius: 1px;
+}
+
+/* Etched / printed type inside the part SVGs. */
+.b3d-etch {
+  fill: color-mix(in srgb, var(--cmp-epoxy) 80%, transparent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.b3d-etch--sub { font-size: 6.5px; opacity: 0.75; letter-spacing: 0.22em; }
+.b3d-ink {
+  fill: color-mix(in srgb, var(--cmp-epoxy) 92%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.b3d-ink--big {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.b3d-ink--tiny {
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  opacity: 0.72;
+}
+
+/* Flex ribbon under the e-ink is drawn by .b3d-eink-fpc (above). */
+
+/* Pin header: black shroud with real standing gold pins. */
+.b3d-part--header {
+  --wall-base: var(--cmp-epoxy);
+  background: var(--cmp-epoxy);
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--cmp-steel) 40%, transparent);
+}
+.b3d-pin {
+  position: absolute;
+  left: var(--pin-x);
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, -50%);
+  transform-style: preserve-3d;
+}
+.b3d-pin-shaft {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5px;
+  height: 10px;
+  transform-origin: top;
+  transform: rotateX(90deg);
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--cmp-gold) 70%, var(--cmp-epoxy)),
+    var(--cmp-gold)
+  );
+}
+.b3d-pin-tip {
+  position: absolute;
+  inset: 0;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--cmp-gold) 80%, var(--cmp-silver));
+  transform: translateZ(10px);
+}
+
+/* Electrolytic cap: aluminum top drawn by CapArt; sleeve = 12 shaded
+   segments (dark PVC + bright polarity stripe) standing at the rim. */
+.b3d-part--cap {
+  --wall-base: var(--cmp-epoxy);
+  border-radius: 50%;
+  transform-style: preserve-3d;
+}
+.b3d-cap-seg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: var(--depth);
+  transform-origin: top center;
+  /* Spin to the rim angle, step outward, fold down — a cylinder wall. */
+  transform: translate(-50%, 0) rotateZ(var(--seg-rot)) translateY(17px) rotateX(-90deg);
+}
+/* ----- Screen-space callouts ------------------------------------------------ */
+.b3d-callouts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.b3d-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.b3d-leader {
+  stroke: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+  opacity: clamp(0, calc((var(--pe, 0) - var(--start, 0)) * 6), 1);
+}
+
+.b3d-callout {
+  position: absolute;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  opacity: clamp(0, calc((var(--pe, 0) - var(--start, 0)) * 6), 1);
+}
+.b3d-callout-ref {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--color-accent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+  border-radius: 3px;
+  padding: 1px 6px;
+  line-height: 1.3;
+}
+.b3d-callout-mpn {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+.b3d-callout-price {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+/* ----- Responsive / static fallbacks ---------------------------------------- */
+@media (max-width: 960px) {
+  .b3d-fit { --b3d-scale: 0.78; }
+  .b3d-stage {
+    height: 500px;
+    top: calc(50vh - 250px);
+  }
+  .b3d-callout-mpn { font-size: 0.74rem; }
+}
+
+/* Mobile + reduced motion: static exploded itemized state (--p pinned at 0.9).
+   The author !important custom property deliberately overrides the hook's
+   inline --p so the scene is deterministic without scroll mechanics. */
+@media (max-width: 720px) {
+  .b3d-scroller {
+    height: auto;
+    --p: 0.9 !important;
+  }
+  .b3d-stage {
+    position: static;
+    height: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .b3d-fit { --b3d-scale: 0.58; }
+  /* The unscaled layout box is much taller than the 0.58-scale visual —
+     clamp it with negative margins so the callout row sits close below. */
+  .b3d-viewport { margin: -30px 0 -40px; }
+  .b3d-leaders { display: none; }
+  /* Callouts become a plain itemized row under the board. */
+  .b3d-callouts {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 18px;
+    padding: 0 16px;
+  }
+  .b3d-callout { position: static; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .b3d-scroller {
+    height: auto;
+    --p: 0.9 !important;
+  }
+  .b3d-stage { position: static; }
+}

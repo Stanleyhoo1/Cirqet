@@ -2,10 +2,12 @@ import { useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import PcbPage from '../components/pcb/PcbPage'
+import Section from '../components/pcb/Section'
 import BatteryScrollbar from '../components/pcb/BatteryScrollbar'
 import HeroAppFrame from '../components/pcb/HeroAppFrame'
 import HowItWorks from '../components/pcb/HowItWorks'
 import SocialProof from '../components/pcb/SocialProof'
+import Board3D from '../components/landing/Board3D/Board3D'
 
 // Section anchors the old landing page exposed (bookmarks, marketing posts).
 // The sections no longer exist, so map each to its nearest replacement.
@@ -87,6 +89,16 @@ export default function LandingV2() {
       </section>
 
       <HowItWorks />
+
+      <Section
+        id="teardown"
+        label="Every part, itemized"
+        title="See the whole build come apart."
+        body="Scroll to lift each component off the board. Every part is a real, sourced line item — with its reference designator, manufacturer number, and live price."
+        center
+      >
+        <Board3D />
+      </Section>
 
       <SocialProof />
 

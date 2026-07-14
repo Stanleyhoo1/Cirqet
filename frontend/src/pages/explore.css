@@ -11,6 +11,12 @@
   margin-bottom: 2.5rem;
 }
 
+/* Board-scene browser on the Explore homepage — space it off the shelves
+   that follow. */
+.explore-board-scene {
+  margin-bottom: 3rem;
+}
+
 .explore-quick-cat {
   position: relative;
   height: 92px;
