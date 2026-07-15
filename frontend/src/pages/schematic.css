@@ -47,6 +47,33 @@
 
 .schematic-svg {
   display: block;
-  /* min-width keeps the diagram from squishing on narrow viewports */
+  /* min-width keeps the diagram from squishing on narrow viewports.
+     The symbols viewer (which is pan/zoomable and drives its own width via
+     the SVG viewBox) overrides this to min-width: 0 inline so it fits the
+     container instead of forcing horizontal overflow. */
   min-width: 1800px;
+}
+
+/* Reset-view control for the pan/zoomable symbols schematic. */
+.schematic-reset-view {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 6px 12px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-card) 88%, transparent);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.schematic-reset-view:hover {
+  background: var(--color-card);
+  border-color: var(--color-accent);
 }

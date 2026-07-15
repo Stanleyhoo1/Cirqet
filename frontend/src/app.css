@@ -358,6 +358,15 @@
   .app-sidebar-logout { width: 40px; height: 40px; padding: 0; justify-content: center; }
 }
 
+/* Saved Builds page — same shell padding as the other /app pages so the
+   content clears the sidebar instead of sitting flush against it. */
+.saved-builds-page {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--page-pad) var(--page-pad) 80px;
+}
+
 /* Search page */
 .search-page-shell {
   max-width: 1100px;
