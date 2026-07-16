@@ -29,10 +29,22 @@
   background: var(--color-bg);
   pointer-events: none;
 }
-.board-corner--tl { top: 10px; left: 10px; }
-.board-corner--tr { top: 10px; right: 10px; }
-.board-corner--bl { bottom: 10px; left: 10px; }
-.board-corner--br { bottom: 10px; right: 10px; }
+.board-corner--tl {
+  top: 10px;
+  left: 10px;
+}
+.board-corner--tr {
+  top: 10px;
+  right: 10px;
+}
+.board-corner--bl {
+  bottom: 10px;
+  left: 10px;
+}
+.board-corner--br {
+  bottom: 10px;
+  right: 10px;
+}
 
 .board-fab-legend {
   position: absolute;
@@ -85,8 +97,12 @@
 }
 
 @keyframes board-trace-flow {
-  from { stroke-dashoffset: 300; }
-  to { stroke-dashoffset: 0; }
+  from {
+    stroke-dashoffset: 300;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .board-scene[data-active='sensors'] .board-trace-under[data-node='sensors'],
@@ -117,7 +133,9 @@
 }
 
 /* Mobile spine is hidden on desktop. */
-.board-spine { display: none; }
+.board-spine {
+  display: none;
+}
 
 /* ----- Peripheral nodes (breakout boards) --------------------------------- */
 .board-nodes {
@@ -153,7 +171,9 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
 }
 
 /* Four mounting holes in the card corners. */
@@ -163,10 +183,30 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at 7px 7px, var(--board-mask) 0 1.5px, color-mix(in srgb, var(--board-silk) 40%, transparent) 1.5px 3px, transparent 3px),
-    radial-gradient(circle at calc(100% - 7px) 7px, var(--board-mask) 0 1.5px, color-mix(in srgb, var(--board-silk) 40%, transparent) 1.5px 3px, transparent 3px),
-    radial-gradient(circle at 7px calc(100% - 7px), var(--board-mask) 0 1.5px, color-mix(in srgb, var(--board-silk) 40%, transparent) 1.5px 3px, transparent 3px),
-    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), var(--board-mask) 0 1.5px, color-mix(in srgb, var(--board-silk) 40%, transparent) 1.5px 3px, transparent 3px);
+    radial-gradient(
+      circle at 7px 7px,
+      var(--board-mask) 0 1.5px,
+      color-mix(in srgb, var(--board-silk) 40%, transparent) 1.5px 3px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at calc(100% - 7px) 7px,
+      var(--board-mask) 0 1.5px,
+      color-mix(in srgb, var(--board-silk) 40%, transparent) 1.5px 3px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at 7px calc(100% - 7px),
+      var(--board-mask) 0 1.5px,
+      color-mix(in srgb, var(--board-silk) 40%, transparent) 1.5px 3px,
+      transparent 3px
+    ),
+    radial-gradient(
+      circle at calc(100% - 7px) calc(100% - 7px),
+      var(--board-mask) 0 1.5px,
+      color-mix(in srgb, var(--board-silk) 40%, transparent) 1.5px 3px,
+      transparent 3px
+    );
 }
 
 .board-node:is(:hover, :focus-visible) {
@@ -189,7 +229,9 @@
   border: 1px solid color-mix(in srgb, var(--board-silk) 22%, transparent);
   border-radius: 3px;
   padding: 1px 5px;
-  transition: color 0.18s, border-color 0.18s;
+  transition:
+    color 0.18s,
+    border-color 0.18s;
 }
 .board-node:is(:hover, :focus-visible) .board-node-refdes {
   color: var(--copper-300);
@@ -262,8 +304,12 @@
     transparent 6px 13px
   );
 }
-.board-mcu-pins--left { left: clamp(-5px, -0.45cqw, -3px); }
-.board-mcu-pins--right { right: clamp(-5px, -0.45cqw, -3px); }
+.board-mcu-pins--left {
+  left: clamp(-5px, -0.45cqw, -3px);
+}
+.board-mcu-pins--right {
+  right: clamp(-5px, -0.45cqw, -3px);
+}
 
 .board-mcu-body {
   position: absolute;
@@ -309,11 +355,26 @@
 
 /* Activity blink: two quick pulses, then a rest — an idle firmware loop. */
 @keyframes led-heartbeat {
-  0%, 4% { opacity: 1; }
-  8%, 12% { opacity: 0.15; }
-  16%, 22% { opacity: 1; }
-  26%, 58% { opacity: 0.2; }
-  62%, 100% { opacity: 1; }
+  0%,
+  4% {
+    opacity: 1;
+  }
+  8%,
+  12% {
+    opacity: 0.15;
+  }
+  16%,
+  22% {
+    opacity: 1;
+  }
+  26%,
+  58% {
+    opacity: 0.2;
+  }
+  62%,
+  100% {
+    opacity: 1;
+  }
 }
 
 /* RF shield can: brushed metal, legend etched into it. */
@@ -400,15 +461,23 @@
   animation: pixel-blink 0.9s steps(2, start) infinite;
 }
 @keyframes oled-scroll {
-  to { transform: translateX(-26px); } /* exactly one wave period */
+  to {
+    transform: translateX(-26px);
+  } /* exactly one wave period */
 }
 @keyframes pixel-blink {
-  from { opacity: 1; }
-  to { opacity: 0.15; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.15;
+  }
 }
 
 /* Sensors — radar ping rings. */
-.na-sensor-dot { fill: var(--copper-300); }
+.na-sensor-dot {
+  fill: var(--copper-300);
+}
 .na-sensor-ring {
   fill: none;
   stroke: var(--oled-glow);
@@ -424,8 +493,14 @@
   animation-delay: 0.8s;
 }
 @keyframes sensor-ping {
-  from { transform: scale(0.35); opacity: 0.9; }
-  to { transform: scale(1.15); opacity: 0; }
+  from {
+    transform: scale(0.35);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.15);
+    opacity: 0;
+  }
 }
 
 /* Motors — rotor spin. */
@@ -434,7 +509,9 @@
   stroke: color-mix(in srgb, var(--board-silk) 35%, transparent);
   stroke-width: 1.5;
 }
-.na-motor-hub { fill: var(--board-silk); }
+.na-motor-hub {
+  fill: var(--board-silk);
+}
 .na-motor-blade {
   stroke: var(--board-silk);
   stroke-width: 2.5;
@@ -448,7 +525,9 @@
   animation: rotor-spin 0.9s linear infinite;
 }
 @keyframes rotor-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Wireless — antenna radiating arcs. */
@@ -457,7 +536,9 @@
   stroke-width: 2;
   stroke-linecap: round;
 }
-.na-rf-tip { fill: var(--copper-300); }
+.na-rf-tip {
+  fill: var(--copper-300);
+}
 .na-rf-arc {
   fill: none;
   stroke: var(--oled-glow);
@@ -468,11 +549,20 @@
 .board-node:is(:hover, :focus-visible) .na-rf-arc {
   animation: rf-pulse 1.5s infinite;
 }
-.board-node:is(:hover, :focus-visible) .na-rf-arc--2 { animation-delay: 0.25s; }
-.board-node:is(:hover, :focus-visible) .na-rf-arc--3 { animation-delay: 0.5s; }
+.board-node:is(:hover, :focus-visible) .na-rf-arc--2 {
+  animation-delay: 0.25s;
+}
+.board-node:is(:hover, :focus-visible) .na-rf-arc--3 {
+  animation-delay: 0.5s;
+}
 @keyframes rf-pulse {
-  0%, 100% { opacity: 0.15; }
-  30% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  30% {
+    opacity: 1;
+  }
 }
 
 /* Power — ripple in, smoothing cap, DC out. */
@@ -513,11 +603,19 @@
   animation: cap-ripple 1.8s ease-out infinite;
 }
 @keyframes ripple-flow {
-  to { stroke-dashoffset: -11; }
+  to {
+    stroke-dashoffset: -11;
+  }
 }
 @keyframes cap-ripple {
-  from { transform: scale(0.6); opacity: 0.8; }
-  to { transform: scale(1.35); opacity: 0; }
+  from {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
 }
 
 /* Passives — resistor color bands reading out in sequence. */
@@ -530,18 +628,35 @@
   stroke: color-mix(in srgb, var(--copper-300) 40%, transparent);
   stroke-width: 1;
 }
-.na-res-band { opacity: 0.5; }
-.na-res-band--1 { fill: var(--color-orange); }
-.na-res-band--2 { fill: var(--color-green); }
-.na-res-band--3 { fill: var(--color-accent); }
+.na-res-band {
+  opacity: 0.5;
+}
+.na-res-band--1 {
+  fill: var(--color-orange);
+}
+.na-res-band--2 {
+  fill: var(--color-green);
+}
+.na-res-band--3 {
+  fill: var(--color-accent);
+}
 .board-node:is(:hover, :focus-visible) .na-res-band {
   animation: band-step 1.2s infinite;
 }
-.board-node:is(:hover, :focus-visible) .na-res-band--2 { animation-delay: 0.4s; }
-.board-node:is(:hover, :focus-visible) .na-res-band--3 { animation-delay: 0.8s; }
+.board-node:is(:hover, :focus-visible) .na-res-band--2 {
+  animation-delay: 0.4s;
+}
+.board-node:is(:hover, :focus-visible) .na-res-band--3 {
+  animation-delay: 0.8s;
+}
 @keyframes band-step {
-  0%, 100% { opacity: 0.45; }
-  33% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  33% {
+    opacity: 1;
+  }
 }
 
 /* ==========================================================================
@@ -557,7 +672,9 @@
     padding: 20px 16px 34px 46px;
   }
 
-  .board-copper { display: none; }
+  .board-copper {
+    display: none;
+  }
 
   .board-spine {
     display: block;
@@ -591,21 +708,29 @@
     height: auto;
     transform: none;
   }
-  .board-mcu:is(:hover, :focus-visible) { transform: none; }
+  .board-mcu:is(:hover, :focus-visible) {
+    transform: none;
+  }
   .board-mcu-body {
     position: relative;
     inset: auto;
     padding: 14px;
     gap: 10px;
   }
-  .board-mcu-shield { padding: 14px 10px; }
+  .board-mcu-shield {
+    padding: 14px 10px;
+  }
   .board-mcu-pins {
     top: 12%;
     bottom: 12%;
     width: 4px;
   }
-  .board-mcu-pins--left { left: -2px; }
-  .board-mcu-pins--right { right: -2px; }
+  .board-mcu-pins--left {
+    left: -2px;
+  }
+  .board-mcu-pins--right {
+    right: -2px;
+  }
 
   .board-nodes {
     display: flex;
@@ -637,22 +762,47 @@
     padding: 12px 14px;
     gap: 12px;
   }
-  .board-node-refdes { align-self: center; font-size: 0.6rem; }
-  .board-node-art { flex: 0 0 64px; width: auto; }
-  .board-node-art svg { max-height: 38px; }
+  .board-node-refdes {
+    align-self: center;
+    font-size: 0.6rem;
+  }
+  .board-node-art {
+    flex: 0 0 64px;
+    width: auto;
+  }
+  .board-node-art svg {
+    max-height: 38px;
+  }
   .board-node-label {
     flex: 1;
     font-size: 0.88rem;
     white-space: normal;
     text-align: left;
   }
-  .board-node:is(:hover, :focus-visible) { transform: none; }
+  .board-node:is(:hover, :focus-visible) {
+    transform: none;
+  }
 
-  .board-fab-legend { right: 16px; bottom: 10px; }
-  .board-corner--tl, .board-corner--tr { top: 8px; }
-  .board-corner--tl, .board-corner--bl { left: 8px; }
-  .board-corner--tr, .board-corner--br { right: 8px; }
-  .board-corner--bl, .board-corner--br { bottom: 8px; }
+  .board-fab-legend {
+    right: 16px;
+    bottom: 10px;
+  }
+  .board-corner--tl,
+  .board-corner--tr {
+    top: 8px;
+  }
+  .board-corner--tl,
+  .board-corner--bl {
+    left: 8px;
+  }
+  .board-corner--tr,
+  .board-corner--br {
+    right: 8px;
+  }
+  .board-corner--bl,
+  .board-corner--br {
+    bottom: 8px;
+  }
 }
 
 /* ==========================================================================
@@ -665,7 +815,10 @@
   .board-spine-flow {
     animation: none;
   }
-  .board-spine-flow { stroke-dasharray: 10 12; opacity: 0.7; }
+  .board-spine-flow {
+    stroke-dasharray: 10 12;
+    opacity: 0.7;
+  }
 
   .board-scene[data-active] .board-trace-flow[data-node] {
     animation: none;
@@ -681,26 +834,39 @@
     transform: translate(-50%, -50%);
   }
 
-  .board-node:is(:hover, :focus-visible) :is(
-    .na-oled-wave,
-    .na-oled-pixel,
-    .na-sensor-ring,
-    .na-motor-rotor,
-    .na-rf-arc,
-    .na-power-ripple,
-    .na-power-ring,
-    .na-res-band
-  ) {
+  .board-node:is(:hover, :focus-visible)
+    :is(
+      .na-oled-wave,
+      .na-oled-pixel,
+      .na-sensor-ring,
+      .na-motor-rotor,
+      .na-rf-arc,
+      .na-power-ripple,
+      .na-power-ring,
+      .na-res-band
+    ) {
     animation: none;
   }
   /* Freeze at legible mid-frames. */
-  .board-node:is(:hover, :focus-visible) .na-sensor-ring { opacity: 0.55; }
-  .board-node:is(:hover, :focus-visible) .na-rf-arc { opacity: 0.7; }
-  .board-node:is(:hover, :focus-visible) .na-power-ring { opacity: 0.4; }
-  .board-node:is(:hover, :focus-visible) .na-res-band { opacity: 1; }
-  .board-node:is(:hover, :focus-visible) .na-oled-pixel { opacity: 1; }
+  .board-node:is(:hover, :focus-visible) .na-sensor-ring {
+    opacity: 0.55;
+  }
+  .board-node:is(:hover, :focus-visible) .na-rf-arc {
+    opacity: 0.7;
+  }
+  .board-node:is(:hover, :focus-visible) .na-power-ring {
+    opacity: 0.4;
+  }
+  .board-node:is(:hover, :focus-visible) .na-res-band {
+    opacity: 1;
+  }
+  .board-node:is(:hover, :focus-visible) .na-oled-pixel {
+    opacity: 1;
+  }
 }
 
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
-  .board-mcu:is(:hover, :focus-visible) { transform: none; }
+  .board-mcu:is(:hover, :focus-visible) {
+    transform: none;
+  }
 }

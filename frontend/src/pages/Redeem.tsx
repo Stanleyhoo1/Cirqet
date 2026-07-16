@@ -33,10 +33,18 @@ const SUCCESS_REDIRECT_DELAY_MS = 2000
 const PENDING_REDEEM_CODE_KEY = 'pending_redeem_code'
 
 function readPendingRedeemCode(): string | null {
-  try { return sessionStorage.getItem(PENDING_REDEEM_CODE_KEY) } catch { return null }
+  try {
+    return sessionStorage.getItem(PENDING_REDEEM_CODE_KEY)
+  } catch {
+    return null
+  }
 }
 function clearPendingRedeemCode(): void {
-  try { sessionStorage.removeItem(PENDING_REDEEM_CODE_KEY) } catch { /* ignore */ }
+  try {
+    sessionStorage.removeItem(PENDING_REDEEM_CODE_KEY)
+  } catch {
+    /* ignore */
+  }
 }
 
 function formatExpiry(iso: string): string {
@@ -46,7 +54,10 @@ function formatExpiry(iso: string): string {
 }
 
 export default function Redeem() {
-  useDocumentMeta('Redeem a code', 'Activate Pro or Teams access on CirqetAI by redeeming a promo code.')
+  useDocumentMeta(
+    'Redeem a code',
+    'Activate Pro or Teams access on CirqetAI by redeeming a promo code.',
+  )
   const { user, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -91,7 +102,11 @@ export default function Redeem() {
     // back here without the stash if storage is unavailable). The
     // post-signup remount of /redeem reads either source and auto-fires.
     if (!user) {
-      try { sessionStorage.setItem(PENDING_REDEEM_CODE_KEY, trimmed) } catch { /* ignore */ }
+      try {
+        sessionStorage.setItem(PENDING_REDEEM_CODE_KEY, trimmed)
+      } catch {
+        /* ignore */
+      }
       const params = new URLSearchParams({
         redirect: '/redeem',
         code: trimmed,
@@ -110,7 +125,7 @@ export default function Redeem() {
       // the response shape ever drops `message`.
       setSuccess(
         data.message ||
-        `${data.tier.charAt(0).toUpperCase() + data.tier.slice(1)} access activated until ${formatted}`,
+          `${data.tier.charAt(0).toUpperCase() + data.tier.slice(1)} access activated until ${formatted}`,
       )
       window.setTimeout(() => {
         navigate('/explore', { replace: true })
@@ -166,7 +181,9 @@ export default function Redeem() {
           </p>
 
           <form className="pcb-redeem-card" onSubmit={onSubmit} noValidate>
-            <label className="pcb-redeem-label" htmlFor="redeem-code">Code</label>
+            <label className="pcb-redeem-label" htmlFor="redeem-code">
+              Code
+            </label>
             <input
               id="redeem-code"
               className="pcb-redeem-input"
@@ -189,7 +206,9 @@ export default function Redeem() {
                 <span className="pcb-redeem-success-sub">Redirecting…</span>
               </div>
             ) : error ? (
-              <p className="pcb-redeem-error" role="alert">{error}</p>
+              <p className="pcb-redeem-error" role="alert">
+                {error}
+              </p>
             ) : null}
 
             <button
@@ -201,9 +220,13 @@ export default function Redeem() {
             </button>
 
             <p className="pcb-redeem-foot">
-              {user
-                ? <Link to="/profile">Back to profile</Link>
-                : <>Already have an account? <Link to="/login">Sign in</Link></>}
+              {user ? (
+                <Link to="/profile">Back to profile</Link>
+              ) : (
+                <>
+                  Already have an account? <Link to="/login">Sign in</Link>
+                </>
+              )}
             </p>
           </form>
         </div>

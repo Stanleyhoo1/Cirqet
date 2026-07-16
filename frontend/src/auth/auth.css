@@ -93,7 +93,10 @@
   font-weight: 500;
   font-size: 0.86rem;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.12s;
 }
 .auth-social-btn:hover {
   background: var(--tint-dim);
@@ -160,7 +163,9 @@
   color: var(--color-accent);
   text-decoration: none;
 }
-.auth-link:hover { text-decoration: underline; }
+.auth-link:hover {
+  text-decoration: underline;
+}
 
 .auth-input {
   background: var(--color-card);
@@ -171,9 +176,13 @@
   font-size: 0.95rem;
   padding: 11px 14px;
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
-.auth-input::placeholder { color: var(--color-muted); }
+.auth-input::placeholder {
+  color: var(--color-muted);
+}
 .auth-input:focus {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
@@ -274,8 +283,13 @@
   accent-color: var(--color-accent);
   cursor: pointer;
 }
-.auth-consent-text { flex: 1; }
-.auth-consent-text strong { color: var(--color-text); font-weight: 600; }
+.auth-consent-text {
+  flex: 1;
+}
+.auth-consent-text strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
 
 .auth-submit {
   background: var(--color-accent);
@@ -288,10 +302,18 @@
   font-size: 0.95rem;
   cursor: pointer;
   margin-top: 6px;
-  transition: background 0.15s, transform 0.12s;
+  transition:
+    background 0.15s,
+    transform 0.12s;
 }
-.auth-submit:hover { background: var(--color-accent-hover); }
-.auth-submit:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.auth-submit:hover {
+  background: var(--color-accent-hover);
+}
+.auth-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
 
 /* Footer link below card -------------------------------------------------- */
 .auth-footer {
@@ -306,7 +328,9 @@
   text-decoration: none;
   font-weight: 600;
 }
-.auth-footer a:hover { color: var(--color-accent); }
+.auth-footer a:hover {
+  color: var(--color-accent);
+}
 
 .auth-back {
   display: inline-flex;
@@ -317,9 +341,15 @@
   text-decoration: none;
   margin-top: 20px;
 }
-.auth-back:hover { color: var(--color-text); }
+.auth-back:hover {
+  color: var(--color-text);
+}
 
 @media (max-width: 560px) {
-  .auth-card { padding: 24px 18px; }
-  .auth-social-row { grid-template-columns: 1fr; }
+  .auth-card {
+    padding: 24px 18px;
+  }
+  .auth-social-row {
+    grid-template-columns: 1fr;
+  }
 }

@@ -63,9 +63,8 @@ export default function LandingV2() {
           </h1>
 
           <p className="pcb-hero-sub">
-            CirqetAI turns a plain-English project description into a priced,
-            compatibility-checked, ready-to-order BOM, sourced live across 10
-            distributor catalogs.
+            CirqetAI turns a plain-English project description into a priced, compatibility-checked,
+            ready-to-order BOM, sourced live across 10 distributor catalogs.
           </p>
 
           <div className="pcb-hero-ctas">

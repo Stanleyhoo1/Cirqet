@@ -25,7 +25,8 @@ async function mockChatSessions(page: import('@playwright/test').Page) {
     // Session detail — the frontend may address it by id or public_id.
     if (
       method === 'GET' &&
-      (path === '/api/chat/sessions/1' || path === `/api/chat/sessions/${CHAT_SESSION_SUMMARY.public_id}`)
+      (path === '/api/chat/sessions/1' ||
+        path === `/api/chat/sessions/${CHAT_SESSION_SUMMARY.public_id}`)
     ) {
       return route.fulfill({
         status: 200,

@@ -2,12 +2,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, EmptyState, PageHeader, Skeleton } from '../components/ui'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
-import {
-  deleteBuild,
-  downloadBuildCsv,
-  listBuilds,
-  type SavedBuildSummary,
-} from '../lib/builds'
+import { deleteBuild, downloadBuildCsv, listBuilds, type SavedBuildSummary } from '../lib/builds'
 
 /**
  * /builds — list of the user's server-side saved build snapshots. Each row
@@ -32,7 +27,9 @@ export default function SavedBuilds() {
     }
   }, [])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
 
   const handleDelete = async (id: number) => {
     setBusyId(id)
@@ -64,7 +61,11 @@ export default function SavedBuilds() {
         subtitle="BOMs and schematics you've saved. They persist across devices and reloads."
       />
 
-      {error ? <div className="builder-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="builder-error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       {builds === null ? (
         <div style={{ display: 'grid', gap: 12 }}>
@@ -116,7 +117,9 @@ export default function SavedBuilds() {
                     variant="ghost"
                     size="sm"
                     disabled={busyId === b.id}
-                    onClick={() => { void handleDownload(b) }}
+                    onClick={() => {
+                      void handleDownload(b)
+                    }}
                   >
                     Download CSV
                   </Button>
@@ -124,7 +127,9 @@ export default function SavedBuilds() {
                     variant="danger"
                     size="sm"
                     disabled={busyId === b.id}
-                    onClick={() => { void handleDelete(b.id) }}
+                    onClick={() => {
+                      void handleDelete(b.id)
+                    }}
                   >
                     Delete
                   </Button>

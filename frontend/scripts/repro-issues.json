@@ -332,24 +332,13 @@
       "id": "net_vin",
       "label": "Pump Supply Rail",
       "type": "power",
-      "connections": [
-        "J1.VIN",
-        "U2.VIN",
-        "U4.COM"
-      ]
+      "connections": ["J1.VIN", "U2.VIN", "U4.COM"]
     },
     {
       "id": "net_5v",
       "label": "5V Rail",
       "type": "power",
-      "connections": [
-        "U2.VOUT",
-        "U1.VCC",
-        "C1.+",
-        "C2.+",
-        "U4.COIL+",
-        "D_RELAY_U4.K"
-      ]
+      "connections": ["U2.VOUT", "U1.VCC", "C1.+", "C2.+", "U4.COIL+", "D_RELAY_U4.K"]
     },
     {
       "id": "net_gnd",
@@ -374,59 +363,37 @@
       "id": "net_moisture_signal",
       "label": "Moisture Analog Out",
       "type": "signal",
-      "connections": [
-        "U3.AOUT",
-        "U1.A0"
-      ]
+      "connections": ["U3.AOUT", "U1.A0"]
     },
     {
       "id": "net_relay_control",
       "label": "Relay Control Signal",
       "type": "signal",
-      "connections": [
-        "U4.COIL-",
-        "Q_RELAY_U4.D",
-        "D_RELAY_U4.A"
-      ]
+      "connections": ["U4.COIL-", "Q_RELAY_U4.D", "D_RELAY_U4.A"]
     },
     {
       "id": "net_pump_switched",
       "label": "Relay NO to Pump",
       "type": "signal",
-      "connections": [
-        "U4.NO",
-        "J2.PUMP_POS",
-        "D1.K"
-      ]
+      "connections": ["U4.NO", "J2.PUMP_POS", "D1.K"]
     },
     {
       "id": "net_3v3",
       "label": "3.3V",
       "type": "power",
-      "connections": [
-        "U1.3V3",
-        "U3.VCC",
-        "C3.+"
-      ]
+      "connections": ["U1.3V3", "U3.VCC", "C3.+"]
     },
     {
       "id": "net_relay_drv_u4",
       "label": "RELAY_DRV",
       "type": "signal",
-      "connections": [
-        "U1.D7",
-        "R_RELAY_U4.1"
-      ]
+      "connections": ["U1.D7", "R_RELAY_U4.1"]
     },
     {
       "id": "net_relay_gate_u4",
       "label": "RELAY_GATE",
       "type": "signal",
-      "connections": [
-        "R_RELAY_U4.2",
-        "R_RELAY_PD_U4.1",
-        "Q_RELAY_U4.G"
-      ]
+      "connections": ["R_RELAY_U4.2", "R_RELAY_PD_U4.1", "Q_RELAY_U4.G"]
     }
   ],
   "warnings": []

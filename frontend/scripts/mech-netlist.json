@@ -1,33 +1,80 @@
 {
   "nodes": [
-    { "id": "U1", "label": "ESP32 Microcontroller", "type": "mcu", "pins": [
-      { "id": "VCC", "label": "3V3", "side": "left" },
-      { "id": "GND", "label": "GND", "side": "left" },
-      { "id": "IO4", "label": "IO4", "side": "right" },
-      { "id": "IO5", "label": "IO5", "side": "right" }
-    ]},
-    { "id": "U2", "label": "DHT22 Sensor", "type": "sensor", "pins": [
-      { "id": "VCC", "label": "VCC", "side": "left" },
-      { "id": "GND", "label": "GND", "side": "left" },
-      { "id": "DATA", "label": "DATA", "side": "right" }
-    ]},
-    { "id": "R1", "label": "10kohm DATA pull-up", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] },
-    { "id": "J1", "label": "USB-C Power Input", "type": "connector", "pins": [
-      { "id": "VBUS", "label": "VBUS" }, { "id": "GND", "label": "GND" }
-    ]},
+    {
+      "id": "U1",
+      "label": "ESP32 Microcontroller",
+      "type": "mcu",
+      "pins": [
+        { "id": "VCC", "label": "3V3", "side": "left" },
+        { "id": "GND", "label": "GND", "side": "left" },
+        { "id": "IO4", "label": "IO4", "side": "right" },
+        { "id": "IO5", "label": "IO5", "side": "right" }
+      ]
+    },
+    {
+      "id": "U2",
+      "label": "DHT22 Sensor",
+      "type": "sensor",
+      "pins": [
+        { "id": "VCC", "label": "VCC", "side": "left" },
+        { "id": "GND", "label": "GND", "side": "left" },
+        { "id": "DATA", "label": "DATA", "side": "right" }
+      ]
+    },
+    {
+      "id": "R1",
+      "label": "10kohm DATA pull-up",
+      "type": "resistor",
+      "pins": [{ "id": "1" }, { "id": "2" }]
+    },
+    {
+      "id": "J1",
+      "label": "USB-C Power Input",
+      "type": "connector",
+      "pins": [
+        { "id": "VBUS", "label": "VBUS" },
+        { "id": "GND", "label": "GND" }
+      ]
+    },
     { "id": "ENC1", "label": "Plastic Enclosure", "type": "enclosure", "pins": [] },
-    { "id": "TUBE1", "label": "Silicone Tubing 6mm", "type": "tubing", "pins": [
-      { "id": "A", "label": "in" }, { "id": "B", "label": "out" }
-    ]},
+    {
+      "id": "TUBE1",
+      "label": "Silicone Tubing 6mm",
+      "type": "tubing",
+      "pins": [
+        { "id": "A", "label": "in" },
+        { "id": "B", "label": "out" }
+      ]
+    },
     { "id": "BB1", "label": "Half-size Breadboard", "type": "breadboard", "pins": [] },
     { "id": "MNT1", "label": "DIN Rail Mounting Bracket", "type": "mount", "pins": [] },
     { "id": "SCR1", "label": "M3 Screw 8mm", "type": "fastener", "pins": [] },
-    { "id": "T1", "label": "Silicone Tube Section", "type": "tube", "pins": [{ "id": "1" }, { "id": "2" }] }
+    {
+      "id": "T1",
+      "label": "Silicone Tube Section",
+      "type": "tube",
+      "pins": [{ "id": "1" }, { "id": "2" }]
+    }
   ],
   "nets": [
-    { "id": "net_3v3", "label": "3V3", "type": "power", "connections": ["J1.VBUS", "U1.VCC", "U2.VCC", "R1.1"] },
-    { "id": "net_gnd", "label": "GND", "type": "ground", "connections": ["J1.GND", "U1.GND", "U2.GND"] },
-    { "id": "net_data", "label": "DATA", "type": "signal", "connections": ["U1.IO4", "U2.DATA", "R1.2", "TUBE1.A"] }
+    {
+      "id": "net_3v3",
+      "label": "3V3",
+      "type": "power",
+      "connections": ["J1.VBUS", "U1.VCC", "U2.VCC", "R1.1"]
+    },
+    {
+      "id": "net_gnd",
+      "label": "GND",
+      "type": "ground",
+      "connections": ["J1.GND", "U1.GND", "U2.GND"]
+    },
+    {
+      "id": "net_data",
+      "label": "DATA",
+      "type": "signal",
+      "connections": ["U1.IO4", "U2.DATA", "R1.2", "TUBE1.A"]
+    }
   ],
   "warnings": [],
   "validation_errors": []

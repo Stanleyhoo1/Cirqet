@@ -174,7 +174,11 @@
   border-radius: inherit;
   /* Top-face lighting: sheen from the upper-left, falloff to the SE. */
   background:
-    linear-gradient(315deg, transparent 62%, color-mix(in srgb, var(--board-silk) 13%, transparent)),
+    linear-gradient(
+      315deg,
+      transparent 62%,
+      color-mix(in srgb, var(--board-silk) 13%, transparent)
+    ),
     linear-gradient(135deg, transparent 55%, var(--color-scrim) 135%);
   pointer-events: none;
 }
@@ -283,7 +287,11 @@
   font-weight: 700;
   letter-spacing: 0.14em;
 }
-.b3d-etch--sub { font-size: 6.5px; opacity: 0.75; letter-spacing: 0.22em; }
+.b3d-etch--sub {
+  font-size: 6.5px;
+  opacity: 0.75;
+  letter-spacing: 0.22em;
+}
 .b3d-ink {
   fill: color-mix(in srgb, var(--cmp-epoxy) 92%, transparent);
   font-family: var(--font-mono);
@@ -413,12 +421,16 @@
 
 /* ----- Responsive / static fallbacks ---------------------------------------- */
 @media (max-width: 960px) {
-  .b3d-fit { --b3d-scale: 0.78; }
+  .b3d-fit {
+    --b3d-scale: 0.78;
+  }
   .b3d-stage {
     height: 500px;
     top: calc(50vh - 250px);
   }
-  .b3d-callout-mpn { font-size: 0.74rem; }
+  .b3d-callout-mpn {
+    font-size: 0.74rem;
+  }
 }
 
 /* Mobile + reduced motion: static exploded itemized state (--p pinned at 0.9).
@@ -435,11 +447,17 @@
     flex-direction: column;
     justify-content: flex-start;
   }
-  .b3d-fit { --b3d-scale: 0.58; }
+  .b3d-fit {
+    --b3d-scale: 0.58;
+  }
   /* The unscaled layout box is much taller than the 0.58-scale visual —
      clamp it with negative margins so the callout row sits close below. */
-  .b3d-viewport { margin: -30px 0 -40px; }
-  .b3d-leaders { display: none; }
+  .b3d-viewport {
+    margin: -30px 0 -40px;
+  }
+  .b3d-leaders {
+    display: none;
+  }
   /* Callouts become a plain itemized row under the board. */
   .b3d-callouts {
     position: static;
@@ -449,7 +467,9 @@
     gap: 8px 18px;
     padding: 0 16px;
   }
-  .b3d-callout { position: static; }
+  .b3d-callout {
+    position: static;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -457,5 +477,7 @@
     height: auto;
     --p: 0.9 !important;
   }
-  .b3d-stage { position: static; }
+  .b3d-stage {
+    position: static;
+  }
 }

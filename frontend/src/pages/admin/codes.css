@@ -45,7 +45,9 @@
   color: var(--color-muted);
 }
 
-.admin-row-inactive td { opacity: 0.55; }
+.admin-row-inactive td {
+  opacity: 0.55;
+}
 
 /* Code text — monospace + click-to-copy affordance */
 .admin-codes-code-cell {
@@ -76,7 +78,9 @@
   color: var(--color-muted);
   transition: color 0.12s;
 }
-.admin-codes-code-copy.is-copied { color: var(--color-green); }
+.admin-codes-code-copy.is-copied {
+  color: var(--color-green);
+}
 
 /* ----- Pill colours (added: blue + purple) ---------------------------- */
 .admin-pill-blue {
@@ -89,7 +93,9 @@
 }
 
 /* ----- Generate-codes modal (sized larger than the ban modal) -------- */
-.admin-codes-modal { width: min(560px, 100%); }
+.admin-codes-modal {
+  width: min(560px, 100%);
+}
 
 .admin-codes-form {
   display: flex;
@@ -156,7 +162,9 @@
   padding: 6px 8px;
   border-radius: var(--radius-sm);
 }
-.admin-codes-generated-list li:hover { background: var(--tint-dim); }
+.admin-codes-generated-list li:hover {
+  background: var(--tint-dim);
+}
 
 /* ----- Redemptions slide-over ----------------------------------------- */
 .admin-slideover-backdrop {
@@ -178,8 +186,14 @@
   animation: admin-slideover-in 180ms ease-out;
 }
 @keyframes admin-slideover-in {
-  from { transform: translateX(40px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
 }
 .admin-slideover-head {
   display: flex;
@@ -220,7 +234,10 @@
   font-size: 0.92rem;
 }
 .admin-table-compact th,
-.admin-table-compact td { padding: 9px 10px; font-size: 0.82rem; }
+.admin-table-compact td {
+  padding: 9px 10px;
+  font-size: 0.82rem;
+}
 
 /* ----- Toast (used for "X users downgraded") -------------------------- */
 .admin-toast {
@@ -240,8 +257,14 @@
   animation: admin-toast-in 180ms ease-out;
 }
 @keyframes admin-toast-in {
-  from { transform: translate(-50%, 8px); opacity: 0; }
-  to { transform: translate(-50%, 0); opacity: 1; }
+  from {
+    transform: translate(-50%, 8px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
 }
 
 /* ----- Generic error block (reused by users page too via .admin-error) - */

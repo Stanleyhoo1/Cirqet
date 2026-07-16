@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { mockApi, sseNamedResponse, TEST_USER, V2_COMPLETE_PAYLOAD } from './support/mocks'
 
-const DESCRIPTION =
-  'A battery-powered bluetooth temperature sensor that lasts 6 months on a CR2032'
+const DESCRIPTION = 'A battery-powered bluetooth temperature sensor that lasts 6 months on a CR2032'
 
 /** The Builder runs the v2 agentic flow (VITE_USE_BOM_AGENT_V2=true is pinned
  *  in playwright.config.ts): POST /api/find-parts-v2 streams named SSE frames

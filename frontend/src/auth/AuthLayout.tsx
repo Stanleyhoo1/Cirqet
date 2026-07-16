@@ -16,7 +16,9 @@ export default function AuthLayout({ title, subtitle, children, footer }: AuthLa
       <div className="auth-shell">
         <Link to="/" className="auth-logo" aria-label="CirqetAI home">
           <img src="/Circut_Logo.png" alt="" aria-hidden="true" className="auth-logo-icon" />
-          <span>cirqet<span className="brand-ai">AI</span></span>
+          <span>
+            cirqet<span className="brand-ai">AI</span>
+          </span>
         </Link>
 
         <section className="auth-card">
@@ -26,7 +28,9 @@ export default function AuthLayout({ title, subtitle, children, footer }: AuthLa
         </section>
 
         {footer ? <p className="auth-footer">{footer}</p> : null}
-        <Link to="/" className="auth-back">← Back to home</Link>
+        <Link to="/" className="auth-back">
+          ← Back to home
+        </Link>
       </div>
     </div>
   )

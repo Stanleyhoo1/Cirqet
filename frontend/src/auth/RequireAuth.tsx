@@ -9,14 +9,16 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
   // Wait for the initial /auth/me round-trip before deciding.
   if (loading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'var(--color-muted)',
-        fontFamily: 'var(--font-body)',
-      }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'var(--color-muted)',
+          fontFamily: 'var(--font-body)',
+        }}
+      >
         Loading…
       </div>
     )

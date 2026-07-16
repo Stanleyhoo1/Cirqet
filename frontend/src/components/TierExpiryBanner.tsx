@@ -26,10 +26,18 @@ const DISMISS_KEY = 'cirqet_tier_expiry_banner_dismissed'
  *  can dismiss within a single session, but a fresh tab brings the
  *  banner back so they don't lose track of their trial. */
 function isDismissedThisSession(): boolean {
-  try { return sessionStorage.getItem(DISMISS_KEY) === '1' } catch { return false }
+  try {
+    return sessionStorage.getItem(DISMISS_KEY) === '1'
+  } catch {
+    return false
+  }
 }
 function markDismissed(): void {
-  try { sessionStorage.setItem(DISMISS_KEY, '1') } catch { /* private mode — fine */ }
+  try {
+    sessionStorage.setItem(DISMISS_KEY, '1')
+  } catch {
+    /* private mode — fine */
+  }
 }
 
 export default function TierExpiryBanner() {
@@ -40,9 +48,15 @@ export default function TierExpiryBanner() {
   useEffect(() => {
     let cancelled = false
     fetchMyAccess()
-      .then((r) => { if (!cancelled) setData(r) })
-      .catch(() => { if (!cancelled) setError(true) })
-    return () => { cancelled = true }
+      .then((r) => {
+        if (!cancelled) setData(r)
+      })
+      .catch(() => {
+        if (!cancelled) setError(true)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   if (error || !data) return null
@@ -63,18 +77,26 @@ export default function TierExpiryBanner() {
   // primary signal that the UI's affordances changed; user can't dismiss.
 
   return (
-    <div className={`tier-banner${isExpired ? ' is-expired' : ''}`} role={isExpired ? 'alert' : 'status'}>
-      <span className="tier-banner-icon" aria-hidden="true">⏳</span>
+    <div
+      className={`tier-banner${isExpired ? ' is-expired' : ''}`}
+      role={isExpired ? 'alert' : 'status'}
+    >
+      <span className="tier-banner-icon" aria-hidden="true">
+        ⏳
+      </span>
       <span className="tier-banner-text">
         {isExpired ? (
           <>
-            <strong>Your {data.tier === 'pro' ? 'Pro' : 'Teams'} trial has ended.</strong>{' '}
-            You're now on the free plan.
+            <strong>Your {data.tier === 'pro' ? 'Pro' : 'Teams'} trial has ended.</strong> You're
+            now on the free plan.
           </>
         ) : (
           <>
             Your {data.tier === 'pro' ? 'Pro' : 'Teams'} access expires in{' '}
-            <strong>{days} day{days === 1 ? '' : 's'}</strong>.
+            <strong>
+              {days} day{days === 1 ? '' : 's'}
+            </strong>
+            .
           </>
         )}
       </span>
@@ -85,7 +107,10 @@ export default function TierExpiryBanner() {
         <button
           type="button"
           className="tier-banner-dismiss"
-          onClick={() => { markDismissed(); setDismissed(true) }}
+          onClick={() => {
+            markDismissed()
+            setDismissed(true)
+          }}
           aria-label="Dismiss"
         >
           ×

@@ -30,9 +30,9 @@
 
 .theme-pcb {
   /* Surfaces */
-  --bg: #0a0f0e;                       /* near-black, faint solder-mask green tint */
-  --bg-elevated: #121a18;              /* cards / raised surfaces */
-  --border: rgba(120, 200, 180, 0.1);  /* faint teal-tinted hairline */
+  --bg: #0a0f0e; /* near-black, faint solder-mask green tint */
+  --bg-elevated: #121a18; /* cards / raised surfaces */
+  --border: rgba(120, 200, 180, 0.1); /* faint teal-tinted hairline */
 
   /* Text */
   --text: #eaf2ef;
@@ -41,7 +41,7 @@
   /* Accents — use sparingly (see ONE ACCENT RULE above) */
   --accent-blue: #024879;
   --accent-green: #005542;
-  --copper: #63481c;                   /* trace / detail accent — dark bronze */
+  --copper: #63481c; /* trace / detail accent — dark bronze */
   /* Signature gradient — built from --copper so it matches the PCB traces
      exactly. Dark enough that fills take LIGHT text (var(--text)). */
   --grad-signature: linear-gradient(
@@ -55,8 +55,8 @@
   --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --tracking-tight: -0.02em;           /* headings */
-  --leading-body: 1.6;                 /* body copy */
+  --tracking-tight: -0.02em; /* headings */
+  --leading-body: 1.6; /* body copy */
 
   /* Layout */
   --content-max: 1140px;

@@ -65,19 +65,110 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<PublicFade><LandingV2 /></PublicFade>} />
-        <Route path="/about" element={<PublicFade><About /></PublicFade>} />
-        <Route path="/pricing" element={<PublicFade><Pricing /></PublicFade>} />
-        <Route path="/suppliers" element={<PublicFade><Suppliers /></PublicFade>} />
-        <Route path="/changelog" element={<PublicFade><Changelog /></PublicFade>} />
-        <Route path="/contact" element={<PublicFade><Contact /></PublicFade>} />
-        <Route path="/privacy" element={<PublicFade><Privacy /></PublicFade>} />
-        <Route path="/terms" element={<PublicFade><Terms /></PublicFade>} />
-        <Route path="/login" element={<PublicFade><Login /></PublicFade>} />
-        <Route path="/signup" element={<PublicFade><Signup /></PublicFade>} />
-        <Route path="/forgot" element={<PublicFade><ForgotPassword /></PublicFade>} />
-        <Route path="/reset-password" element={<PublicFade><ResetPassword /></PublicFade>} />
-        <Route path="/redeem" element={<PublicFade><Redeem /></PublicFade>} />
+        <Route
+          path="/"
+          element={
+            <PublicFade>
+              <LandingV2 />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <PublicFade>
+              <About />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/pricing"
+          element={
+            <PublicFade>
+              <Pricing />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/suppliers"
+          element={
+            <PublicFade>
+              <Suppliers />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/changelog"
+          element={
+            <PublicFade>
+              <Changelog />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <PublicFade>
+              <Contact />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/privacy"
+          element={
+            <PublicFade>
+              <Privacy />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/terms"
+          element={
+            <PublicFade>
+              <Terms />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <PublicFade>
+              <Login />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <PublicFade>
+              <Signup />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/forgot"
+          element={
+            <PublicFade>
+              <ForgotPassword />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/reset-password"
+          element={
+            <PublicFade>
+              <ResetPassword />
+            </PublicFade>
+          }
+        />
+        <Route
+          path="/redeem"
+          element={
+            <PublicFade>
+              <Redeem />
+            </PublicFade>
+          }
+        />
 
         {/* Authenticated app — flat top-level paths (pathless layout route
             supplies auth guard, cart context, and the sidebar shell). */}

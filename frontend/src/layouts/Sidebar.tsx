@@ -42,11 +42,21 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   }
 
   return (
-    <aside className={`app-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="Primary navigation">
+    <aside
+      className={`app-sidebar${collapsed ? ' is-collapsed' : ''}`}
+      aria-label="Primary navigation"
+    >
       <div className="app-sidebar-header">
         <NavLink to="/explore" className="app-sidebar-brand" aria-label="CirqetAI home">
-          <img className="app-sidebar-brand-icon" src="/Circut_Logo.png" alt="" aria-hidden="true" />
-          <span className="app-sidebar-brand-text">cirqet<span className="brand-ai">AI</span></span>
+          <img
+            className="app-sidebar-brand-icon"
+            src="/Circut_Logo.png"
+            alt=""
+            aria-hidden="true"
+          />
+          <span className="app-sidebar-brand-text">
+            cirqet<span className="brand-ai">AI</span>
+          </span>
         </NavLink>
         <button
           type="button"
@@ -104,8 +114,14 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         )}
 
         {user ? (
-          <NavLink to="/profile" className="app-sidebar-user" title={collapsed ? user.email : undefined}>
-            <span className="app-avatar" aria-hidden="true">{initialsFor(user)}</span>
+          <NavLink
+            to="/profile"
+            className="app-sidebar-user"
+            title={collapsed ? user.email : undefined}
+          >
+            <span className="app-avatar" aria-hidden="true">
+              {initialsFor(user)}
+            </span>
             <span className="app-sidebar-user-text">
               <span className="app-sidebar-user-name">{user.name || 'Account'}</span>
               <span className="app-sidebar-user-email">{user.email}</span>
@@ -119,7 +135,9 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
           onClick={handleLogout}
           title={collapsed ? 'Sign out' : undefined}
         >
-          <span className="app-sidebar-logout-icon"><LogoutIcon /></span>
+          <span className="app-sidebar-logout-icon">
+            <LogoutIcon />
+          </span>
           <span className="app-sidebar-logout-label">Sign Out</span>
         </button>
       </div>

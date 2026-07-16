@@ -44,10 +44,7 @@ function LegalPage({
 /* /privacy                                                               */
 /* --------------------------------------------------------------------- */
 export function Privacy() {
-  useDocumentMeta(
-    'Privacy',
-    'How CirqetAI handles your data during the private beta.',
-  )
+  useDocumentMeta('Privacy', 'How CirqetAI handles your data during the private beta.')
   return (
     <LegalPage eyebrow="Privacy" title="Privacy Policy" lastUpdated="May 2026 (interim)">
       <h2>What we collect</h2>
@@ -87,14 +84,14 @@ export function Privacy() {
 
       <h2>Your rights</h2>
       <p>
-        You can download everything we store about you from <strong>Profile → Export my data</strong>.
-        That export contains your account fields, every chat conversation, and your saved settings.
+        You can download everything we store about you from{' '}
+        <strong>Profile → Export my data</strong>. That export contains your account fields, every
+        chat conversation, and your saved settings.
       </p>
       <p>
-        To delete your account, email{' '}
-        <a href="mailto:cirqetai@gmail.com">cirqetai@gmail.com</a> and we'll wipe your data,
-        usually within a few business days during beta. Once we have a self-serve account-delete
-        button, this paragraph will be replaced with a link to it.
+        To delete your account, email <a href="mailto:cirqetai@gmail.com">cirqetai@gmail.com</a> and
+        we'll wipe your data, usually within a few business days during beta. Once we have a
+        self-serve account-delete button, this paragraph will be replaced with a link to it.
       </p>
 
       <h2>Cookies</h2>
@@ -116,18 +113,15 @@ export function Privacy() {
 /* /terms                                                                 */
 /* --------------------------------------------------------------------- */
 export function Terms() {
-  useDocumentMeta(
-    'Terms',
-    'Interim terms of service for CirqetAI during the private beta.',
-  )
+  useDocumentMeta('Terms', 'Interim terms of service for CirqetAI during the private beta.')
   return (
     <LegalPage eyebrow="Terms" title="Terms of Service" lastUpdated="May 2026 (interim)">
       <h2>This is a beta</h2>
       <p>
-        CirqetAI is provided as-is during the private beta. We make no warranty that the service
-        is fit for any particular purpose, that it'll be available 24/7, or that the data we
-        return is correct. Please double-check supplier listings and component compatibility
-        against the manufacturer's datasheet before you order anything.
+        CirqetAI is provided as-is during the private beta. We make no warranty that the service is
+        fit for any particular purpose, that it'll be available 24/7, or that the data we return is
+        correct. Please double-check supplier listings and component compatibility against the
+        manufacturer's datasheet before you order anything.
       </p>
 
       <h2>Your account</h2>
@@ -148,8 +142,8 @@ export function Terms() {
       <p>
         Pricing, stock, and specifications surfaced in CirqetAI come from supplier APIs and may be
         out of date by the time you look. They're informational only and not a binding offer to
-        sell. The supplier whose website you click through to is the party you're transacting
-        with. We don't take orders or hold inventory ourselves.
+        sell. The supplier whose website you click through to is the party you're transacting with.
+        We don't take orders or hold inventory ourselves.
       </p>
 
       <h2>AI output</h2>
@@ -167,9 +161,9 @@ export function Terms() {
 
       <h2>Changes</h2>
       <p>
-        We may update these terms while we're in beta. We'll post the change here, update the
-        "Last updated" date, and email you about major changes. Continued use after a change means
-        you accept the new version.
+        We may update these terms while we're in beta. We'll post the change here, update the "Last
+        updated" date, and email you about major changes. Continued use after a change means you
+        accept the new version.
       </p>
 
       <h2>Contact</h2>

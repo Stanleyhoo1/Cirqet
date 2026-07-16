@@ -42,7 +42,7 @@ export interface V2Run {
 }
 
 const SESSION_KEY = 'cirqet_bom_agent_v2_run'
-const SESSION_TTL_MS = 60 * 60 * 1000  // 1 hour
+const SESSION_TTL_MS = 60 * 60 * 1000 // 1 hour
 
 let current: V2Run | null = null
 let abortController: AbortController | null = null
@@ -56,11 +56,16 @@ function notify(): void {
   // when the actual fetch is dead.
   if (!current || current.status === 'streaming') return
   try {
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-      ...current,
-      _savedAt: Date.now(),
-    }))
-  } catch { /* quota / private mode */ }
+    sessionStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        ...current,
+        _savedAt: Date.now(),
+      }),
+    )
+  } catch {
+    /* quota / private mode */
+  }
 }
 
 /** Hydrate the store from sessionStorage on first import. Only restores
@@ -82,13 +87,17 @@ function hydrateFromStorage(): void {
       startedAt: parsed.startedAt ?? Date.now(),
     }
     if (parsed.key >= nextKey) nextKey = parsed.key + 1
-  } catch { /* malformed cache — ignore */ }
+  } catch {
+    /* malformed cache — ignore */
+  }
 }
 hydrateFromStorage()
 
 export function subscribe(fn: () => void): () => void {
   subscribers.add(fn)
-  return () => { subscribers.delete(fn) }
+  return () => {
+    subscribers.delete(fn)
+  }
 }
 
 export function getV2Run(): V2Run | null {
@@ -105,7 +114,7 @@ export interface StartV2Args {
  *  of which component renders the log. */
 function formatEvent(evt: BomAgentEvent): V2LogEntry {
   const d = evt.data
-  let text = ''
+  let text: string
   let severity: V2LogEntry['severity']
   switch (evt.event) {
     case 'status':
@@ -236,6 +245,10 @@ export function clearV2(): void {
     abortController = null
   }
   current = null
-  try { sessionStorage.removeItem(SESSION_KEY) } catch { /* ignore */ }
+  try {
+    sessionStorage.removeItem(SESSION_KEY)
+  } catch {
+    /* ignore */
+  }
   notify()
 }

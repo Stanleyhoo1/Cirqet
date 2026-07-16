@@ -83,7 +83,9 @@ export async function runBomAgentV2(args: RunBomAgentArgs): Promise<BomAgentComp
     try {
       const body = await res.json()
       if (typeof body?.detail === 'string') detail = body.detail
-    } catch { /* fall through with status text */ }
+    } catch {
+      /* fall through with status text */
+    }
     throw new Error(detail)
   }
 

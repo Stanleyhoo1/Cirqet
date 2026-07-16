@@ -83,7 +83,11 @@ function PartBody({ part }: { part: BoardPart }) {
         <>
           <Walls />
           {HEADER_PINS.map((i) => (
-            <span key={i} className="b3d-pin" style={{ '--pin-x': `${9 + i * 15}px` } as CSSProperties}>
+            <span
+              key={i}
+              className="b3d-pin"
+              style={{ '--pin-x': `${9 + i * 15}px` } as CSSProperties}
+            >
               <span className="b3d-pin-shaft" />
               <span className="b3d-pin-tip" />
             </span>
@@ -122,11 +126,7 @@ function PartBody({ part }: { part: BoardPart }) {
  *  when parts lift — the exposed footprints sell the teardown. */
 function BoardFace() {
   return (
-    <svg
-      className="b3d-silk"
-      viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
-      aria-hidden="true"
-    >
+    <svg className="b3d-silk" viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} aria-hidden="true">
       {/* Faint traces between footprints. */}
       <g className="b3d-traces">
         <path d="M180 84 H200 L212 96" />
@@ -139,18 +139,46 @@ function BoardFace() {
       {PARTS.map((p) => (
         <g key={p.id}>
           {/* Footprint outline + refdes. */}
-          <rect className="b3d-fp" x={p.x - 3} y={p.y - 3} width={p.w + 6} height={p.h + 6} rx={3} />
-          <text className="b3d-fp-ref" x={p.x - 3} y={p.y - 7}>{p.refdes}</text>
+          <rect
+            className="b3d-fp"
+            x={p.x - 3}
+            y={p.y - 3}
+            width={p.w + 6}
+            height={p.h + 6}
+            rx={3}
+          />
+          <text className="b3d-fp-ref" x={p.x - 3} y={p.y - 7}>
+            {p.refdes}
+          </text>
           {/* Copper pads at the footprint's short edges. */}
-          <rect className="b3d-pad" x={p.x - 2} y={p.y + p.h * 0.2} width={5} height={p.h * 0.6} rx={1} />
-          <rect className="b3d-pad" x={p.x + p.w - 3} y={p.y + p.h * 0.2} width={5} height={p.h * 0.6} rx={1} />
+          <rect
+            className="b3d-pad"
+            x={p.x - 2}
+            y={p.y + p.h * 0.2}
+            width={5}
+            height={p.h * 0.6}
+            rx={1}
+          />
+          <rect
+            className="b3d-pad"
+            x={p.x + p.w - 3}
+            y={p.y + p.h * 0.2}
+            width={5}
+            height={p.h * 0.6}
+            rx={1}
+          />
         </g>
       ))}
       {/* Board legend + mounting holes. */}
       <text className="b3d-legend" x={BOARD_W - 12} y={BOARD_H - 12} textAnchor="end">
         CIRQET DEV KIT · REV A
       </text>
-      {[[14, 14], [BOARD_W - 14, 14], [14, BOARD_H - 14], [BOARD_W - 14, BOARD_H - 14]].map(([cx, cy]) => (
+      {[
+        [14, 14],
+        [BOARD_W - 14, 14],
+        [14, BOARD_H - 14],
+        [BOARD_W - 14, BOARD_H - 14],
+      ].map(([cx, cy]) => (
         <circle key={`${cx}-${cy}`} className="b3d-hole" cx={cx} cy={cy} r={5} />
       ))}
     </svg>
@@ -234,7 +262,9 @@ export default function Board3D() {
               {PARTS.map((p) => (
                 <div
                   key={p.id}
-                  ref={(el) => { partEls.current[p.id] = el }}
+                  ref={(el) => {
+                    partEls.current[p.id] = el
+                  }}
                   className={`b3d-part b3d-part--${p.kind}`}
                   style={partStyle(p)}
                 >
@@ -251,7 +281,9 @@ export default function Board3D() {
             {PARTS.filter((p) => p.callout).map((p) => (
               <line
                 key={p.id}
-                ref={(el) => { lineEls.current[p.id] = el }}
+                ref={(el) => {
+                  lineEls.current[p.id] = el
+                }}
                 className="b3d-leader"
                 style={{ '--start': p.start } as CSSProperties}
               />
@@ -262,9 +294,18 @@ export default function Board3D() {
             return (
               <div
                 key={p.id}
-                ref={(el) => { calloutEls.current[p.id] = el }}
+                ref={(el) => {
+                  calloutEls.current[p.id] = el
+                }}
                 className="b3d-callout"
-                style={{ left: pos.left, right: pos.right, top: pos.top, '--start': p.start } as CSSProperties}
+                style={
+                  {
+                    left: pos.left,
+                    right: pos.right,
+                    top: pos.top,
+                    '--start': p.start,
+                  } as CSSProperties
+                }
               >
                 <span className="b3d-callout-ref">{p.refdes}</span>
                 <span className="b3d-callout-mpn">{p.mpn}</span>

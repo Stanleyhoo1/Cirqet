@@ -67,7 +67,6 @@
   color: color-mix(in srgb, var(--text-muted) 50%, transparent);
 }
 
-
 /* ---- Marquee -------------------------------------------------------------- */
 
 .pcb-marquee {
@@ -138,5 +137,4 @@
   .pcb-marquee-track {
     animation: none;
   }
-
 }

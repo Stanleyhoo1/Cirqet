@@ -18,11 +18,21 @@
   white-space: nowrap;
 }
 
-.ui-badge--green  { color: var(--color-green); }
-.ui-badge--blue   { color: var(--color-accent); }
-.ui-badge--orange { color: var(--color-orange); }
-.ui-badge--red    { color: var(--color-red); }
-.ui-badge--dim    { color: var(--color-muted); }
+.ui-badge--green {
+  color: var(--color-green);
+}
+.ui-badge--blue {
+  color: var(--color-accent);
+}
+.ui-badge--orange {
+  color: var(--color-orange);
+}
+.ui-badge--red {
+  color: var(--color-red);
+}
+.ui-badge--dim {
+  color: var(--color-muted);
+}
 
 /* ----- RefDes — the reference-designator eyebrow (U1, BOM, NET…) ---------
    Plain mono label in the landing's .pcb-label voice: no box around it. */
@@ -57,7 +67,13 @@
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s, color 0.15s, opacity 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.12s,
+    box-shadow 0.15s,
+    color 0.15s,
+    opacity 0.15s;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -68,8 +84,14 @@
   transform: none;
 }
 
-.ui-btn--sm { padding: 7px 14px; font-size: 0.82rem; }
-.ui-btn--md { padding: 11px 20px; font-size: 0.92rem; }
+.ui-btn--sm {
+  padding: 7px 14px;
+  font-size: 0.82rem;
+}
+.ui-btn--md {
+  padding: 11px 20px;
+  font-size: 0.92rem;
+}
 
 .ui-btn--primary {
   background: var(--grad-signature);
@@ -108,7 +130,10 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 20px;
-  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
 }
 
 .ui-card:hover {
@@ -220,12 +245,19 @@
 }
 
 @keyframes ui-skeleton-shimmer {
-  from { background-position: 200% 0; }
-  to   { background-position: -200% 0; }
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-skeleton { animation: none; opacity: 0.6; }
+  .ui-skeleton {
+    animation: none;
+    opacity: 0.6;
+  }
 }
 
 /* ----- Solder-reflow transitions -----------------------------------------
@@ -240,8 +272,12 @@
    by the `both` fill) makes .route-fade a containing block for fixed
    descendants, which breaks the landing page's fixed PCB trace background. */
 @keyframes route-fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

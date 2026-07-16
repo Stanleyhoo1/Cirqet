@@ -2,9 +2,7 @@ import { ChangeEvent, CSSProperties, FormEvent, useEffect, useMemo, useRef, useS
 import { useSearchParams } from 'react-router-dom'
 import DiscoveryLayout from '../layouts/DiscoveryLayout'
 import { Badge, EmptyState, Skeleton } from '../components/ui'
-import ComponentDetailModal, {
-  type PartDetail,
-} from '../components/parts/ComponentDetailModal'
+import ComponentDetailModal, { type PartDetail } from '../components/parts/ComponentDetailModal'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
 import {
@@ -99,7 +97,7 @@ function classifyStock(qty: number | null | undefined): StockLevel {
  * yields the empty state instead of a 100%-confidence microphone.
  */
 const SCORE_FULL_DISTANCE = 0.35
-const SCORE_ZERO_DISTANCE = 0.60
+const SCORE_ZERO_DISTANCE = 0.6
 
 function relevanceScore(distance: number): number {
   if (distance <= SCORE_FULL_DISTANCE) return 1
@@ -202,7 +200,15 @@ const CheckSVG = () => (
   </svg>
 )
 const BookmarkSVG = ({ filled }: { filled: boolean }) => (
-  <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill={filled ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z" />
   </svg>
 )
@@ -243,7 +249,9 @@ function writeCuratedShelfCache(shelfId: string, rawResults: RawItem[]): void {
   try {
     const entry: CuratedShelfCacheEntry = { fetchedAt: Date.now(), rawResults }
     sessionStorage.setItem(curatedCacheKey(shelfId), JSON.stringify(entry))
-  } catch { /* quota or private mode — silent */ }
+  } catch {
+    /* quota or private mode — silent */
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -324,7 +332,9 @@ function CategoryShelf({
             writeCuratedShelfCache(shelf.id, raw)
             setItems(flattenCuratedShelf(raw))
           })
-          .catch(() => {/* ignore — shelf just stays empty */})
+          .catch(() => {
+            /* ignore — shelf just stays empty */
+          })
           .finally(() => setLoading(false))
       },
       { rootMargin: '300px' },
@@ -343,7 +353,11 @@ function CategoryShelf({
     <section className="category-shelf" id={`shelf-${shelf.id}`} ref={shelfRef}>
       <div className="category-shelf-header">
         <h2 className="category-shelf-title">{shelf.title}</h2>
-        <button type="button" className="category-shelf-see-all" onClick={() => onSearch(shelf.searchTerm)}>
+        <button
+          type="button"
+          className="category-shelf-see-all"
+          onClick={() => onSearch(shelf.searchTerm)}
+        >
           See all →
         </button>
       </div>
@@ -355,82 +369,94 @@ function CategoryShelf({
             onClick={() => scroll(-1)}
             aria-label="Scroll left"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{ width: 14, height: 14 }}
+            >
               <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
         )}
 
         <div className="category-shelf-scroll" ref={scrollRef}>
-          {loading ? (
-            Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="mini-product-card-skeleton">
-                <Skeleton width="100%" height={140} />
-                <div style={{ padding: '11px 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <Skeleton width="72%" height={13} />
-                  <Skeleton width="100%" height={10} />
-                  <Skeleton width="50%" height={10} />
-                  <Skeleton width={50} height={18} style={{ marginTop: 3 }} />
-                  <Skeleton width="100%" height={30} radius={8} style={{ marginTop: 2 }} />
+          {loading
+            ? Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="mini-product-card-skeleton">
+                  <Skeleton width="100%" height={140} />
+                  <div
+                    style={{
+                      padding: '11px 12px 12px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                    }}
+                  >
+                    <Skeleton width="72%" height={13} />
+                    <Skeleton width="100%" height={10} />
+                    <Skeleton width="50%" height={10} />
+                    <Skeleton width={50} height={18} style={{ marginTop: 3 }} />
+                    <Skeleton width="100%" height={30} radius={8} style={{ marginTop: 2 }} />
+                  </div>
                 </div>
-              </div>
-            ))
-          ) : (
-            items.map((c, i) => {
-              const added = cartHas(c.partNo)
-              const saved = isSaved(c.partNo)
-              return (
-                <article
-                  key={c.cardId}
-                  className="mini-product-card reflow-item"
-                  onClick={() => onPartSelect(rawItemToPartDetail(c.raw))}
-                  style={{ '--reflow-i': Math.min(i, 8) } as CSSProperties}
-                >
-                  <div className="mini-product-card-img">
-                    {c.imageUrl
-                      ? <img src={c.imageUrl} alt={c.partNo} />
-                      : <span className="mini-product-card-placeholder">IC</span>
-                    }
-                  </div>
-                  <div className="mini-product-card-body">
-                    <span className="mini-product-card-pn">{c.partNo}</span>
-                    {c.description && (
-                      <p className="mini-product-card-desc">{c.description}</p>
-                    )}
-                    <span className="mini-product-card-price">{fmtPrice(c.price)}</span>
-                    <div className="mini-product-card-meta">
-                      <span className="mini-product-card-supplier">{c.supplier}</span>
-                      {c.stock === 'in_stock' && <Badge variant="blue">In Stock</Badge>}
-                      {c.stock === 'low' && <Badge variant="orange">Low</Badge>}
+              ))
+            : items.map((c, i) => {
+                const added = cartHas(c.partNo)
+                const saved = isSaved(c.partNo)
+                return (
+                  <article
+                    key={c.cardId}
+                    className="mini-product-card reflow-item"
+                    onClick={() => onPartSelect(rawItemToPartDetail(c.raw))}
+                    style={{ '--reflow-i': Math.min(i, 8) } as CSSProperties}
+                  >
+                    <div className="mini-product-card-img">
+                      {c.imageUrl ? (
+                        <img src={c.imageUrl} alt={c.partNo} />
+                      ) : (
+                        <span className="mini-product-card-placeholder">IC</span>
+                      )}
                     </div>
-                    <div
-                      className="mini-product-card-actions"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        className={`mini-product-card-add${added ? ' is-added' : ''}`}
-                        onClick={() => onAddToCart(c)}
-                        aria-label={added ? `${c.partNo} added` : `Add ${c.partNo} to cart`}
+                    <div className="mini-product-card-body">
+                      <span className="mini-product-card-pn">{c.partNo}</span>
+                      {c.description && <p className="mini-product-card-desc">{c.description}</p>}
+                      <span className="mini-product-card-price">{fmtPrice(c.price)}</span>
+                      <div className="mini-product-card-meta">
+                        <span className="mini-product-card-supplier">{c.supplier}</span>
+                        {c.stock === 'in_stock' && <Badge variant="blue">In Stock</Badge>}
+                        {c.stock === 'low' && <Badge variant="orange">Low</Badge>}
+                      </div>
+                      <div
+                        className="mini-product-card-actions"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        {added ? <CheckSVG /> : <PlusSVG />}
-                        <span>{added ? 'Added' : 'Add'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`mini-product-card-save${saved ? ' is-saved' : ''}`}
-                        onClick={() => onToggleSaved(c)}
-                        aria-pressed={saved}
-                        aria-label={saved ? 'Remove from saved' : 'Save'}
-                      >
-                        <BookmarkSVG filled={saved} />
-                      </button>
+                        <button
+                          type="button"
+                          className={`mini-product-card-add${added ? ' is-added' : ''}`}
+                          onClick={() => onAddToCart(c)}
+                          aria-label={added ? `${c.partNo} added` : `Add ${c.partNo} to cart`}
+                        >
+                          {added ? <CheckSVG /> : <PlusSVG />}
+                          <span>{added ? 'Added' : 'Add'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`mini-product-card-save${saved ? ' is-saved' : ''}`}
+                          onClick={() => onToggleSaved(c)}
+                          aria-pressed={saved}
+                          aria-label={saved ? 'Remove from saved' : 'Save'}
+                        >
+                          <BookmarkSVG filled={saved} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              )
-            })
-          )}
+                  </article>
+                )
+              })}
         </div>
 
         {showNav && (
@@ -440,7 +466,15 @@ function CategoryShelf({
             onClick={() => scroll(1)}
             aria-label="Scroll right"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              style={{ width: 14, height: 14 }}
+            >
               <path d="m9 18 6-6-6-6" />
             </svg>
           </button>
@@ -478,10 +512,31 @@ function DualSlider({ min, max, step = 1, value, onChange }: DualSliderProps) {
   return (
     <div className="dual-slider" aria-label="Price range">
       <div className="dual-slider-track">
-        <div className="dual-slider-fill" style={{ left: `${lowPct}%`, right: `${100 - highPct}%` }} />
+        <div
+          className="dual-slider-fill"
+          style={{ left: `${lowPct}%`, right: `${100 - highPct}%` }}
+        />
       </div>
-      <input type="range" className="dual-slider-input" min={min} max={max} step={step} value={low} onChange={handleLow} aria-label="Minimum price" />
-      <input type="range" className="dual-slider-input" min={min} max={max} step={step} value={high} onChange={handleHigh} aria-label="Maximum price" />
+      <input
+        type="range"
+        className="dual-slider-input"
+        min={min}
+        max={max}
+        step={step}
+        value={low}
+        onChange={handleLow}
+        aria-label="Minimum price"
+      />
+      <input
+        type="range"
+        className="dual-slider-input"
+        min={min}
+        max={max}
+        step={step}
+        value={high}
+        onChange={handleHigh}
+        aria-label="Maximum price"
+      />
     </div>
   )
 }
@@ -509,7 +564,9 @@ function readSearchCache(): SearchCache | null {
     const parsed = JSON.parse(raw) as SearchCache
     if (Date.now() - parsed.timestamp > SEARCH_CACHE_TTL_MS) return null
     return parsed
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -541,21 +598,37 @@ export default function Explore() {
 
   // Chat drawer + "Ask AI" toggle.
   const [chatOpen, setChatOpen] = useState<boolean>(() => {
-    try { return window.localStorage.getItem(NLP_MODE_KEY) === '1' } catch { return false }
+    try {
+      return window.localStorage.getItem(NLP_MODE_KEY) === '1'
+    } catch {
+      return false
+    }
   })
   const [pendingChatMessage, setPendingChatMessage] = useState<string | null>(null)
   const [initialChatDraft, setInitialChatDraft] = useState<string | null>(null)
 
   useEffect(() => {
-    try { window.localStorage.setItem(NLP_MODE_KEY, chatOpen ? '1' : '0') } catch { /* ignore */ }
+    try {
+      window.localStorage.setItem(NLP_MODE_KEY, chatOpen ? '1' : '0')
+    } catch {
+      /* ignore */
+    }
   }, [chatOpen])
 
   // Hand-off from Landing's hero search.
   useEffect(() => {
     let q: string | null = null
-    try { q = window.sessionStorage.getItem(PENDING_CHAT_QUERY_KEY) } catch { /* ignore */ }
+    try {
+      q = window.sessionStorage.getItem(PENDING_CHAT_QUERY_KEY)
+    } catch {
+      /* ignore */
+    }
     if (!q) return
-    try { window.sessionStorage.removeItem(PENDING_CHAT_QUERY_KEY) } catch { /* ignore */ }
+    try {
+      window.sessionStorage.removeItem(PENDING_CHAT_QUERY_KEY)
+    } catch {
+      /* ignore */
+    }
     setPendingChatMessage(q)
     setChatOpen(true)
   }, [])
@@ -609,8 +682,18 @@ export default function Explore() {
           timestamp: Date.now(),
         }),
       )
-    } catch { /* ignore */ }
-  }, [hasSearched, activeQuery, rawResults, pickedCategories, pickedSuppliers, hideOutOfStock, priceRange])
+    } catch {
+      /* ignore */
+    }
+  }, [
+    hasSearched,
+    activeQuery,
+    rawResults,
+    pickedCategories,
+    pickedSuppliers,
+    hideOutOfStock,
+    priceRange,
+  ])
 
   const resetFiltersForResults = (cards: ResultCardModel[]) => {
     setPickedCategories(new Set())
@@ -643,7 +726,9 @@ export default function Explore() {
         try {
           const body = await res.json()
           if (typeof body?.detail === 'string') detail = body.detail
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
         throw new Error(detail)
       }
       const data = (await res.json()) as RawResponse
@@ -746,7 +831,11 @@ export default function Explore() {
     setHasSearched(false)
     setError(null)
     setParams({}, { replace: true })
-    try { sessionStorage.removeItem(SEARCH_CACHE_KEY) } catch { /* ignore */ }
+    try {
+      sessionStorage.removeItem(SEARCH_CACHE_KEY)
+    } catch {
+      /* ignore */
+    }
   }
 
   const seedSearch = (q: string) => {
@@ -770,7 +859,8 @@ export default function Explore() {
 
   const categoryOptions = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const c of allCards) if (c.category) counts.set(c.category, (counts.get(c.category) ?? 0) + 1)
+    for (const c of allCards)
+      if (c.category) counts.set(c.category, (counts.get(c.category) ?? 0) + 1)
     return Array.from(counts.entries()).sort((a, b) => b[1] - a[1])
   }, [allCards])
 
@@ -787,7 +877,8 @@ export default function Explore() {
 
   const visibleCards = useMemo(() => {
     const filtered = allCards.filter((c) => {
-      if (pickedCategories.size > 0 && (!c.category || !pickedCategories.has(c.category))) return false
+      if (pickedCategories.size > 0 && (!c.category || !pickedCategories.has(c.category)))
+        return false
       if (pickedSuppliers.size > 0 && !pickedSuppliers.has(c.supplier)) return false
       if (hideOutOfStock && c.stock === 'out') return false
       if (c.price != null) {
@@ -849,15 +940,27 @@ export default function Explore() {
     <DiscoveryLayout>
       <div className="search-page" style={{ padding: 0 }}>
         <div className="search-bar-wrap" ref={historyWrapRef}>
-          <form className="search-bar" onSubmit={handleSubmit} role="search" aria-label="Component search">
-            <span className="search-bar-icon"><SearchSVG /></span>
+          <form
+            className="search-bar"
+            onSubmit={handleSubmit}
+            role="search"
+            aria-label="Component search"
+          >
+            <span className="search-bar-icon">
+              <SearchSVG />
+            </span>
             <input
               className="search-bar-input"
               type="text"
               value={query}
-              onChange={(e) => { setQuery(e.target.value); setHistoryOpen(true) }}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setHistoryOpen(true)
+              }}
               onFocus={() => setHistoryOpen(true)}
-              onKeyDown={(e) => { if (e.key === 'Escape') setHistoryOpen(false) }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setHistoryOpen(false)
+              }}
               placeholder='Try: "low-noise rail-to-rail op-amp in SOIC-8"'
               aria-label="Search query"
               aria-autocomplete="list"
@@ -873,15 +976,16 @@ export default function Explore() {
               Ask AI
             </button>
             {hasSearched ? (
-              <button type="button" className="search-bar-clear" onClick={clearSearch} aria-label="Clear search">
+              <button
+                type="button"
+                className="search-bar-clear"
+                onClick={clearSearch}
+                aria-label="Clear search"
+              >
                 Clear
               </button>
             ) : null}
-            <button
-              type="submit"
-              className="search-bar-submit"
-              disabled={loading || !query.trim()}
-            >
+            <button type="submit" className="search-bar-submit" disabled={loading || !query.trim()}>
               {loading ? 'Searching…' : 'Search'}
             </button>
           </form>
@@ -897,13 +1001,22 @@ export default function Explore() {
                     onClick={() => pickHistory(entry)}
                   >
                     <span className="search-history-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.6}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <circle cx="12" cy="12" r="9" />
                         <path d="M12 7v5l3 2" />
                       </svg>
                     </span>
                     <span className="search-history-query">{entry.query}</span>
-                    <span className="search-history-meta">{entry.resultCount} hit{entry.resultCount === 1 ? '' : 's'}</span>
+                    <span className="search-history-meta">
+                      {entry.resultCount} hit{entry.resultCount === 1 ? '' : 's'}
+                    </span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -911,7 +1024,10 @@ export default function Explore() {
                       aria-label={`Remove "${entry.query}" from history`}
                       title="Remove"
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={(e) => { e.stopPropagation(); removeHistoryEntry(entry.timestamp) }}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        removeHistoryEntry(entry.timestamp)
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault()
@@ -920,7 +1036,13 @@ export default function Explore() {
                         }
                       }}
                     >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.8}
+                        strokeLinecap="round"
+                      >
                         <path d="M6 6 18 18M18 6 6 18" />
                       </svg>
                     </span>
@@ -950,7 +1072,13 @@ export default function Explore() {
                     {categoryOptions.map(([cat, count]) => (
                       <li key={cat}>
                         <label className="search-filter-item">
-                          <input type="checkbox" checked={pickedCategories.has(cat)} onChange={() => togglePicker(pickedCategories, cat, setPickedCategories)} />
+                          <input
+                            type="checkbox"
+                            checked={pickedCategories.has(cat)}
+                            onChange={() =>
+                              togglePicker(pickedCategories, cat, setPickedCategories)
+                            }
+                          />
                           <span className="search-filter-item-label">{cat}</span>
                           <span className="search-filter-item-count">{count}</span>
                         </label>
@@ -969,7 +1097,11 @@ export default function Explore() {
                     {supplierOptions.map(([sup, count]) => (
                       <li key={sup}>
                         <label className="search-filter-item">
-                          <input type="checkbox" checked={pickedSuppliers.has(sup)} onChange={() => togglePicker(pickedSuppliers, sup, setPickedSuppliers)} />
+                          <input
+                            type="checkbox"
+                            checked={pickedSuppliers.has(sup)}
+                            onChange={() => togglePicker(pickedSuppliers, sup, setPickedSuppliers)}
+                          />
                           <span className="search-filter-item-label">{sup}</span>
                           <span className="search-filter-item-count">{count}</span>
                         </label>
@@ -981,7 +1113,11 @@ export default function Explore() {
 
               <div className="search-filters-group">
                 <label className="search-toggle">
-                  <input type="checkbox" checked={hideOutOfStock} onChange={(e) => setHideOutOfStock(e.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={hideOutOfStock}
+                    onChange={(e) => setHideOutOfStock(e.target.checked)}
+                  />
                   <span className="search-toggle-control" aria-hidden="true" />
                   <span className="search-toggle-label">Hide out of stock</span>
                 </label>
@@ -993,7 +1129,10 @@ export default function Explore() {
                   min={0}
                   max={priceMaxBound}
                   step={priceMaxBound > 50 ? 1 : 0.1}
-                  value={[Math.min(priceRange[0], priceMaxBound), Math.min(priceRange[1], priceMaxBound)]}
+                  value={[
+                    Math.min(priceRange[0], priceMaxBound),
+                    Math.min(priceRange[1], priceMaxBound),
+                  ]}
                   onChange={setPriceRange}
                 />
                 <div className="search-price-readout">
@@ -1015,7 +1154,11 @@ export default function Explore() {
                 ) : null}
               </div>
 
-              {error ? <div className="search-error-banner" role="alert">{error}</div> : null}
+              {error ? (
+                <div className="search-error-banner" role="alert">
+                  {error}
+                </div>
+              ) : null}
 
               {loading ? (
                 <div className="search-results" aria-label="Loading results" role="status">
@@ -1058,10 +1201,13 @@ export default function Explore() {
                   const added = cartHas(c.partNo)
                   const saved = isSaved(c.partNo)
                   const stockBadge =
-                    c.stock === 'in_stock' ? <Badge variant="blue">In Stock</Badge>
-                      : c.stock === 'low' ? <Badge variant="orange">Low</Badge>
-                      : c.stock === 'out' ? <Badge variant="red">Out</Badge>
-                      : null
+                    c.stock === 'in_stock' ? (
+                      <Badge variant="blue">In Stock</Badge>
+                    ) : c.stock === 'low' ? (
+                      <Badge variant="orange">Low</Badge>
+                    ) : c.stock === 'out' ? (
+                      <Badge variant="red">Out</Badge>
+                    ) : null
                   return (
                     <article
                       key={c.cardId}
@@ -1070,7 +1216,11 @@ export default function Explore() {
                       style={{ cursor: 'pointer', '--reflow-i': Math.min(i, 8) } as CSSProperties}
                     >
                       <div className="search-result-image">
-                        {c.imageUrl ? <img src={c.imageUrl} alt="" /> : <span className="search-result-image-placeholder">IC</span>}
+                        {c.imageUrl ? (
+                          <img src={c.imageUrl} alt="" />
+                        ) : (
+                          <span className="search-result-image-placeholder">IC</span>
+                        )}
                       </div>
 
                       <div className="search-result-body">
@@ -1080,21 +1230,33 @@ export default function Explore() {
                           <span className="search-result-supplier">{c.supplier}</span>
                         </div>
 
-                        {c.description ? <p className="search-result-desc">{c.description}</p> : null}
+                        {c.description ? (
+                          <p className="search-result-desc">{c.description}</p>
+                        ) : null}
 
                         <div className="search-result-meta">
                           <span className="search-result-price">{fmtPrice(c.price)}</span>
                           {c.stockQty != null && c.stockQty > 0 ? (
-                            <span className="search-result-stockcount">{c.stockQty.toLocaleString()} in stock</span>
+                            <span className="search-result-stockcount">
+                              {c.stockQty.toLocaleString()} in stock
+                            </span>
                           ) : null}
                           {c.category ? <Badge variant="dim">{c.category}</Badge> : null}
                         </div>
 
-                        <div className="search-result-score" aria-label={`Match score ${Math.round(c.matchScore * 100)}%`}>
+                        <div
+                          className="search-result-score"
+                          aria-label={`Match score ${Math.round(c.matchScore * 100)}%`}
+                        >
                           <div className="search-score-bar">
-                            <div className="search-score-fill" style={{ width: `${Math.round(c.matchScore * 100)}%` }} />
+                            <div
+                              className="search-score-fill"
+                              style={{ width: `${Math.round(c.matchScore * 100)}%` }}
+                            />
                           </div>
-                          <span className="search-score-pct">{Math.round(c.matchScore * 100)}%</span>
+                          <span className="search-score-pct">
+                            {Math.round(c.matchScore * 100)}%
+                          </span>
                         </div>
                       </div>
 
@@ -1117,7 +1279,9 @@ export default function Explore() {
                               mpn: c.raw.mpn ?? undefined,
                             })
                           }
-                          aria-label={added ? `${c.partNo} added to cart` : `Add ${c.partNo} to cart`}
+                          aria-label={
+                            added ? `${c.partNo} added to cart` : `Add ${c.partNo} to cart`
+                          }
                         >
                           {added ? <CheckSVG /> : <PlusSVG />}
                           <span>{added ? 'Added' : 'Add'}</span>

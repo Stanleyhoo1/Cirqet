@@ -20,7 +20,12 @@ export type StreamEvent =
   | { type: 'tool_call_start'; name: string; arguments: Record<string, unknown> }
   | { type: 'tool_result'; name: string; result: unknown }
   | { type: 'assistant_done' }
-  | { type: 'persisted'; messages: ChatMessage[]; session_updated_at: string; session_title: string }
+  | {
+      type: 'persisted'
+      messages: ChatMessage[]
+      session_updated_at: string
+      session_title: string
+    }
   | { type: 'error'; message: string }
 
 interface StreamArgs {
@@ -47,7 +52,9 @@ async function streamSSE({ body, url, signal, onEvent }: StreamArgs): Promise<vo
     try {
       const data = await res.json()
       if (typeof data?.detail === 'string') detail = data.detail
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     throw new Error(detail)
   }
 
@@ -55,7 +62,6 @@ async function streamSSE({ body, url, signal, onEvent }: StreamArgs): Promise<vo
   const decoder = new TextDecoder()
   let buffer = ''
 
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     const { done, value } = await reader.read()
     if (done) break

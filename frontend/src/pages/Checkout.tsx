@@ -36,26 +36,38 @@ function escapeCsv(v: string | number | null | undefined): string {
 
 function buildCsv(items: CartItem[]): string {
   const header = [
-    'MPN', 'Manufacturer', 'Description', 'Category',
-    'Supplier', 'Supplier Part #', 'Unit Price (USD)', 'Quantity',
-    'Line Total (USD)', 'Product URL', 'Datasheet URL',
+    'MPN',
+    'Manufacturer',
+    'Description',
+    'Category',
+    'Supplier',
+    'Supplier Part #',
+    'Unit Price (USD)',
+    'Quantity',
+    'Line Total (USD)',
+    'Product URL',
+    'Datasheet URL',
   ]
   const lines = [header.join(',')]
   for (const it of items) {
     const lineTotal = (it.unitPrice * it.quantity).toFixed(2)
-    lines.push([
-      it.mpn ?? it.partNo,
-      it.manufacturer ?? '',
-      it.description ?? '',
-      it.category ?? '',
-      it.supplier,
-      it.partNo,
-      it.unitPrice.toFixed(4),
-      it.quantity,
-      lineTotal,
-      it.productUrl ?? '',
-      it.datasheetUrl ?? '',
-    ].map(escapeCsv).join(','))
+    lines.push(
+      [
+        it.mpn ?? it.partNo,
+        it.manufacturer ?? '',
+        it.description ?? '',
+        it.category ?? '',
+        it.supplier,
+        it.partNo,
+        it.unitPrice.toFixed(4),
+        it.quantity,
+        lineTotal,
+        it.productUrl ?? '',
+        it.datasheetUrl ?? '',
+      ]
+        .map(escapeCsv)
+        .join(','),
+    )
   }
   return lines.join('\n') + '\n'
 }
@@ -88,8 +100,8 @@ function buildMarkdown(items: CartItem[]): string {
   // Pipe-table that renders cleanly on GitHub, in Slack with the markdown
   // preview, and pastes legibly into emails.
   const header =
-    '| MPN | Manufacturer | Supplier | Supplier P/N | Qty | Unit | Line | Link |\n'
-    + '| --- | --- | --- | --- | ---:| ---:| ---:| --- |'
+    '| MPN | Manufacturer | Supplier | Supplier P/N | Qty | Unit | Line | Link |\n' +
+    '| --- | --- | --- | --- | ---:| ---:| ---:| --- |'
   const rows = items.map((it) => {
     const url = safeUrl(it.productUrl)
     const link = url ? `[Buy ↗](${url.replace(/[()]/g, encodeURIComponent)})` : '-'
@@ -102,7 +114,9 @@ function buildMarkdown(items: CartItem[]): string {
       fmt(it.unitPrice),
       fmt(it.unitPrice * it.quantity),
       link,
-    ].map((c) => c.replace(/\|/g, '\\|')).join(' | ')
+    ]
+      .map((c) => c.replace(/\|/g, '\\|'))
+      .join(' | ')
   })
   return [header, ...rows.map((r) => `| ${r} |`)].join('\n') + '\n'
 }
@@ -147,8 +161,10 @@ export default function Checkout() {
   const baseName = `cirqet-bom-${today}`
 
   const exportCsv = () => triggerDownload(buildCsv(selectedItems), 'text/csv', `${baseName}.csv`)
-  const exportJson = () => triggerDownload(buildJson(selectedItems), 'application/json', `${baseName}.json`)
-  const exportMarkdown = () => triggerDownload(buildMarkdown(selectedItems), 'text/markdown', `${baseName}.md`)
+  const exportJson = () =>
+    triggerDownload(buildJson(selectedItems), 'application/json', `${baseName}.json`)
+  const exportMarkdown = () =>
+    triggerDownload(buildMarkdown(selectedItems), 'text/markdown', `${baseName}.md`)
 
   const copyMarkdown = async () => {
     try {
@@ -183,8 +199,8 @@ export default function Checkout() {
           <h1 className="sourcing-title">Your sourcing list</h1>
           <p className="sourcing-sub">
             We're not actually placing orders for you. Each supplier link below opens the part on
-            its source site, where you complete the purchase. Export the list to load into your
-            own purchasing flow or paste into an email.
+            its source site, where you complete the purchase. Export the list to load into your own
+            purchasing flow or paste into an email.
           </p>
         </div>
       </header>
@@ -199,11 +215,18 @@ export default function Checkout() {
         <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={exportMarkdown}>
           Export Markdown
         </button>
-        <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => { void copyMarkdown() }}>
+        <button
+          type="button"
+          className="ui-btn ui-btn--ghost ui-btn--sm"
+          onClick={() => {
+            void copyMarkdown()
+          }}
+        >
           {copied === 'md' ? 'Copied ✓' : 'Copy as table'}
         </button>
         <span className="sourcing-actions-hint">
-          {selectedItems.length} part{selectedItems.length === 1 ? '' : 's'} · {totalQty} unit{totalQty === 1 ? '' : 's'} · est. {fmt(subtotal)}
+          {selectedItems.length} part{selectedItems.length === 1 ? '' : 's'} · {totalQty} unit
+          {totalQty === 1 ? '' : 's'} · est. {fmt(subtotal)}
         </span>
       </section>
 
@@ -220,9 +243,11 @@ export default function Checkout() {
                 {String(i + 1).padStart(2, '0')}
               </span>
               <div className="sourcing-card-img">
-                {it.imageUrl
-                  ? <img src={it.imageUrl} alt="" />
-                  : <span className="sourcing-card-img-placeholder">IC</span>}
+                {it.imageUrl ? (
+                  <img src={it.imageUrl} alt="" />
+                ) : (
+                  <span className="sourcing-card-img-placeholder">IC</span>
+                )}
               </div>
 
               <div className="sourcing-card-body">
@@ -232,15 +257,23 @@ export default function Checkout() {
                     <span className="sourcing-card-mfr">{it.manufacturer}</span>
                   ) : null}
                 </div>
-                {it.description ? (
-                  <p className="sourcing-card-desc">{it.description}</p>
-                ) : null}
+                {it.description ? <p className="sourcing-card-desc">{it.description}</p> : null}
                 <div className="sourcing-card-meta">
-                  <span><strong>Supplier:</strong> {it.supplier}</span>
-                  <span><strong>Supplier P/N:</strong> {it.partNo}</span>
-                  <span><strong>Qty:</strong> {it.quantity}</span>
-                  <span><strong>Unit:</strong> {fmt(it.unitPrice)}</span>
-                  <span><strong>Line:</strong> {fmt(lineTotal)}</span>
+                  <span>
+                    <strong>Supplier:</strong> {it.supplier}
+                  </span>
+                  <span>
+                    <strong>Supplier P/N:</strong> {it.partNo}
+                  </span>
+                  <span>
+                    <strong>Qty:</strong> {it.quantity}
+                  </span>
+                  <span>
+                    <strong>Unit:</strong> {fmt(it.unitPrice)}
+                  </span>
+                  <span>
+                    <strong>Line:</strong> {fmt(lineTotal)}
+                  </span>
                 </div>
               </div>
 

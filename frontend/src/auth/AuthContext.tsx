@@ -14,10 +14,19 @@ type AuthContextValue = {
   /** True until the initial /auth/me check completes. */
   loading: boolean
   signIn: (email: string, password: string) => Promise<User>
-  signUp: (input: { name: string; email: string; password: string; marketing_opt_in?: boolean }) => Promise<User>
+  signUp: (input: {
+    name: string
+    email: string
+    password: string
+    marketing_opt_in?: boolean
+  }) => Promise<User>
   signOut: () => Promise<void>
   refresh: () => Promise<void>
-  updateProfile: (patch: { name?: string; role?: string; marketing_opt_in?: boolean }) => Promise<User>
+  updateProfile: (patch: {
+    name?: string
+    role?: string
+    marketing_opt_in?: boolean
+  }) => Promise<User>
   /** Redirect helper for OAuth providers — never returns. */
   startOAuth: (provider: 'google' | 'github') => void
 }
@@ -54,7 +63,9 @@ async function jsonRequest<T>(input: RequestInfo, init?: RequestInit): Promise<T
       if (typeof detail === 'string') {
         message = detail
       } else if (
-        detail && typeof detail === 'object' && typeof (detail as { message?: unknown }).message === 'string'
+        detail &&
+        typeof detail === 'object' &&
+        typeof (detail as { message?: unknown }).message === 'string'
       ) {
         // Structured detail (e.g. banned-account 403). Surface the
         // human-readable message but keep the full object on the error
@@ -85,7 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // On mount, ask the backend who's signed in.
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
 
   // The OAuth callback used to append `?new=1` to the success redirect so
   // we'd know to wipe a previous account's cart. Per-user cart storage
@@ -97,8 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (params.get('new') == null) return
     params.delete('new')
     const qs = params.toString()
-    const cleanUrl =
-      window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash
+    const cleanUrl = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash
     window.history.replaceState({}, '', cleanUrl)
   }, [])
 
@@ -111,17 +123,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return next
   }, [])
 
-  const signUp = useCallback(async (input: { name: string; email: string; password: string; marketing_opt_in?: boolean }) => {
-    const next = await jsonRequest<User>('/api/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify({
-        ...input,
-        marketing_opt_in: !!input.marketing_opt_in,
-      }),
-    })
-    setUser(next)
-    return next
-  }, [])
+  const signUp = useCallback(
+    async (input: {
+      name: string
+      email: string
+      password: string
+      marketing_opt_in?: boolean
+    }) => {
+      const next = await jsonRequest<User>('/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...input,
+          marketing_opt_in: !!input.marketing_opt_in,
+        }),
+      })
+      setUser(next)
+      return next
+    },
+    [],
+  )
 
   const signOut = useCallback(async () => {
     try {
@@ -146,7 +166,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut, refresh, updateProfile, startOAuth }}>
+    <AuthContext.Provider
+      value={{ user, loading, signIn, signUp, signOut, refresh, updateProfile, startOAuth }}
+    >
       {children}
     </AuthContext.Provider>
   )

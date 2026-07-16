@@ -27,12 +27,17 @@ issues += hard.length
 // ── Wire segments crossing power-flag glyphs/stems (soft: corridor residuals) ─
 // Shrink rects 2px so wires that merely touch an edge don't count.
 function segCrossesRect(x1: number, y1: number, x2: number, y2: number, r: Rect): boolean {
-  const rx1 = r.x + 2, ry1 = r.y + 2, rx2 = r.x + r.w - 2, ry2 = r.y + r.h - 2
-  if (Math.abs(y1 - y2) < 0.5) { // horizontal
+  const rx1 = r.x + 2,
+    ry1 = r.y + 2,
+    rx2 = r.x + r.w - 2,
+    ry2 = r.y + r.h - 2
+  if (Math.abs(y1 - y2) < 0.5) {
+    // horizontal
     if (y1 <= ry1 || y1 >= ry2) return false
     return Math.min(x1, x2) < rx2 && Math.max(x1, x2) > rx1
   }
-  if (Math.abs(x1 - x2) < 0.5) { // vertical
+  if (Math.abs(x1 - x2) < 0.5) {
+    // vertical
     if (x1 <= rx1 || x1 >= rx2) return false
     return Math.min(y1, y2) < ry2 && Math.max(y1, y2) > ry1
   }
@@ -44,7 +49,8 @@ const glyphRects: Rect[] = layout.powerSymbols.map((ps, i) => ({
   id: `pwrglyph-${i}(${ps.label})`,
   x: ps.glyphX - 10,
   y: ps.type === 'vcc' ? ps.railY - 22 : ps.railY,
-  w: 20, h: 22,
+  w: 20,
+  h: 22,
 }))
 // Pin→rail stems too: a wire running along/through another pin's flag stem
 // reads as a tap onto that rail (relay COIL- drop overlaid COIL+'s 5V stem).
@@ -54,7 +60,10 @@ layout.powerSymbols.forEach((ps, i) => {
     if (m.y === ps.railY) continue
     stemRects.push({
       id: `pwrstem-${i}(${ps.label})`,
-      x: m.x - 3, y: Math.min(m.y, ps.railY), w: 6, h: Math.abs(m.y - ps.railY),
+      x: m.x - 3,
+      y: Math.min(m.y, ps.railY),
+      w: 6,
+      h: Math.abs(m.y - ps.railY),
     })
   }
 })
@@ -62,13 +71,17 @@ for (const w of layout.wires) {
   for (const s of w.segments) {
     for (const r of glyphRects) {
       if (segCrossesRect(s.x1, s.y1, s.x2, s.y2, r)) {
-        console.log(`  GLYPH-CROSSING net=${w.net.id} seg=(${s.x1},${s.y1})→(${s.x2},${s.y2}) through ${r.id}`)
+        console.log(
+          `  GLYPH-CROSSING net=${w.net.id} seg=(${s.x1},${s.y1})→(${s.x2},${s.y2}) through ${r.id}`,
+        )
         issues++
       }
     }
     for (const r of stemRects) {
       if (segCrossesRect(s.x1, s.y1, s.x2, s.y2, r)) {
-        console.log(`  STEM-CROSSING net=${w.net.id} seg=(${s.x1},${s.y1})→(${s.x2},${s.y2}) through ${r.id}`)
+        console.log(
+          `  STEM-CROSSING net=${w.net.id} seg=(${s.x1},${s.y1})→(${s.x2},${s.y2}) through ${r.id}`,
+        )
         issues++
       }
     }
@@ -76,14 +89,14 @@ for (const w of layout.wires) {
 }
 
 // ── Text crossing wires (soft — reported, not counted as hard issues) ────────
-const visible = layout.labels.filter(l => l.fontSize > 0)
-const wireBlk = layout.labels.filter(l => l.key.startsWith('wireblk'))
-const lblOverlap = (a: typeof visible[0], b: typeof visible[0]) =>
+const visible = layout.labels.filter((l) => l.fontSize > 0)
+const wireBlk = layout.labels.filter((l) => l.key.startsWith('wireblk'))
+const lblOverlap = (a: (typeof visible)[0], b: (typeof visible)[0]) =>
   a.bx < b.bx + b.bw && b.bx < a.bx + a.bw && a.by < b.by + b.bh && b.by < a.by + a.bh
 let wireCross = 0
 for (const v of visible) {
-  if (v.key.startsWith('pill-')) continue   // pills intentionally ride wires
-  if (wireBlk.some(b => lblOverlap(v, b))) wireCross++
+  if (v.key.startsWith('pill-')) continue // pills intentionally ride wires
+  if (wireBlk.some((b) => lblOverlap(v, b))) wireCross++
 }
 console.log(`  text-over-wire labels: ${wireCross} (soft)`)
 
@@ -93,9 +106,11 @@ console.log(`  text-over-wire labels: ${wireCross} (soft)`)
 // for overlap of the inflated boxes.
 console.log('── label crowding (gap < 6px) ──')
 const PAD = 6
-const crowd = (a: typeof visible[0], b: typeof visible[0]) =>
-  a.bx - PAD < b.bx + b.bw && b.bx - PAD < a.bx + a.bw &&
-  a.by - PAD < b.by + b.bh && b.by - PAD < a.by + a.bh
+const crowd = (a: (typeof visible)[0], b: (typeof visible)[0]) =>
+  a.bx - PAD < b.bx + b.bw &&
+  b.bx - PAD < a.bx + a.bw &&
+  a.by - PAD < b.by + b.bh &&
+  b.by - PAD < a.by + a.bh
 for (let i = 0; i < visible.length; i++) {
   for (let j = i + 1; j < visible.length; j++) {
     if (!lblOverlap(visible[i], visible[j]) && crowd(visible[i], visible[j])) {
@@ -112,7 +127,8 @@ for (let i = 0; i < visible.length; i++) {
 // body-half-width + comfortable margin of its owner.
 console.log('── flung labels ──')
 const ownerCenter = new Map<string, { x: number; y: number; hw: number; hh: number }>()
-for (const c of layout.components) ownerCenter.set(c.node.id, { x: c.cx, y: c.cy, hw: c.w / 2, hh: c.h / 2 })
+for (const c of layout.components)
+  ownerCenter.set(c.node.id, { x: c.cx, y: c.cy, hw: c.w / 2, hh: c.h / 2 })
 for (const ip of layout.inlinePassives) {
   const hw = ip.vertical ? 8 : 37
   const hh = ip.vertical ? 37 : 8
@@ -124,9 +140,12 @@ for (const lb of visible) {
   if (!m) continue
   const o = ownerCenter.get(m[1])
   if (!o) continue
-  const dx = Math.abs(lb.x - o.x), dy = Math.abs(lb.y - o.y)
+  const dx = Math.abs(lb.x - o.x),
+    dy = Math.abs(lb.y - o.y)
   if (dx > o.hw + MARGIN || dy > o.hh + MARGIN) {
-    console.log(`  FLUNG ${lb.key} at (${Math.round(lb.x)},${Math.round(lb.y)}) owner (${Math.round(o.x)},${Math.round(o.y)}) drift=(${Math.round(dx)},${Math.round(dy)}) allow=(${Math.round(o.hw + MARGIN)},${Math.round(o.hh + MARGIN)})`)
+    console.log(
+      `  FLUNG ${lb.key} at (${Math.round(lb.x)},${Math.round(lb.y)}) owner (${Math.round(o.x)},${Math.round(o.y)}) drift=(${Math.round(dx)},${Math.round(dy)}) allow=(${Math.round(o.hw + MARGIN)},${Math.round(o.hh + MARGIN)})`,
+    )
     issues++
   }
 }
@@ -138,7 +157,10 @@ console.log('── Rule 9: aspect ratio (want width ≥ height) ──')
   const bh = layout.bounds.maxY - layout.bounds.minY
   const ratio = bw / bh
   console.log(`  width=${Math.round(bw)} height=${Math.round(bh)} w:h=${ratio.toFixed(2)}`)
-  if (ratio < 1.0) { console.log(`  TOO-TALL: aspect ${ratio.toFixed(2)} < 1.0`); issues++ }
+  if (ratio < 1.0) {
+    console.log(`  TOO-TALL: aspect ${ratio.toFixed(2)} < 1.0`)
+    issues++
+  }
 }
 
 // ── Ambiguous duplicate value labels ──────────────────────────────────────────
@@ -147,7 +169,7 @@ console.log('── Rule 9: aspect ratio (want width ≥ height) ──')
 // detail (e.g. the "(U2)" owner hint).
 console.log('── duplicate displayed values ──')
 {
-  const vals = visible.filter(l => l.key.startsWith('val-'))
+  const vals = visible.filter((l) => l.key.startsWith('val-'))
   const byText = new Map<string, typeof vals>()
   for (const v of vals) {
     const arr = byText.get(v.text) ?? []
@@ -155,9 +177,11 @@ console.log('── duplicate displayed values ──')
     byText.set(v.text, arr)
   }
   for (const [text, arr] of byText) {
-    const rawSet = new Set(arr.map(v => v.title ?? v.text))
+    const rawSet = new Set(arr.map((v) => v.title ?? v.text))
     if (arr.length > 1 && rawSet.size > 1) {
-      console.log(`  DUP-VALUE "${text}" shown for: ${arr.map(v => v.key).join(', ')} (raw labels differ)`)
+      console.log(
+        `  DUP-VALUE "${text}" shown for: ${arr.map((v) => v.key).join(', ')} (raw labels differ)`,
+      )
       issues++
     }
   }
@@ -173,11 +197,14 @@ console.log('── orphaned owner-hinted passives ──')
   for (const ip of layout.inlinePassives) {
     const m = /\(([A-Za-z]{1,4}\d+)\)/.exec(ip.node.label || '')
     if (!m) continue
-    const owner = layout.components.find(c => c.node.id.toLowerCase() === m[1].toLowerCase())
+    const owner = layout.components.find((c) => c.node.id.toLowerCase() === m[1].toLowerCase())
     if (!owner) continue
-    const dx = Math.abs(ip.cx - owner.cx), dy = Math.abs(ip.cy - owner.cy)
+    const dx = Math.abs(ip.cx - owner.cx),
+      dy = Math.abs(ip.cy - owner.cy)
     if (dx > owner.w / 2 + OWNER_MARGIN || dy > owner.h / 2 + OWNER_MARGIN) {
-      console.log(`  ORPHANED ${ip.node.id} at (${Math.round(ip.cx)},${Math.round(ip.cy)}) owner ${owner.node.id} (${Math.round(owner.cx)},${Math.round(owner.cy)}) drift=(${Math.round(dx)},${Math.round(dy)})`)
+      console.log(
+        `  ORPHANED ${ip.node.id} at (${Math.round(ip.cx)},${Math.round(ip.cy)}) owner ${owner.node.id} (${Math.round(owner.cx)},${Math.round(owner.cy)}) drift=(${Math.round(dx)},${Math.round(dy)})`,
+      )
       issues++
     }
   }
@@ -191,19 +218,23 @@ console.log('── flyback diodes on wrong side ──')
 for (const d of layout.components) {
   if (d.kind !== 'diode' || d.node.pins.length !== 2) continue
   const dNets = d.node.pins
-    .map(p => netlist.nets.find((n: any) => n.connections.includes(`${d.node.id}.${p.id}`)))
+    .map((p) => netlist.nets.find((n: any) => n.connections.includes(`${d.node.id}.${p.id}`)))
     .filter(Boolean)
   if (dNets.length !== 2) continue
   const [n1, n2] = dNets
-  const common = [...new Set<string>(n1.connections.map((c: string) => c.split('.')[0]))]
-    .filter(nid => nid !== d.node.id
-      && n2.connections.some((c: string) => c.split('.')[0] === nid)
-      && layout.components.some(c => c.node.id === nid))
+  const common = [...new Set<string>(n1.connections.map((c: string) => c.split('.')[0]))].filter(
+    (nid) =>
+      nid !== d.node.id &&
+      n2.connections.some((c: string) => c.split('.')[0] === nid) &&
+      layout.components.some((c) => c.node.id === nid),
+  )
   if (common.length === 0) continue
-  const targetId = common.sort((a, b) =>
-    (netlist.nodes.find((n: any) => n.id === a)?.pins.length ?? 99)
-    - (netlist.nodes.find((n: any) => n.id === b)?.pins.length ?? 99))[0]
-  const target = layout.components.find(c => c.node.id === targetId)!
+  const targetId = common.sort(
+    (a, b) =>
+      (netlist.nodes.find((n: any) => n.id === a)?.pins.length ?? 99) -
+      (netlist.nodes.find((n: any) => n.id === b)?.pins.length ?? 99),
+  )[0]
+  const target = layout.components.find((c) => c.node.id === targetId)!
   const bridgedXs: number[] = []
   for (const net of [n1, n2]) {
     for (const conn of net.connections as string[]) {
@@ -217,7 +248,9 @@ for (const d of layout.components) {
   const pinSide = meanX - target.cx
   const diodeSide = d.cx - target.cx
   if (Math.abs(pinSide) > 10 && Math.sign(pinSide) !== Math.sign(diodeSide)) {
-    console.log(`  WRONG-SIDE ${d.node.id} at x=${Math.round(d.cx)} but ${targetId}'s bridged pins are on the ${pinSide < 0 ? 'left' : 'right'} (meanX=${Math.round(meanX)}, body cx=${Math.round(target.cx)})`)
+    console.log(
+      `  WRONG-SIDE ${d.node.id} at x=${Math.round(d.cx)} but ${targetId}'s bridged pins are on the ${pinSide < 0 ? 'left' : 'right'} (meanX=${Math.round(meanX)}, body cx=${Math.round(target.cx)})`,
+    )
     issues++
   }
 }

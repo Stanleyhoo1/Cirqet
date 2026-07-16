@@ -26,7 +26,8 @@ export interface SchematicResult {
   validation_errors: string[]
 }
 
-export const SCHEMATIC_ERROR_MESSAGE = 'Could not generate the schematic right now. Please try again.'
+export const SCHEMATIC_ERROR_MESSAGE =
+  'Could not generate the schematic right now. Please try again.'
 
 /** Matches backend BomItem Pydantic model. */
 interface BomItem {
@@ -56,7 +57,9 @@ export async function callSchematic(
     try {
       const body = await res.json()
       if (res.status < 500 && typeof body?.detail === 'string') detail = body.detail
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     throw new Error(detail)
   }
 
@@ -69,9 +72,7 @@ export async function callSchematic(
  * caches the resulting netlist on the session, so a reload reads it back via
  * getSession. Calling again regenerates (overwrites) it.
  */
-export async function generateSessionSchematic(
-  sessionId: number,
-): Promise<SchematicResult> {
+export async function generateSessionSchematic(sessionId: number): Promise<SchematicResult> {
   const res = await fetch(`/api/chat/sessions/${sessionId}/schematic`, {
     method: 'POST',
     credentials: 'include',
@@ -83,7 +84,9 @@ export async function generateSessionSchematic(
     try {
       const body = await res.json()
       if (res.status < 500 && typeof body?.detail === 'string') detail = body.detail
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     throw new Error(detail)
   }
 

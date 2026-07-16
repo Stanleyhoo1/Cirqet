@@ -1,11 +1,4 @@
-import {
-  FormEvent,
-  KeyboardEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import { FormEvent, KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Chat from '../chat/Chat'
 import { ChatApiError, getSession } from '../lib/chat'
@@ -53,7 +46,9 @@ function writePersistedSessionId(id: number | null): void {
   try {
     if (id == null) window.localStorage.removeItem(SESSION_KEY)
     else window.localStorage.setItem(SESSION_KEY, String(id))
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 
 export interface ExploreChatPanelProps {
@@ -71,7 +66,14 @@ export interface ExploreChatPanelProps {
 }
 
 const CloseSVG = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
     <path d="M6 6 18 18M18 6 6 18" />
   </svg>
 )
@@ -138,7 +140,9 @@ export default function ExploreChatPanel({
           startStream({ kind: 'search', message, sessionId })
           onConsumed()
         })
-      return () => { cancelled = true }
+      return () => {
+        cancelled = true
+      }
     },
     [],
   )

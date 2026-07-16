@@ -1,6 +1,4 @@
-import {
-  createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode,
-} from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react'
 import { useAuth } from '../auth/AuthContext'
 
 export type CartItem = {
@@ -129,21 +127,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
           it.partNo === part.partNo ? { ...it, quantity: it.quantity + qty } : it,
         )
       }
-      return [...prev, {
-        partNo: part.partNo,
-        name: part.name,
-        description: part.description,
-        supplier: part.supplier,
-        unitPrice: part.unitPrice,
-        quantity: qty,
-        selected: true,
-        imageUrl: part.imageUrl,
-        manufacturer: part.manufacturer,
-        category: part.category,
-        datasheetUrl: part.datasheetUrl,
-        productUrl: part.productUrl,
-        mpn: part.mpn,
-      }]
+      return [
+        ...prev,
+        {
+          partNo: part.partNo,
+          name: part.name,
+          description: part.description,
+          supplier: part.supplier,
+          unitPrice: part.unitPrice,
+          quantity: qty,
+          selected: true,
+          imageUrl: part.imageUrl,
+          manufacturer: part.manufacturer,
+          category: part.category,
+          datasheetUrl: part.datasheetUrl,
+          productUrl: part.productUrl,
+          mpn: part.mpn,
+        },
+      ]
     })
   }
 

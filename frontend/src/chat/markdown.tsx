@@ -37,7 +37,14 @@ interface InlineRule {
 // inside backticks renders verbatim.
 const INLINE_RULES: InlineRule[] = [
   // Inline code: `…`. Backticks not allowed inside.
-  { pattern: /`([^`]+)`/, render: (s, k) => <code key={k} className="md-code">{s}</code> },
+  {
+    pattern: /`([^`]+)`/,
+    render: (s, k) => (
+      <code key={k} className="md-code">
+        {s}
+      </code>
+    ),
+  },
   // Bold: **…** or __…__. Inner can include any non-marker char.
   { pattern: /\*\*([^*\n]+)\*\*/, render: (s, k) => <strong key={k}>{s}</strong> },
   { pattern: /__([^_\n]+)__/, render: (s, k) => <strong key={k}>{s}</strong> },
@@ -105,11 +112,18 @@ function parseBlocks(src: string): Block[] {
         // Blank line inside a section: only meaningful for splitting list
         // items from a trailing paragraph, but split() above already did
         // section-level splits. Just close any open block.
-        if (current) { blocks.push(current); current = null }
+        if (current) {
+          blocks.push(current)
+          current = null
+        }
         continue
       }
       const { kind, content } = classifyLine(line)
-      if (current && current.kind === kind && (kind === 'ul' || kind === 'ol' || kind === 'blockquote')) {
+      if (
+        current &&
+        current.kind === kind &&
+        (kind === 'ul' || kind === 'ol' || kind === 'blockquote')
+      ) {
         current.lines.push(content)
       } else if (current && current.kind === 'p' && kind === 'p') {
         current.lines.push(content)

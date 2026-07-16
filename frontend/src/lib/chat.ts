@@ -73,7 +73,9 @@ async function jsonRequest<T>(input: RequestInfo, init?: RequestInit): Promise<T
     try {
       const body = await res.json()
       if (typeof body?.detail === 'string') detail = body.detail
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     throw new ChatApiError(detail, res.status)
   }
   if (res.status === 204) return undefined as T
@@ -122,7 +124,10 @@ export async function createSession(args: {
   })
 }
 
-export async function sendMessage(sessionId: number, message: string): Promise<SendMessageResponse> {
+export async function sendMessage(
+  sessionId: number,
+  message: string,
+): Promise<SendMessageResponse> {
   return jsonRequest<SendMessageResponse>(`/api/chat/sessions/${sessionId}/messages`, {
     method: 'POST',
     body: JSON.stringify({ message }),
@@ -163,19 +168,18 @@ export async function swapFindPartsSelection(
   componentIndex: number,
   alternativeIndex: number,
 ): Promise<FindPartsSwapResult> {
-  return jsonRequest<FindPartsSwapResult>(
-    `/api/chat/sessions/${sessionId}/find-parts/swap`,
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        component_index: componentIndex,
-        alternative_index: alternativeIndex,
-      }),
-    },
-  )
+  return jsonRequest<FindPartsSwapResult>(`/api/chat/sessions/${sessionId}/find-parts/swap`, {
+    method: 'POST',
+    body: JSON.stringify({
+      component_index: componentIndex,
+      alternative_index: alternativeIndex,
+    }),
+  })
 }
 
-export async function importLegacyHistory(entries: LegacyHistoryEntry[]): Promise<HistoryImportResult> {
+export async function importLegacyHistory(
+  entries: LegacyHistoryEntry[],
+): Promise<HistoryImportResult> {
   return jsonRequest<HistoryImportResult>('/api/chat/import', {
     method: 'POST',
     body: JSON.stringify({

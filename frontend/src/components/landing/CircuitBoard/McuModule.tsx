@@ -42,11 +42,20 @@ export default function McuModule({
   )
 
   return onSelect ? (
-    <button type="button" className="board-mcu" onClick={() => onSelect(MCU_NODE.id)} {...hoverProps}>
+    <button
+      type="button"
+      className="board-mcu"
+      onClick={() => onSelect(MCU_NODE.id)}
+      {...hoverProps}
+    >
       {inner}
     </button>
   ) : (
-    <Link to={`/explore?q=${encodeURIComponent(MCU_NODE.searchTerm)}`} className="board-mcu" {...hoverProps}>
+    <Link
+      to={`/explore?q=${encodeURIComponent(MCU_NODE.searchTerm)}`}
+      className="board-mcu"
+      {...hoverProps}
+    >
       {inner}
     </Link>
   )

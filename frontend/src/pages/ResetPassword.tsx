@@ -25,7 +25,9 @@ export default function ResetPassword() {
       return
     }
     if (!PASSWORD_RE.test(password)) {
-      setError('Password must be at least 12 characters and include a lowercase letter, uppercase letter, number, and symbol.')
+      setError(
+        'Password must be at least 12 characters and include a lowercase letter, uppercase letter, number, and symbol.',
+      )
       return
     }
     if (password !== confirm) {
@@ -48,14 +50,22 @@ export default function ResetPassword() {
     <AuthLayout
       title="Set a new password"
       subtitle={done ? undefined : 'Choose a strong password you don’t use elsewhere.'}
-      footer={<>Back to <Link to="/login">Sign in</Link></>}
+      footer={
+        <>
+          Back to <Link to="/login">Sign in</Link>
+        </>
+      }
     >
       {done ? (
         <div className="auth-form">
           <div className="auth-note" role="status">
             Your password has been reset. You can now sign in with it.
           </div>
-          <Link to="/login" className="auth-submit" style={{ textAlign: 'center', textDecoration: 'none' }}>
+          <Link
+            to="/login"
+            className="auth-submit"
+            style={{ textAlign: 'center', textDecoration: 'none' }}
+          >
             Go to sign in
           </Link>
         </div>
@@ -64,14 +74,20 @@ export default function ResetPassword() {
           <div className="auth-error" role="alert">
             This reset link is invalid or incomplete.
           </div>
-          <Link to="/forgot" className="auth-submit" style={{ textAlign: 'center', textDecoration: 'none' }}>
+          <Link
+            to="/forgot"
+            className="auth-submit"
+            style={{ textAlign: 'center', textDecoration: 'none' }}
+          >
             Request a new link
           </Link>
         </div>
       ) : (
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-field">
-            <label className="auth-label" htmlFor="reset-password">New password</label>
+            <label className="auth-label" htmlFor="reset-password">
+              New password
+            </label>
             <input
               id="reset-password"
               className="auth-input"
@@ -85,7 +101,9 @@ export default function ResetPassword() {
           </div>
 
           <div className="auth-field">
-            <label className="auth-label" htmlFor="reset-confirm">Confirm password</label>
+            <label className="auth-label" htmlFor="reset-confirm">
+              Confirm password
+            </label>
             <input
               id="reset-confirm"
               className="auth-input"
@@ -98,7 +116,11 @@ export default function ResetPassword() {
             />
           </div>
 
-          {error ? <div className="auth-error" role="alert">{error}</div> : null}
+          {error ? (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
+          ) : null}
 
           <button type="submit" className="auth-submit" disabled={submitting}>
             {submitting ? 'Saving…' : 'Reset password'}

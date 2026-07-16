@@ -36,7 +36,12 @@ export default function BoardScene({ onNodeSelect }: BoardSceneProps = {}) {
       <McuModule onActivate={setActive} onSelect={onNodeSelect} />
       <ul className="board-nodes">
         {BOARD_NODES.map((node) => (
-          <PeripheralNode key={node.id} node={node} onActivate={setActive} onSelect={onNodeSelect} />
+          <PeripheralNode
+            key={node.id}
+            node={node}
+            onActivate={setActive}
+            onSelect={onNodeSelect}
+          />
         ))}
       </ul>
       <span className="board-corner board-corner--tl" aria-hidden="true" />

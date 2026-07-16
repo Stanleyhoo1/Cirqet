@@ -55,7 +55,10 @@ function McuArt() {
       <MetalDefs id="g-b3d-shield" />
       <defs>
         <linearGradient id="g-b3d-mcupcb" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={stop('color-mix(in srgb, var(--cmp-epoxy) 80%, var(--board-mask))')} />
+          <stop
+            offset="0"
+            style={stop('color-mix(in srgb, var(--cmp-epoxy) 80%, var(--board-mask))')}
+          />
           <stop offset="1" style={stop('var(--board-mask)')} />
         </linearGradient>
       </defs>
@@ -84,21 +87,62 @@ function McuArt() {
           <circle cx={x} cy="70" r="0.9" fill="var(--cmp-steel-dark)" opacity="0.7" />
         </g>
       ))}
-      <rect x="10" y="21" width="92" height="52" rx="3" fill="none" stroke="var(--cmp-silver)" strokeWidth="1" opacity="0.8" />
-      <rect x="12" y="23" width="88" height="48" rx="2" fill="none" stroke="var(--cmp-steel-dark)" strokeWidth="0.8" opacity="0.55" />
+      <rect
+        x="10"
+        y="21"
+        width="92"
+        height="52"
+        rx="3"
+        fill="none"
+        stroke="var(--cmp-silver)"
+        strokeWidth="1"
+        opacity="0.8"
+      />
+      <rect
+        x="12"
+        y="23"
+        width="88"
+        height="48"
+        rx="2"
+        fill="none"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="0.8"
+        opacity="0.55"
+      />
       {/* Manufacturer logo + generic etched marking (no real part number). */}
-      <rect x="17" y="27" width="11" height="11" rx="2" fill="none" stroke={drk(80)} strokeWidth="1.3" />
+      <rect
+        x="17"
+        y="27"
+        width="11"
+        height="11"
+        rx="2"
+        fill="none"
+        stroke={drk(80)}
+        strokeWidth="1.3"
+      />
       <path d="M19.5 35.5 Q22.5 27.5 25.5 35.5" fill="none" stroke={drk(80)} strokeWidth="1.2" />
-      <text x="52" y="45" textAnchor="middle" className="b3d-etch">CIRQET</text>
-      <text x="52" y="54" textAnchor="middle" className="b3d-etch b3d-etch--sub">WIFI · BT LE</text>
+      <text x="52" y="45" textAnchor="middle" className="b3d-etch">
+        CIRQET
+      </text>
+      <text x="52" y="54" textAnchor="middle" className="b3d-etch b3d-etch--sub">
+        WIFI · BT LE
+      </text>
       {/* Laser-etched data-matrix code. */}
       <g fill={drk(78)}>
         {DATAMATRIX.flatMap((row, r) =>
-          row.split('').map((b, c) =>
-            b === '1' ? (
-              <rect key={`${r}-${c}`} x={85 + c * 1.5} y={26 + r * 1.5} width="1.5" height="1.5" />
-            ) : null,
-          ),
+          row
+            .split('')
+            .map((b, c) =>
+              b === '1' ? (
+                <rect
+                  key={`${r}-${c}`}
+                  x={85 + c * 1.5}
+                  y={26 + r * 1.5}
+                  width="1.5"
+                  height="1.5"
+                />
+              ) : null,
+            ),
         )}
       </g>
       {/* Certification marks. */}
@@ -136,8 +180,14 @@ function EinkArt() {
       <defs>
         <linearGradient id="g-b3d-paper" x1="0" y1="0" x2="0.25" y2="1">
           <stop offset="0" style={stop('var(--cmp-ceramic)')} />
-          <stop offset="0.6" style={stop('color-mix(in srgb, var(--cmp-ceramic) 88%, var(--cmp-steel))')} />
-          <stop offset="1" style={stop('color-mix(in srgb, var(--cmp-ceramic) 94%, var(--cmp-steel))')} />
+          <stop
+            offset="0.6"
+            style={stop('color-mix(in srgb, var(--cmp-ceramic) 88%, var(--cmp-steel))')}
+          />
+          <stop
+            offset="1"
+            style={stop('color-mix(in srgb, var(--cmp-ceramic) 94%, var(--cmp-steel))')}
+          />
         </linearGradient>
         <linearGradient id="g-b3d-glass" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" style={stop('var(--cmp-silver)', 0.28)} />
@@ -146,19 +196,55 @@ function EinkArt() {
       </defs>
       {/* Glass/bezel. */}
       <rect x="0" y="0" width="152" height="112" rx="4" fill={EPOXY} />
-      <rect x="1.5" y="1.5" width="149" height="109" rx="3" fill="none" stroke="var(--cmp-steel-dark)" strokeWidth="0.8" opacity="0.5" />
+      <rect
+        x="1.5"
+        y="1.5"
+        width="149"
+        height="109"
+        rx="3"
+        fill="none"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="0.8"
+        opacity="0.5"
+      />
       {/* Paper film + active-area frame. */}
       <rect x="7" y="7" width="138" height="88" rx="1.5" fill="url(#g-b3d-paper)" />
-      <rect x="10" y="10" width="132" height="82" rx="1" fill="none" stroke={drk(26)} strokeWidth="0.8" />
+      <rect
+        x="10"
+        y="10"
+        width="132"
+        height="82"
+        rx="1"
+        fill="none"
+        stroke={drk(26)}
+        strokeWidth="0.8"
+      />
       {/* Status row: label + battery gauge. */}
-      <text x="15" y="23" className="b3d-ink b3d-ink--tiny">WEATHER</text>
-      <rect x="119" y="15" width="16" height="8" rx="1.5" fill="none" stroke={drk(70)} strokeWidth="1.1" />
+      <text x="15" y="23" className="b3d-ink b3d-ink--tiny">
+        WEATHER
+      </text>
+      <rect
+        x="119"
+        y="15"
+        width="16"
+        height="8"
+        rx="1.5"
+        fill="none"
+        stroke={drk(70)}
+        strokeWidth="1.1"
+      />
       <rect x="135" y="17.2" width="2" height="3.6" rx="0.6" fill={drk(70)} />
       <rect x="121" y="17" width="9" height="4" fill={drk(70)} />
       {/* Big temperature + secondary readings. */}
-      <text x="15" y="53" className="b3d-ink b3d-ink--big">23.4°</text>
-      <text x="15" y="69" className="b3d-ink">HUM 41%</text>
-      <text x="15" y="81" className="b3d-ink">1013 hPa</text>
+      <text x="15" y="53" className="b3d-ink b3d-ink--big">
+        23.4°
+      </text>
+      <text x="15" y="69" className="b3d-ink">
+        HUM 41%
+      </text>
+      <text x="15" y="81" className="b3d-ink">
+        1013 hPa
+      </text>
       {/* Sun icon (circle + rays) — unambiguous weather glyph. */}
       <g stroke={drk(85)} strokeWidth="2" strokeLinecap="round">
         <circle cx="119" cy="50" r="9" fill={drk(16)} />
@@ -186,7 +272,15 @@ function EinkArt() {
       {/* Source-driver bond strip + fingers. */}
       <rect x="7" y="96" width="138" height="8" rx="1" fill={drk(85)} />
       {Array.from({ length: 14 }, (_, i) => 13 + i * 9.6).map((x) => (
-        <rect key={x} x={x} y="97.5" width="4.5" height="5" fill="var(--cmp-steel-dark)" opacity="0.8" />
+        <rect
+          key={x}
+          x={x}
+          y="97.5"
+          width="4.5"
+          height="5"
+          fill="var(--cmp-steel-dark)"
+          opacity="0.8"
+        />
       ))}
     </svg>
   )
@@ -213,11 +307,38 @@ function SensorArt() {
       <rect x="2.5" y="2.5" width="31" height="31" rx="1.5" fill="url(#g-b3d-lid)" />
       <rect x="2.5" y="2.5" width="31" height="31" rx="1.5" fill="url(#g-b3d-lid-hi)" />
       {/* Crimp seam of the lid onto the base. */}
-      <rect x="4.6" y="4.6" width="26.8" height="26.8" rx="1" fill="none" stroke="var(--cmp-steel-dark)" strokeWidth="0.6" opacity="0.5" />
-      <rect x="2.5" y="2.5" width="31" height="31" rx="1.5" fill="none" stroke="var(--cmp-steel-dark)" strokeWidth="0.7" opacity="0.6" />
+      <rect
+        x="4.6"
+        y="4.6"
+        width="26.8"
+        height="26.8"
+        rx="1"
+        fill="none"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="0.6"
+        opacity="0.5"
+      />
+      <rect
+        x="2.5"
+        y="2.5"
+        width="31"
+        height="31"
+        rx="1.5"
+        fill="none"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="0.7"
+        opacity="0.6"
+      />
       {/* Vent/inlet port with bore shadow + rim glint. */}
       <circle cx="11" cy="11" r="3.2" fill="var(--board-mask)" />
-      <circle cx="11" cy="11" r="3.2" fill="none" stroke="var(--cmp-steel-dark)" strokeWidth="0.8" />
+      <circle
+        cx="11"
+        cy="11"
+        r="3.2"
+        fill="none"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="0.8"
+      />
       <circle cx="10.1" cy="10.1" r="1.1" fill="var(--cmp-silver)" opacity="0.5" />
       {/* Laser marking. */}
       <rect x="8" y="21" width="18" height="1.5" fill={drk(60)} />
@@ -248,12 +369,37 @@ function ChargerArt() {
       <rect x="70" y="18.5" width="3.5" height="4" rx="1" fill="var(--cmp-steel)" />
       <rect x="70" y="33.5" width="3.5" height="4" rx="1" fill="var(--cmp-steel)" />
       <rect x="72" y="17" width="17" height="22" rx="6" fill="url(#g-b3d-usb)" />
-      <rect x="72" y="17" width="17" height="22" rx="6" fill="none" stroke="var(--cmp-steel-dark)" strokeWidth="0.8" />
+      <rect
+        x="72"
+        y="17"
+        width="17"
+        height="22"
+        rx="6"
+        fill="none"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="0.8"
+      />
       <rect x="82.5" y="20.5" width="7" height="15" rx="3.2" fill="var(--board-mask)" />
-      <rect x="84.5" y="24.6" width="3.4" height="6.8" rx="1.5" fill="var(--cmp-steel-dark)" opacity="0.85" />
+      <rect
+        x="84.5"
+        y="24.6"
+        width="3.4"
+        height="6.8"
+        rx="1.5"
+        fill="var(--cmp-steel-dark)"
+        opacity="0.85"
+      />
       {/* SOP-8 TP4056. */}
       <rect x="16" y="15" width="21" height="15" rx="1.5" fill={EPOXY} />
-      <rect x="16.8" y="15.8" width="19.4" height="4" rx="1" fill="var(--cmp-steel-dark)" opacity="0.25" />
+      <rect
+        x="16.8"
+        y="15.8"
+        width="19.4"
+        height="4"
+        rx="1"
+        fill="var(--cmp-steel-dark)"
+        opacity="0.25"
+      />
       {[18.5, 23.5, 28.5, 33].map((x) => (
         <g key={x}>
           <rect x={x} y="11.5" width="2.8" height="3.8" fill={GOLD} />
@@ -268,7 +414,11 @@ function ChargerArt() {
         <rect key={x} x={x} y="47.2" width="2" height="2.4" fill={GOLD} />
       ))}
       {/* Passives. */}
-      {[[48, 13], [48, 21], [48, 35]].map(([x, y]) => (
+      {[
+        [48, 13],
+        [48, 21],
+        [48, 35],
+      ].map(([x, y]) => (
         <g key={`${x}-${y}`}>
           <rect x={x} y={y} width="8" height="4" rx="0.8" fill={CERAMIC} />
           <rect x={x} y={y} width="1.8" height="4" fill="var(--cmp-steel)" />
@@ -305,10 +455,32 @@ function CapArt() {
         </radialGradient>
       </defs>
       <circle cx="19" cy="19" r="19" fill="url(#g-b3d-alu)" />
-      <circle cx="19" cy="19" r="18" fill="none" stroke="var(--cmp-steel-dark)" strokeWidth="0.8" opacity="0.6" />
-      <circle cx="19" cy="19" r="13.5" fill="none" stroke="var(--cmp-steel-dark)" strokeWidth="0.7" opacity="0.45" />
+      <circle
+        cx="19"
+        cy="19"
+        r="18"
+        fill="none"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="0.8"
+        opacity="0.6"
+      />
+      <circle
+        cx="19"
+        cy="19"
+        r="13.5"
+        fill="none"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="0.7"
+        opacity="0.45"
+      />
       {/* K-vent score. */}
-      <path d="M19 6 V32 M8 13 L30 25 M30 13 L8 25" stroke="var(--cmp-steel-dark)" strokeWidth="1.6" opacity="0.75" fill="none" />
+      <path
+        d="M19 6 V32 M8 13 L30 25 M30 13 L8 25"
+        stroke="var(--cmp-steel-dark)"
+        strokeWidth="1.6"
+        opacity="0.75"
+        fill="none"
+      />
     </svg>
   )
 }

@@ -14,7 +14,9 @@
 }
 
 @media (max-width: 720px) {
-  .admin-shell { grid-template-columns: 1fr; }
+  .admin-shell {
+    grid-template-columns: 1fr;
+  }
 }
 
 .admin-sidebar {
@@ -68,7 +70,10 @@
   flex: 1;
 }
 @media (max-width: 720px) {
-  .admin-sidebar-nav { flex-direction: row; flex: none; }
+  .admin-sidebar-nav {
+    flex-direction: row;
+    flex: none;
+  }
 }
 
 .admin-sidebar-link {
@@ -79,9 +84,15 @@
   font-weight: 500;
   color: var(--color-muted);
   text-decoration: none;
-  transition: color 0.12s, background 0.12s, border-color 0.12s;
+  transition:
+    color 0.12s,
+    background 0.12s,
+    border-color 0.12s;
 }
-.admin-sidebar-link:hover { color: var(--color-text); background: var(--tint-dim); }
+.admin-sidebar-link:hover {
+  color: var(--color-text);
+  background: var(--tint-dim);
+}
 .admin-sidebar-link.active {
   color: var(--color-text);
   background: var(--tint-accent);
@@ -103,7 +114,9 @@
   color: var(--color-text);
 }
 @media (max-width: 720px) {
-  .admin-sidebar-footer { display: none; }
+  .admin-sidebar-footer {
+    display: none;
+  }
 }
 
 .admin-main {
@@ -112,7 +125,9 @@
 }
 
 @media (max-width: 720px) {
-  .admin-main { padding: 18px 18px 48px; }
+  .admin-main {
+    padding: 18px 18px 48px;
+  }
 }
 
 .admin-page-head {
@@ -204,7 +219,9 @@
   border-left: 2px solid var(--color-orange);
   background: var(--tint-orange);
 }
-.admin-stat-card.warn .admin-stat-card-label::before { background: var(--color-orange); }
+.admin-stat-card.warn .admin-stat-card-label::before {
+  background: var(--color-orange);
+}
 .admin-stat-card.warn .admin-stat-card-value {
   color: var(--color-orange);
 }
@@ -222,7 +239,9 @@
   border-radius: var(--radius-md);
   overflow: hidden;
 }
-.admin-table-scroll { overflow-x: auto; }
+.admin-table-scroll {
+  overflow-x: auto;
+}
 
 .admin-table {
   width: 100%;
@@ -236,9 +255,15 @@
   border-bottom: 1px solid var(--color-border);
   text-align: left;
 }
-.admin-table tr:last-child td { border-bottom: none; }
-.admin-table tbody tr { transition: background 0.12s; }
-.admin-table tbody tr:hover { background: var(--tint-dim); }
+.admin-table tr:last-child td {
+  border-bottom: none;
+}
+.admin-table tbody tr {
+  transition: background 0.12s;
+}
+.admin-table tbody tr:hover {
+  background: var(--tint-dim);
+}
 .admin-table th {
   position: sticky;
   top: 0;
@@ -252,8 +277,14 @@
   font-weight: 500;
 }
 .admin-table td.num,
-.admin-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.admin-table td.num { font-family: var(--font-mono); font-size: 0.82rem; }
+.admin-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.admin-table td.num {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
 .admin-table-empty {
   padding: 36px 14px;
   text-align: center;
@@ -274,7 +305,9 @@
   align-items: center;
   gap: 4px;
 }
-.admin-th-sort:hover { color: var(--color-text); }
+.admin-th-sort:hover {
+  color: var(--color-text);
+}
 .admin-th-sort-arrow {
   font-size: 0.7rem;
   color: var(--color-accent);
@@ -295,7 +328,9 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.admin-filter-bar-right { margin-left: auto; }
+.admin-filter-bar-right {
+  margin-left: auto;
+}
 
 .admin-tab {
   background: transparent;
@@ -308,7 +343,10 @@
   cursor: pointer;
   transition: all 0.12s;
 }
-.admin-tab:hover { color: var(--color-text); border-color: var(--color-border-strong); }
+.admin-tab:hover {
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
 .admin-tab.active {
   background: var(--tint-accent);
   color: var(--color-accent);
@@ -325,15 +363,21 @@
   font-family: var(--font-display);
   font-size: 0.88rem;
   outline: none;
-  transition: border-color 0.12s, box-shadow 0.12s;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
 }
 .admin-input:focus,
 .admin-select:focus {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
-.admin-input { min-width: 220px; }
-.admin-input::placeholder { color: var(--color-muted); }
+.admin-input {
+  min-width: 220px;
+}
+.admin-input::placeholder {
+  color: var(--color-muted);
+}
 
 .admin-btn {
   background: transparent;
@@ -355,7 +399,10 @@
   border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
   background: var(--tint-accent);
 }
-.admin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.admin-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 .admin-btn-primary {
   background: var(--color-accent);
@@ -400,7 +447,9 @@
 .admin-row-banned {
   opacity: 0.65;
 }
-.admin-row-banned:hover { opacity: 1; }
+.admin-row-banned:hover {
+  opacity: 1;
+}
 
 .admin-total-count {
   font-size: 0.82rem;
@@ -418,7 +467,9 @@
   font-size: 0.85rem;
   color: var(--color-muted);
 }
-.admin-pagination-spacer { flex: 1; }
+.admin-pagination-spacer {
+  flex: 1;
+}
 
 /* Status labels — used in Users table and DB-health Status column */
 .admin-pill {

@@ -15,11 +15,7 @@
  */
 
 import type { ChatKind, ChatMessage } from './chat'
-import {
-  streamCreateSession,
-  streamSendMessage,
-  type StreamEvent,
-} from './chatStream'
+import { streamCreateSession, streamSendMessage, type StreamEvent } from './chatStream'
 
 export interface StreamingTool {
   kind: 'call' | 'result'

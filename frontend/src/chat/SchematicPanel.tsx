@@ -97,7 +97,14 @@ export default function SchematicPanel({
               onClick={onClose}
               aria-label="Close panel"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
                 <path d="M6 6 18 18M18 6 6 18" />
               </svg>
             </button>
@@ -112,7 +119,9 @@ export default function SchematicPanel({
             </div>
           ) : phase === 'error' && !schematic ? (
             <div className="schematic-panel-state">
-              <p className="schematic-panel-error" role="alert">{error ?? 'Schematic generation failed.'}</p>
+              <p className="schematic-panel-error" role="alert">
+                {error ?? 'Schematic generation failed.'}
+              </p>
               <button type="button" className="schematic-panel-regen" onClick={onRegenerate}>
                 Try again
               </button>
@@ -120,13 +129,17 @@ export default function SchematicPanel({
           ) : schematic ? (
             <>
               {phase === 'error' && error ? (
-                <div className="schematic-panel-error-banner" role="alert">{error}</div>
+                <div className="schematic-panel-error-banner" role="alert">
+                  {error}
+                </div>
               ) : null}
               {/* Keyed on `open` so reopening the panel remounts the viewer
                   and starts back at the centered fit-to-panel default view. */}
-              {view === 'block'
-                ? <SchematicViewer key={open ? 'open' : 'closed'} netlist={schematic} />
-                : <SchematicSymbols key={open ? 'open' : 'closed'} netlist={schematic} />}
+              {view === 'block' ? (
+                <SchematicViewer key={open ? 'open' : 'closed'} netlist={schematic} />
+              ) : (
+                <SchematicSymbols key={open ? 'open' : 'closed'} netlist={schematic} />
+              )}
             </>
           ) : (
             <div className="schematic-panel-state">
