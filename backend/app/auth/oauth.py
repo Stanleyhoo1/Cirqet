@@ -11,7 +11,7 @@ OAUTH_CALLBACK_BASE = os.getenv(
     "OAUTH_CALLBACK_BASE", "http://localhost:3001/api/auth/oauth"
 )
 # Where to send the browser after a successful callback.
-OAUTH_SUCCESS_REDIRECT = os.getenv("OAUTH_SUCCESS_REDIRECT", "/app/search")
+OAUTH_SUCCESS_REDIRECT = os.getenv("OAUTH_SUCCESS_REDIRECT", "/explore")
 
 
 def callback_url(provider: str) -> str:

@@ -57,12 +57,9 @@
 
 .pcb-tier-badge {
   position: absolute;
-  top: -11px;
-  right: 24px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--grad-signature);
-  color: var(--text);
+  top: 29px;
+  right: 28px;
+  color: var(--copper);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;

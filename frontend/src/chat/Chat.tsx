@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import {
+  ChatApiError,
   deleteSession as apiDeleteSession,
   getSession,
   listSessions,
@@ -106,7 +107,7 @@ const BookmarkSVG = ({ filled }: { filled?: boolean }) => (
 )
 
 function fmtPrice(p: number | null | undefined): string {
-  if (p == null || !Number.isFinite(p)) return '—'
+  if (p == null || !Number.isFinite(p)) return '-'
   return `$${p.toFixed(2)}`
 }
 
@@ -124,14 +125,14 @@ function ChatSearchResultCard({
   const { addItem, items: cartItems } = useCart()
   const { isSaved, toggle: toggleSaved } = useSaved()
 
-  const partNo = (row.mpn as string) || (row.id as string) || '—'
+  const partNo = (row.mpn as string) || (row.id as string) || '-'
   const manufacturer = (row.manufacturer as string) || ''
   const description = (row.description as string) || undefined
   const category = (row.category as string) || undefined
   const imageUrl = safeUrl(row.image_url as string)
   const datasheetUrl = safeUrl(row.datasheet_url as string)
   const best = (row.best as Record<string, unknown> | null) ?? null
-  const supplier = (best?.supplier as string) || '—'
+  const supplier = (best?.supplier as string) || '-'
   const price = (best?.price as number | null | undefined) ?? null
   const stockQty = (best?.stock as number | null | undefined) ?? null
   const productUrl = safeUrl(best?.product_url as string)
@@ -420,7 +421,7 @@ function CompatibilityBanner({ report }: { report: FindPartsCompatibility }) {
               ? 'Compatibility: review warnings'
               : 'Compatibility: issues found'}
         </strong>
-        {report.stale ? <span className="chat-compat-stale">Stale — re-run after swap</span> : null}
+        {report.stale ? <span className="chat-compat-stale">Stale: re-run after swap</span> : null}
       </div>
       {report.summary ? <p className="chat-compat-summary">{report.summary}</p> : null}
       {issues.length > 0 ? (
@@ -543,7 +544,7 @@ function FinalizeBuildItem({
   item: Record<string, unknown>
   onSelectPart: (part: PartDetail) => void
 }) {
-  const type = (item.type as string) || '—'
+  const type = (item.type as string) || '-'
   const role = (item.role as string) || ''
   const reasoning = (item.reasoning as string) || ''
   const qty = (item.quantity as number) || 1
@@ -572,7 +573,7 @@ function FinalizeBuildItem({
         />
       ) : (
         <p className="chat-finalize-item-empty">
-          No matching part in the database — search for this manually.
+          No matching part in the database. Search for this manually.
         </p>
       )}
     </article>
@@ -660,7 +661,7 @@ function BomComponentBlock({
   component: Record<string, unknown>
   onSelectPart: (part: PartDetail) => void
 }) {
-  const type = (component.type as string) || '—'
+  const type = (component.type as string) || '-'
   const role = component.role as string | undefined
   const qty = (component.quantity as number) || 1
   const required = component.required !== false
@@ -831,7 +832,17 @@ export default function Chat({
     setLoadingThread(true)
     getSession(activeSessionId)
       .then((s) => setActiveSession(s))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load conversation.'))
+      .catch((err) => {
+        // A 404 means the persisted/URL session id points at a session
+        // that no longer exists (deleted elsewhere, DB reset, other
+        // account). Treat it like a deletion so the parent drops the
+        // stale id — otherwise every mount re-errors on the same id.
+        if (err instanceof ChatApiError && err.status === 404) {
+          onSessionDeleted()
+          return
+        }
+        setError(err instanceof Error ? err.message : 'Could not load conversation.')
+      })
       .finally(() => setLoadingThread(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSessionId])
@@ -850,7 +861,7 @@ export default function Chat({
     setError(null)
     if (activeSession) {
       // Follow-ups use the SESSION's own kind, not the prop kind. This
-      // matters when `listAllKinds` is true (e.g. /app/my-projects shows
+      // matters when `listAllKinds` is true (e.g. /my-projects shows
       // search + build sessions): a search-kind chat must keep using
       // the search system prompt even though Chat is mounted with
       // kind="build" for new sessions.
@@ -1403,7 +1414,7 @@ function SessionRow({
   session: ChatSessionSummary
   isActive: boolean
   /** Render a small Search/Build pill next to the meta — used when the
-   *  sidebar is mixed-kind (e.g. /app/my-projects with listAllKinds). */
+   *  sidebar is mixed-kind (e.g. /my-projects with listAllKinds). */
   showKind: boolean
   onSelect: () => void
   onDelete: () => void

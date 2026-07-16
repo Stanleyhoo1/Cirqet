@@ -70,9 +70,9 @@ const SERVER_SORT: Record<SortBy, SortBy> = {
 }
 
 function fmtSignedUp(iso: string | null): string {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '-'
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
@@ -80,9 +80,9 @@ function fmtSignedUp(iso: string | null): string {
  *  days show short date + time. Returns "—" on bad input rather than
  *  letting an Invalid Date crash the row. */
 function fmtBanUntil(iso: string | null): string {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '-'
   const today = new Date()
   const sameDay =
     d.getFullYear() === today.getFullYear() &&
@@ -256,7 +256,7 @@ export default function Users() {
     // Two-stage confirm because this is irreversible — the cascade wipes
     // every chat session, OAuth identity, and message owned by the user.
     if (!window.confirm(
-      `Permanently delete ${user.email}?\n\nThis is NOT a ban — it removes the row, every chat session, and every OAuth identity. Cannot be undone.`,
+      `Permanently delete ${user.email}?\n\nThis is NOT a ban. It removes the row, every chat session, and every OAuth identity. Cannot be undone.`,
     )) return
     if (!window.confirm('Really delete? This is final.')) return
     setBusyId(user.id)
@@ -292,7 +292,7 @@ export default function Users() {
   }
 
   const totalCountLabel = useMemo(
-    () => (data ? `${data.total_count.toLocaleString()} users` : '— users'),
+    () => (data ? `${data.total_count.toLocaleString()} users` : '- users'),
     [data],
   )
 
@@ -403,7 +403,7 @@ export default function Users() {
                   return (
                     <tr key={u.id} className={u.is_banned ? 'admin-row-banned' : undefined}>
                       <td>{u.email}</td>
-                      <td>{u.full_name || '—'}</td>
+                      <td>{u.full_name || '-'}</td>
                       <td>{fmtSignedUp(u.created_at)}</td>
                       <td>{fmtRelative(u.last_active_at)}</td>
                       <td className="num">{u.total_searches.toLocaleString()}</td>
@@ -492,7 +492,7 @@ function BanDurationModal({
         <h3 className="admin-modal-title">Ban {user.email}</h3>
         <p className="admin-modal-sub">
           Pick how long the user is locked out. Temporary bans clear themselves
-          automatically once the timer runs out — you don't have to come back
+          automatically once the timer runs out. You don't have to come back
           and unban.
         </p>
         <div className="admin-modal-presets">

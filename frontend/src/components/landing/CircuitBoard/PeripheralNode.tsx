@@ -14,7 +14,7 @@ interface Props {
 /** One peripheral breakout board: styled as a small dark PCB (mounting holes,
  *  refdes silkscreen, component art, label strip). Positioned on desktop by
  *  percentages derived from the shared viewBox. Renders as a link into
- *  /app/explore, or as an in-page scroll button when onSelect is provided. */
+ *  /explore, or as an in-page scroll button when onSelect is provided. */
 export default function PeripheralNode({ node, onActivate, onSelect }: Props) {
   const style = {
     '--nx': `${((node.x / BOARD_W) * 100).toFixed(3)}%`,
@@ -50,7 +50,7 @@ export default function PeripheralNode({ node, onActivate, onSelect }: Props) {
         </button>
       ) : (
         <Link
-          to={`/app/explore?q=${encodeURIComponent(node.searchTerm)}`}
+          to={`/explore?q=${encodeURIComponent(node.searchTerm)}`}
           className="board-node"
           data-node={node.id}
           {...hoverProps}

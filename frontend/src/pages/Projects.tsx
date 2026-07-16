@@ -615,7 +615,7 @@ const projects: ProjectIdea[] = [
   {
     id: 'theremin',
     title: 'Digital Theremin',
-    description: 'Play music by waving your hands — no touch required.',
+    description: 'Play music by waving your hands, no touch required.',
     fullDescription:
       'A contactless musical instrument that uses two ultrasonic distance sensors to control pitch and volume independently. An ESP32 generates audio tones via I2S DAC output, creating an eerie theremin-like sound that responds to hand proximity.',
     difficulty: 'Beginner',
@@ -638,7 +638,7 @@ const projects: ProjectIdea[] = [
   {
     id: 'servo-controller',
     title: '16-Channel Servo Controller',
-    description: 'Control up to 16 hobby servos from I2C — perfect for robot arms.',
+    description: 'Control up to 16 hobby servos from I2C, perfect for robot arms.',
     fullDescription:
       'A dedicated servo driver board using the PCA9685 PWM controller IC. Connects over I2C to any MCU (Arduino, Pi, ESP32) and provides 16 independent 12-bit PWM channels. Includes a separate power input for servos to avoid brownouts.',
     difficulty: 'Beginner',
@@ -730,7 +730,7 @@ export default function Projects() {
 
   const findParts = (project: ProjectIdea) => {
     setOpenProject(null)
-    navigate('/app/build', {
+    navigate('/build', {
       state: {
         prefill: {
           description: project.builderQuery,

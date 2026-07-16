@@ -39,6 +39,7 @@ class SavedBuildUpdate(BaseModel):
 
 class SavedBuildSummary(BaseModel):
     id: int
+    public_id: str
     name: str
     item_count: int
     has_schematic: bool
@@ -48,6 +49,7 @@ class SavedBuildSummary(BaseModel):
 
 class SavedBuildOut(BaseModel):
     id: int
+    public_id: str
     name: str
     bom_items: list[BomItem]
     schematic: dict | None = None

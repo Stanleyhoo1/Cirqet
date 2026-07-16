@@ -16,6 +16,8 @@ export interface ChatMessage {
 
 export interface ChatSessionSummary {
   id: number
+  /** Opaque URL-safe identifier — what ?session= links carry. */
+  public_id: string
   kind: ChatKind
   title: string
   created_at: string
@@ -26,6 +28,8 @@ export interface ChatSessionSummary {
 
 export interface ChatSessionFull {
   id: number
+  /** Opaque URL-safe identifier — what ?session= links carry. */
+  public_id: string
   kind: ChatKind
   title: string
   created_at: string
@@ -49,6 +53,15 @@ export interface HistoryImportResult {
   skipped: number
 }
 
+export class ChatApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ChatApiError'
+    this.status = status
+  }
+}
+
 async function jsonRequest<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
   const res = await fetch(input, {
     credentials: 'include',
@@ -61,7 +74,7 @@ async function jsonRequest<T>(input: RequestInfo, init?: RequestInit): Promise<T
       const body = await res.json()
       if (typeof body?.detail === 'string') detail = body.detail
     } catch { /* ignore */ }
-    throw new Error(detail)
+    throw new ChatApiError(detail, res.status)
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
@@ -80,8 +93,22 @@ export async function listSessions(opts: {
   return jsonRequest<ChatSessionListResponse>(`/api/chat/sessions${qs ? `?${qs}` : ''}`)
 }
 
-export async function getSession(id: number): Promise<ChatSessionFull> {
-  return jsonRequest<ChatSessionFull>(`/api/chat/sessions/${id}`)
+export async function getSession(ref: number | string): Promise<ChatSessionFull> {
+  // The backend resolves either the opaque public_id (from a URL) or the
+  // numeric id (internal state / legacy links).
+  return jsonRequest<ChatSessionFull>(`/api/chat/sessions/${encodeURIComponent(ref)}`)
+}
+
+/** The token to put in a ?session= URL for a session we only know by
+ *  numeric id. Falls back to the raw id (still accepted by every reader)
+ *  if the lookup fails — a link is better than no link. */
+export async function sessionUrlToken(id: number): Promise<string> {
+  try {
+    const s = await getSession(id)
+    return s.public_id || String(id)
+  } catch {
+    return String(id)
+  }
 }
 
 export async function createSession(args: {

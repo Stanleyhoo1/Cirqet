@@ -68,7 +68,7 @@ export default function Cart() {
           message="Find parts in Explore, then add them here."
         />
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
-          <Link to="/app/explore" className="ui-btn ui-btn--primary ui-btn--md">
+          <Link to="/explore" className="ui-btn ui-btn--primary ui-btn--md">
             Browse parts
           </Link>
         </div>
@@ -204,7 +204,7 @@ export default function Cart() {
           <hr className="cart-summary-divider" />
 
           <Link
-            to="/app/checkout"
+            to="/checkout"
             className={`cart-summary-cta${selectedCount === 0 ? ' is-disabled' : ''}`}
             aria-disabled={selectedCount === 0}
           >
@@ -212,7 +212,7 @@ export default function Cart() {
           </Link>
 
           <p className="cart-summary-note">
-            We don't take payments — you'll get a list of where to buy each part with direct
+            We don't take payments. You'll get a list of where to buy each part with direct
             supplier links and exportable formats (CSV, JSON, Markdown).
           </p>
         </aside>

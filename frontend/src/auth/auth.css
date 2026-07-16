@@ -31,9 +31,9 @@
   gap: 10px;
   margin-bottom: 24px;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.3rem;
-  letter-spacing: -0.005em;
+  letter-spacing: var(--tracking-tight);
   color: var(--color-text);
   text-decoration: none;
 }

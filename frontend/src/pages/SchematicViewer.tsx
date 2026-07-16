@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { SchematicResult, SchematicNode, SchematicNet, SchematicPin } from '../lib/schematic'
+import { useSvgPanZoom } from '../lib/useSvgPanZoom'
 import './schematic.css'
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
@@ -228,6 +229,12 @@ function computeLayout(nodes: SchematicNode[], nets: SchematicNet[]): Layout {
 export default function SchematicViewer({ netlist }: { netlist: SchematicResult }) {
   const { nodes, nets, warnings = [], validation_errors: ve = [] } = netlist
   const lay = useMemo(() => computeLayout(nodes, nets), [nodes, nets])
+
+  // Same pan/zoom canvas as the symbols viewer: wheel zooms (never scrolls),
+  // drag pans, default view fits the whole diagram centered in the container.
+  const { svgRef, wrapRef, viewBox, onMouseDown, resetView } = useSvgPanZoom({
+    minX: 0, minY: 0, maxX: SVG_W, maxY: lay.svgH,
+  })
 
   // passive node id → {netA, netB}
   const passiveNetMap = useMemo(() => {
@@ -502,7 +509,7 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
   }
 
   return (
-    <div className="schematic-viewer">
+    <div className="schematic-viewer schematic-viewer--panzoom">
       {hasMsg && (
         <details className="schematic-messages">
           <summary>
@@ -518,8 +525,22 @@ export default function SchematicViewer({ netlist }: { netlist: SchematicResult 
         </details>
       )}
 
-      <div className="schematic-svg-wrap">
-        <svg width={SVG_W} height={lay.svgH} viewBox={`0 0 ${SVG_W} ${lay.svgH}`} className="schematic-svg">
+      <div ref={wrapRef} className="schematic-svg-wrap" style={{ position: 'relative' }}>
+        <button
+          type="button"
+          className="schematic-reset-view"
+          onClick={resetView}
+          title="Reset view"
+        >
+          Reset view
+        </button>
+        <svg
+          ref={svgRef} width="100%" height="100%"
+          viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
+          className="schematic-svg"
+          style={{ cursor: 'grab', minWidth: 0, touchAction: 'none', background: BG }}
+          onMouseDown={onMouseDown}
+        >
 
           {/* Background */}
           <rect width={SVG_W} height={lay.svgH} fill={BG} />

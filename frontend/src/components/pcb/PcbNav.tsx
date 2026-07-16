@@ -30,7 +30,7 @@ export default function PcbNav() {
   /* Render nothing on the right while /auth/me is in flight so logged-in
    * users don't see a "Log in" flash before the cookie check resolves. */
   const actions = authLoading ? null : user ? (
-    <Link to="/app/explore" className="pcb-btn pcb-btn--primary" onClick={closeMenu}>
+    <Link to="/explore" className="pcb-btn pcb-btn--primary" onClick={closeMenu}>
       Open app →
     </Link>
   ) : (

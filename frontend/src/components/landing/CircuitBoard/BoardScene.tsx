@@ -9,14 +9,14 @@ import './circuitBoard.css'
 interface BoardSceneProps {
   /** When provided, nodes render as buttons that call this with the node id
    *  (used on the Explore page to scroll to a category) instead of linking
-   *  into /app/explore. */
+   *  into /explore. */
   onNodeSelect?: (id: string) => void
 }
 
 /** The hero flat-lay: a dark PCB with the MCU module at its center and the
  *  part categories mounted around it as breakout boards, joined by copper
  *  traces. Hover/focus on a node lights its trace and runs its component
- *  simulation; every node links into /app/explore, or (with onNodeSelect)
+ *  simulation; every node links into /explore, or (with onNodeSelect)
  *  acts as an in-page scroll trigger.
  *
  *  Desktop: nodes absolutely positioned over a shared-viewBox trace SVG.

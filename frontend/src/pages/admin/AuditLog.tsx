@@ -14,7 +14,7 @@ function fmtTime(iso: string): string {
 }
 
 function fmtDetail(detail: Record<string, unknown> | null): string {
-  if (!detail || Object.keys(detail).length === 0) return '—'
+  if (!detail || Object.keys(detail).length === 0) return '-'
   return Object.entries(detail)
     .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`)
     .join(' · ')
@@ -76,10 +76,10 @@ export default function AuditLog() {
                   <td>
                     {e.target_type
                       ? `${e.target_type}${e.target_id ? ` #${e.target_id}` : ''}`
-                      : '—'}
+                      : '-'}
                   </td>
                   <td>{fmtDetail(e.detail)}</td>
-                  <td>{e.ip || '—'}</td>
+                  <td>{e.ip || '-'}</td>
                 </tr>
               ))
             )}

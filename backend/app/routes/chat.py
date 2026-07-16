@@ -92,6 +92,7 @@ def _summarize_session(db: Session, sess: ChatSession) -> ChatSessionSummary:
         preview = preview[:157].rstrip() + "…"
     return ChatSessionSummary(
         id=sess.id,
+        public_id=sess.public_id,
         kind=sess.kind,  # type: ignore[arg-type]
         title=sess.title,
         created_at=sess.created_at,
@@ -120,6 +121,17 @@ def _persist_turn_messages(
 
 def _own_session_or_404(db: Session, session_id: int, user_id: int) -> ChatSession:
     sess = db.get(ChatSession, session_id)
+    if sess is None or sess.user_id != user_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+    return sess
+
+
+def _resolve_session_ref(db: Session, ref: str, user_id: int) -> ChatSession:
+    """Resolve a session path ref — opaque public_id (what URLs carry) or,
+    for backward compatibility, the integer PK."""
+    if ref.isdigit():
+        return _own_session_or_404(db, int(ref), user_id)
+    sess = db.scalar(select(ChatSession).where(ChatSession.public_id == ref))
     if sess is None or sess.user_id != user_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
     return sess
@@ -174,12 +186,12 @@ def list_sessions(
 
 @router.get("/sessions/{session_id}", response_model=ChatSessionFull)
 def get_session(
-    session_id: int,
+    session_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     _: None = Depends(_chat_read_limit),
 ):
-    sess = _own_session_or_404(db, session_id, user.id)
+    sess = _resolve_session_ref(db, session_id, user.id)
     msgs = list(
         db.scalars(
             select(ChatMessage)
@@ -189,6 +201,7 @@ def get_session(
     )
     return ChatSessionFull(
         id=sess.id,
+        public_id=sess.public_id,
         kind=sess.kind,  # type: ignore[arg-type]
         title=sess.title,
         created_at=sess.created_at,

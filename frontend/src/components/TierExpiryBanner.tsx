@@ -4,7 +4,7 @@ import { fetchMyAccess, type MyAccessResponse } from '../lib/codes'
 import './tierExpiryBanner.css'
 
 /**
- * Slim banner shown beneath the navbar inside /app/*.
+ * Slim banner shown beneath the navbar inside the authenticated app.
  *
  * Two states it actually renders for:
  *   - "expiring soon": tier != free AND days_remaining ≤ 7 → dismissible

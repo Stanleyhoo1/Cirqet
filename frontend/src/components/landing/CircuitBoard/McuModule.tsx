@@ -46,7 +46,7 @@ export default function McuModule({
       {inner}
     </button>
   ) : (
-    <Link to={`/app/explore?q=${encodeURIComponent(MCU_NODE.searchTerm)}`} className="board-mcu" {...hoverProps}>
+    <Link to={`/explore?q=${encodeURIComponent(MCU_NODE.searchTerm)}`} className="board-mcu" {...hoverProps}>
       {inner}
     </Link>
   )

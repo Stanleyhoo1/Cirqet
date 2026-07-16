@@ -31,7 +31,8 @@ export default function AppLayout() {
   // OAuth. The signup path lands the user back at /redeem directly via
   // its `redirect=` URL param, but OAuth is a full-page redirect with
   // no param plumbing — it lands the user at OAUTH_SUCCESS_REDIRECT
-  // (currently /app/search → /app/explore), bypassing /redeem entirely.
+  // (historically /app/search, now redirected to /explore), bypassing
+  // /redeem entirely.
   // Catching the stash here in AppLayout fixes both flows at once: if
   // we land in the authenticated app while a code is parked, route
   // straight to /redeem so its autorun fires and applies it.
@@ -56,7 +57,7 @@ export default function AppLayout() {
     localStorage.setItem(COLLAPSE_KEY, String(collapsed))
   }, [collapsed])
 
-  // Cmd+K / Ctrl+K opens the palette globally inside /app/*
+  // Cmd+K / Ctrl+K opens the palette globally inside the authenticated app
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {

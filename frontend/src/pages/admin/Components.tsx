@@ -107,7 +107,7 @@ export default function Components() {
   useEffect(() => { void fetchComponents() }, [fetchComponents])
 
   const totalCountLabel = useMemo(
-    () => (data ? `${data.total_count.toLocaleString()} components` : '— components'),
+    () => (data ? `${data.total_count.toLocaleString()} components` : '- components'),
     [data],
   )
 
@@ -167,12 +167,12 @@ export default function Components() {
               ) : (
                 data?.components.map((c) => (
                   <tr key={c.id}>
-                    <td>{c.mpn || '—'}</td>
-                    <td>{c.manufacturer || '—'}</td>
+                    <td>{c.mpn || '-'}</td>
+                    <td>{c.manufacturer || '-'}</td>
                     <td title={c.description || ''} style={{ maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {c.description || '—'}
+                      {c.description || '-'}
                     </td>
-                    <td>{c.category || '—'}</td>
+                    <td>{c.category || '-'}</td>
                     <td className="num">{c.supplier_count.toLocaleString()}</td>
                     <td>{fmtRelative(c.last_synced_at)}</td>
                   </tr>

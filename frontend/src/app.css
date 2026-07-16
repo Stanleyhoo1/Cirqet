@@ -401,18 +401,19 @@
 }
 
 .search-submit-btn {
-  background: var(--color-accent);
+  background: var(--grad-signature);
   border: none;
-  color: var(--color-on-accent);
+  color: var(--color-on-signature);
   padding: 12px 22px;
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
   font-size: 0.95rem;
+  transition: opacity 0.15s ease;
 }
 
 .search-submit-btn:hover {
-  background: var(--color-accent);
+  opacity: 0.9;
 }
 
 .search-empty {

@@ -44,7 +44,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   return (
     <aside className={`app-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="Primary navigation">
       <div className="app-sidebar-header">
-        <NavLink to="/app/explore" className="app-sidebar-brand" aria-label="CirqetAI home">
+        <NavLink to="/explore" className="app-sidebar-brand" aria-label="CirqetAI home">
           <img className="app-sidebar-brand-icon" src="/Circut_Logo.png" alt="" aria-hidden="true" />
           <span className="app-sidebar-brand-text">cirqet<span className="brand-ai">AI</span></span>
         </NavLink>
@@ -82,8 +82,8 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
             type="button"
             className="app-sidebar-theme-cycle"
             onClick={cycleTheme}
-            title={`Theme: ${THEME_LABEL[themePref]} — click to change`}
-            aria-label={`Theme: ${THEME_LABEL[themePref]} — click to change`}
+            title={`Theme: ${THEME_LABEL[themePref]} (click to change)`}
+            aria-label={`Theme: ${THEME_LABEL[themePref]} (click to change)`}
           >
             {THEME_LABEL[themePref][0]}
           </button>
@@ -104,7 +104,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         )}
 
         {user ? (
-          <NavLink to="/app/profile" className="app-sidebar-user" title={collapsed ? user.email : undefined}>
+          <NavLink to="/profile" className="app-sidebar-user" title={collapsed ? user.email : undefined}>
             <span className="app-avatar" aria-hidden="true">{initialsFor(user)}</span>
             <span className="app-sidebar-user-text">
               <span className="app-sidebar-user-name">{user.name || 'Account'}</span>

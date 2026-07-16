@@ -3,14 +3,14 @@ import { titleForPath, ROUTE_TITLES } from './navigation'
 
 describe('titleForPath', () => {
   it('returns the exact title for a known route', () => {
-    expect(titleForPath('/app/cart')).toBe('Shopping Cart')
-    expect(titleForPath('/app/checkout/success')).toBe('Order placed')
+    expect(titleForPath('/cart')).toBe('Shopping Cart')
+    expect(titleForPath('/checkout/success')).toBe('Order placed')
   })
 
   it('falls back to the longest matching prefix', () => {
-    // '/app/checkout/success' is exact; a deeper unknown path under checkout
+    // '/checkout/success' is exact; a deeper unknown path under checkout
     // should resolve to the checkout title via prefix match.
-    expect(titleForPath('/app/checkout/payment')).toBe(ROUTE_TITLES['/app/checkout'])
+    expect(titleForPath('/checkout/payment')).toBe(ROUTE_TITLES['/checkout'])
   })
 
   it('returns the brand default for an unrelated path', () => {
@@ -18,8 +18,8 @@ describe('titleForPath', () => {
   })
 
   it('prefers the more specific prefix when several match', () => {
-    // Both '/app/checkout' and '/app/checkout/success' are prefixes of the
+    // Both '/checkout' and '/checkout/success' are prefixes of the
     // exact success path; the exact entry wins.
-    expect(titleForPath('/app/checkout/success')).toBe('Order placed')
+    expect(titleForPath('/checkout/success')).toBe('Order placed')
   })
 })

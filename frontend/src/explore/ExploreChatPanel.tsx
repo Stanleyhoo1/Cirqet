@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import Chat from '../chat/Chat'
+import { ChatApiError, getSession } from '../lib/chat'
 import { startStream } from '../lib/chatStreamStore'
 import './exploreChatPanel.css'
 
@@ -22,7 +23,7 @@ import './exploreChatPanel.css'
  * agree on one source of truth.
  *
  * Pending-message flow (used by the hero on /, the auto-open from
- * sessionStorage, and the Ask-AI toggle in /app/explore):
+ * sessionStorage, and the Ask-AI toggle in /explore):
  *   1. Parent sets `pendingMessage="..."` and `open=true` together.
  *   2. If we have NO active session, the kickoff form auto-submits the
  *      pending message on first render — Chat then creates a session
@@ -110,13 +111,44 @@ export default function ExploreChatPanel({
   // pendingMessage from the hero, OR a draft carried over from the
   // search bar) has to land as the next streamed message directly.
   // For the no-active-session case, the kickoff form below handles both.
+  //
+  // The persisted id can be stale (session deleted elsewhere, DB reset),
+  // so confirm the session still exists before streaming at it. On a 404
+  // we drop the id instead — activeSessionId goes null, the kickoff form
+  // mounts, and the still-unconsumed payload lands there rather than
+  // being fired at a dead session and lost.
+  const dispatchToSession = useCallback(
+    (sessionId: number, message: string, onConsumed: () => void) => {
+      let cancelled = false
+      getSession(sessionId)
+        .then(() => {
+          if (cancelled) return
+          startStream({ kind: 'search', message, sessionId })
+          onConsumed()
+        })
+        .catch((err) => {
+          if (cancelled) return
+          if (err instanceof ChatApiError && err.status === 404) {
+            setActiveSessionId(null)
+            writePersistedSessionId(null)
+            return
+          }
+          // Other failures (network, 5xx): send anyway and let the
+          // stream store surface the error on the thread.
+          startStream({ kind: 'search', message, sessionId })
+          onConsumed()
+        })
+      return () => { cancelled = true }
+    },
+    [],
+  )
+
   useEffect(() => {
     if (!open) return
     if (!pendingMessage) return
     if (activeSessionId == null) return
-    startStream({ kind: 'search', message: pendingMessage, sessionId: activeSessionId })
-    onPendingConsumed()
-  }, [open, pendingMessage, activeSessionId, onPendingConsumed])
+    return dispatchToSession(activeSessionId, pendingMessage, onPendingConsumed)
+  }, [open, pendingMessage, activeSessionId, onPendingConsumed, dispatchToSession])
 
   useEffect(() => {
     if (!open) return
@@ -124,9 +156,8 @@ export default function ExploreChatPanel({
     if (activeSessionId == null) return
     // With a thread already open, a draft has nowhere to land except as
     // the next message; auto-send and clear the slot.
-    startStream({ kind: 'search', message: initialDraft, sessionId: activeSessionId })
-    onInitialDraftConsumed?.()
-  }, [open, initialDraft, activeSessionId, onInitialDraftConsumed])
+    return dispatchToSession(activeSessionId, initialDraft, () => onInitialDraftConsumed?.())
+  }, [open, initialDraft, activeSessionId, onInitialDraftConsumed, dispatchToSession])
 
   const renderKickoff = useCallback(
     ({ onSend, sending }: { onSend: (m: string) => Promise<void>; sending: boolean }) => (

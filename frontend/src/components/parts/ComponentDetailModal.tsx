@@ -140,7 +140,7 @@ export default function ComponentDetailModal({ part, onClose }: ComponentDetailM
       partNo: key,
       name: partLabel,
       description: part.description ?? undefined,
-      supplier: l.supplier || '—',
+      supplier: l.supplier || '-',
       unitPrice: l.price ?? 0,
       imageUrl: part.image_url ?? undefined,
       manufacturer: part.manufacturer ?? undefined,
@@ -161,7 +161,7 @@ export default function ComponentDetailModal({ part, onClose }: ComponentDetailM
             <p className="cmp-modal-eyebrow">Component</p>
             <h2 id="cmp-modal-title" className="cmp-modal-title">{partLabel}</h2>
             <p className="cmp-modal-sub">
-              {[part.manufacturer, part.category].filter(Boolean).join(' · ') || '—'}
+              {[part.manufacturer, part.category].filter(Boolean).join(' · ') || '-'}
             </p>
           </div>
           <button type="button" className="cmp-modal-close" onClick={onClose} aria-label="Close">
@@ -226,13 +226,13 @@ export default function ComponentDetailModal({ part, onClose }: ComponentDetailM
                   const isAdded = addedKeys.has(addedKey)
                   return (
                     <div key={key} role="row" className="cmp-row" style={{ display: 'contents' }}>
-                      <span className="cmp-cell cmp-supplier-name" role="cell">{l.supplier || '—'}</span>
-                      <span className="cmp-cell cmp-supplier-pn" role="cell">{l.supplier_pn || '—'}</span>
+                      <span className="cmp-cell cmp-supplier-name" role="cell">{l.supplier || '-'}</span>
+                      <span className="cmp-cell cmp-supplier-pn" role="cell">{l.supplier_pn || '-'}</span>
                       <span className="cmp-cell cmp-supplier-price" role="cell">
-                        {l.price != null ? `$${l.price.toFixed(2)}` : '—'}
+                        {l.price != null ? `$${l.price.toFixed(2)}` : '-'}
                       </span>
                       <span className="cmp-cell cmp-supplier-stock" role="cell">
-                        {l.stock != null ? l.stock.toLocaleString() : '—'}
+                        {l.stock != null ? l.stock.toLocaleString() : '-'}
                       </span>
                       <span className="cmp-cell" role="cell">
                         <button

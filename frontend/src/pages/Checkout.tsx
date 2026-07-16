@@ -1,5 +1,5 @@
 /**
- * /app/checkout — sourcing list, NOT a payment flow.
+ * /checkout — sourcing list, NOT a payment flow.
  *
  * The cart used to dump users into a fake credit-card form. We don't
  * actually take orders — every supplier listing is a third-party site
@@ -8,7 +8,7 @@
  * exports the same data as CSV / JSON / Markdown for paste into
  * spreadsheets, scripts, or Slack.
  *
- * The route stays `/app/checkout` so existing links (sidebar, cart CTA)
+ * The route stays `/checkout` so existing links (sidebar, cart CTA)
  * keep working without a redirect dance; only the page contents have
  * changed.
  */
@@ -92,7 +92,7 @@ function buildMarkdown(items: CartItem[]): string {
     + '| --- | --- | --- | --- | ---:| ---:| ---:| --- |'
   const rows = items.map((it) => {
     const url = safeUrl(it.productUrl)
-    const link = url ? `[Buy ↗](${url.replace(/[()]/g, encodeURIComponent)})` : '—'
+    const link = url ? `[Buy ↗](${url.replace(/[()]/g, encodeURIComponent)})` : '-'
     return [
       it.mpn ?? it.partNo,
       it.manufacturer ?? '',
@@ -168,7 +168,7 @@ export default function Checkout() {
           message="Pick at least one item in your cart to see the sourcing list."
         />
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
-          <Link to="/app/cart" className="ui-btn ui-btn--ghost ui-btn--md">
+          <Link to="/cart" className="ui-btn ui-btn--ghost ui-btn--md">
             Back to cart
           </Link>
         </div>
@@ -182,7 +182,7 @@ export default function Checkout() {
         <div>
           <h1 className="sourcing-title">Your sourcing list</h1>
           <p className="sourcing-sub">
-            We're not actually placing orders for you — each supplier link below opens the part on
+            We're not actually placing orders for you. Each supplier link below opens the part on
             its source site, where you complete the purchase. Export the list to load into your
             own purchasing flow or paste into an email.
           </p>
@@ -256,7 +256,7 @@ export default function Checkout() {
                   </a>
                 ) : (
                   <span className="sourcing-card-no-link">
-                    No direct product link — search {it.supplier} for {it.partNo}.
+                    No direct product link. Search {it.supplier} for {it.partNo}.
                   </span>
                 )}
                 {safeUrl(it.datasheetUrl) ? (
@@ -276,11 +276,11 @@ export default function Checkout() {
       </ul>
 
       <footer className="sourcing-footer">
-        <Link to="/app/cart" className="ui-btn ui-btn--ghost ui-btn--md">
+        <Link to="/cart" className="ui-btn ui-btn--ghost ui-btn--md">
           Back to cart
         </Link>
         <span className="sourcing-footer-note">
-          Prices and stock can shift before you click "buy" — confirm on the supplier's page.
+          Prices and stock can shift before you click "buy". Confirm on the supplier's page.
         </span>
       </footer>
     </div>

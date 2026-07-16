@@ -2,7 +2,7 @@
  * Module-level store for in-flight chat streams.
  *
  * Keeps streaming state alive across React mounts/unmounts so navigating away
- * from /app/my-projects mid-reply doesn't drop the user's request. The Chat
+ * from /my-projects mid-reply doesn't drop the user's request. The Chat
  * component subscribes via useSyncExternalStore and renders whatever is here
  * for the currently active session.
  *

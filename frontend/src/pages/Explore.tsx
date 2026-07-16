@@ -148,7 +148,7 @@ function flattenItems(items: RawItem[]): ResultCardModel[] {
 }
 
 function fmtPrice(n: number | null): string {
-  return n == null ? '—' : `$${n.toFixed(2)}`
+  return n == null ? '-' : `$${n.toFixed(2)}`
 }
 
 function rawItemToPartDetail(item: RawItem): PartDetail {
@@ -870,7 +870,6 @@ export default function Explore() {
               aria-pressed={chatOpen}
               title={chatOpen ? 'Close the AI chat panel' : 'Open the AI chat panel'}
             >
-              <span className="explore-ask-ai-toggle-dot" aria-hidden="true" />
               Ask AI
             </button>
             {hasSearched ? (
@@ -945,7 +944,7 @@ export default function Explore() {
               <div className="search-filters-group">
                 <p className="search-filters-heading">Category</p>
                 {categoryOptions.length === 0 ? (
-                  <p style={{ color: 'var(--color-muted)', fontSize: '0.85rem', margin: 0 }}>—</p>
+                  <p style={{ color: 'var(--color-muted)', fontSize: '0.85rem', margin: 0 }}>-</p>
                 ) : (
                   <ul className="search-filter-list">
                     {categoryOptions.map(([cat, count]) => (
@@ -964,7 +963,7 @@ export default function Explore() {
               <div className="search-filters-group">
                 <p className="search-filters-heading">Supplier</p>
                 {supplierOptions.length === 0 ? (
-                  <p style={{ color: 'var(--color-muted)', fontSize: '0.85rem', margin: 0 }}>—</p>
+                  <p style={{ color: 'var(--color-muted)', fontSize: '0.85rem', margin: 0 }}>-</p>
                 ) : (
                   <ul className="search-filter-list">
                     {supplierOptions.map(([sup, count]) => (

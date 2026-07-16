@@ -107,7 +107,7 @@ export default function HeroAppFrame() {
           <i />
           <i />
         </span>
-        <span className="haf-url">cirqet.ai/app/builder</span>
+        <span className="haf-url">cirqet.ai/build</span>
         <span className="haf-live">live pricing</span>
       </div>
 

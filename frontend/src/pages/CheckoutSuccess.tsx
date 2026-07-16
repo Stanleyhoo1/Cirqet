@@ -21,15 +21,15 @@ export default function CheckoutSuccess() {
 
       <h1 className="checkout-success-title">Order placed</h1>
       <p className="checkout-success-msg">
-        Thanks — your order has been received. We'll email a confirmation with tracking shortly.
+        Thanks, your order has been received. We'll email a confirmation with tracking shortly.
         {state.total != null ? ` Charged $${state.total.toFixed(2)}.` : ''}
       </p>
 
       <p className="checkout-success-ref" aria-label="Order reference">{ref}</p>
 
       <div className="checkout-success-actions">
-        <Link to="/app/explore" className="ui-btn ui-btn--primary ui-btn--md">Continue browsing</Link>
-        <Link to="/app/cart" className="ui-btn ui-btn--ghost ui-btn--md">Back to cart</Link>
+        <Link to="/explore" className="ui-btn ui-btn--primary ui-btn--md">Continue browsing</Link>
+        <Link to="/cart" className="ui-btn ui-btn--ghost ui-btn--md">Back to cart</Link>
       </div>
     </div>
   )

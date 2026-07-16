@@ -144,7 +144,7 @@ export default function Profile() {
                 aria-label="Name"
               />
             ) : (
-              <span className="profile-field-value">{user.name || '—'}</span>
+              <span className="profile-field-value">{user.name || '-'}</span>
             )}
 
             <span className="profile-field-label">Email</span>
@@ -160,12 +160,12 @@ export default function Profile() {
                 aria-label="Role"
               />
             ) : (
-              <span className="profile-field-value">{user.role || '—'}</span>
+              <span className="profile-field-value">{user.role || '-'}</span>
             )}
 
             <span className="profile-field-label">Member since</span>
             <span className="profile-field-value">
-              {user.member_since ? formatDate(user.member_since) : '—'}
+              {user.member_since ? formatDate(user.member_since) : '-'}
             </span>
           </div>
 
@@ -223,7 +223,7 @@ export default function Profile() {
                   </div>
                   {p.description ? <p className="profile-saved-desc">{p.description}</p> : null}
                   <div className="profile-saved-meta">
-                    <span className="profile-saved-price">{p.unitPrice == null ? '—' : `$${p.unitPrice.toFixed(2)}`}</span>
+                    <span className="profile-saved-price">{p.unitPrice == null ? '-' : `$${p.unitPrice.toFixed(2)}`}</span>
                     {p.category ? <Badge variant="dim">{p.category}</Badge> : null}
                   </div>
                 </div>

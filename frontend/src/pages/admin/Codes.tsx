@@ -30,16 +30,16 @@ interface AdminRedemptionRow {
 /* Date formatting                                                             */
 /* -------------------------------------------------------------------------- */
 function fmtDate(iso: string | null): string {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '-'
   return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 function fmtDateTime(iso: string | null): string {
-  if (!iso) return '—'
+  if (!iso) return '-'
   const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
+  if (Number.isNaN(d.getTime())) return '-'
   return d.toLocaleString(undefined, {
     year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
   })
@@ -119,7 +119,7 @@ export default function AdminCodes() {
 
       <div className="admin-codes-bar">
         <div className="admin-codes-summary">
-          {loading ? '— codes' : (
+          {loading ? '- codes' : (
             <>
               <strong>{codes.length.toLocaleString()}</strong> code{codes.length === 1 ? '' : 's'},{' '}
               <strong>{totalActive.toLocaleString()}</strong> active
@@ -166,7 +166,7 @@ export default function AdminCodes() {
                   return (
                     <tr key={c.id} className={c.is_active ? undefined : 'admin-row-inactive'}>
                       <td><CodeCell code={c.code} /></td>
-                      <td className="admin-codes-desc">{c.description || '—'}</td>
+                      <td className="admin-codes-desc">{c.description || '-'}</td>
                       <td>
                         <span className={`admin-pill ${c.tier === 'pro' ? 'admin-pill-blue' : 'admin-pill-purple'}`}>
                           {c.tier === 'pro' ? 'Pro' : 'Teams'}
@@ -486,7 +486,7 @@ function GeneratedCodesPanel({
       <div className="admin-modal admin-codes-modal" onClick={(e) => e.stopPropagation()}>
         <h3 className="admin-modal-title">Generated {batch.length} code{batch.length === 1 ? '' : 's'}</h3>
         <p className="admin-modal-sub">
-          Copy these now — they're listed in the table below too.
+          Copy these now. They're listed in the table below too.
         </p>
         <ul className="admin-codes-generated-list">
           {batch.map((c) => (
@@ -548,7 +548,7 @@ function RedemptionsPanel({
             <h3 className="admin-slideover-title">Redemptions</h3>
             <p className="admin-slideover-sub">
               <span className="admin-codes-code-text">{code.code}</span>
-              {code.description ? ` — ${code.description}` : ''}
+              {code.description ? ` · ${code.description}` : ''}
             </p>
           </div>
           <button

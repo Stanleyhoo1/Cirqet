@@ -94,7 +94,7 @@ export default function LandingV2() {
         id="teardown"
         label="Every part, itemized"
         title="See the whole build come apart."
-        body="Scroll to lift each component off the board. Every part is a real, sourced line item — with its reference designator, manufacturer number, and live price."
+        body="Scroll to lift each component off the board. Every part is a real, sourced line item, with its reference designator, manufacturer number, and live price."
         center
       >
         <Board3D />

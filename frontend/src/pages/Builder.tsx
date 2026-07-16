@@ -49,6 +49,7 @@ import {
   updateBuild,
   type BomItem,
 } from '../lib/builds'
+import { sessionUrlToken } from '../lib/chat'
 import SchematicViewer from './SchematicViewer'
 import SchematicSymbols from './SchematicSymbols'
 import './builder.css'
@@ -476,22 +477,30 @@ export default function Builder() {
   type SaveState = 'idle' | 'saving' | 'saved' | 'error'
   const [saveState, setSaveState] = useState<SaveState>('idle')
   const [saveError, setSaveError] = useState<string | null>(null)
-  // Guard so opening the same ?build=<id> doesn't re-hydrate on every render.
-  const loadedBuildRef = useRef<number | null>(null)
+  /** Forget the persisted snapshot — called when a fresh run starts so the
+   *  next save creates a new build instead of patching the previous one. */
+  const clearSavedSnapshot = () => {
+    setSavedBuildId(null)
+    setSaveState('idle')
+    setSaveError(null)
+  }
+  // Guard so opening the same ?build= ref doesn't re-hydrate on every render.
+  const loadedBuildRef = useRef<string | null>(null)
 
-  // Load a saved build when arrived at via /app/build?build=<id> (the "Open"
+  // Load a saved build when arrived at via /build?build=<id> (the "Open"
   // action on the Saved Builds page). Hydrates the find-parts store so the
   // parts list, CSV export, and schematic generation all work on the reload.
   useEffect(() => {
     const raw = new URLSearchParams(location.search).get('build')
     if (!raw) return
-    const id = Number(raw)
-    if (!Number.isFinite(id) || loadedBuildRef.current === id) return
-    loadedBuildRef.current = id
+    // ?build= carries the build's server-issued public_id (legacy numeric
+    // ids still resolve) — the backend accepts either, so pass it through.
+    if (loadedBuildRef.current === raw) return
+    loadedBuildRef.current = raw
     let cancelled = false
     void (async () => {
       try {
-        const b = await getBuild(id)
+        const b = await getBuild(raw)
         if (cancelled) return
         hydrateFindParts((b.bom_items || []).map(slotFromBomItem), [], null)
         setSavedBuildId(b.id)
@@ -650,6 +659,9 @@ export default function Builder() {
    * it off and reads the snapshot. The fetch survives unmount, so tab nav
    * doesn't drop the run. */
   const runBuildV2 = (composed: ComposedBuild) => {
+    // A new run is a new build — don't let "Save build" PATCH the
+    // previous run's snapshot.
+    clearSavedSnapshot()
     startV2Run({
       description: composed.displayText,
       constraints: composed.bomPayload as Record<string, unknown>,
@@ -659,6 +671,7 @@ export default function Builder() {
   const resetV2 = () => {
     clearV2()
     setAddedPartKeys(new Set())
+    clearSavedSnapshot()
   }
 
   const submitForm = async () => {
@@ -711,12 +724,22 @@ export default function Builder() {
     setSchematicPhase('idle')
     setSchematic(null)
     setSchematicError(null)
+    clearSavedSnapshot()
     clearBuilderCache()
+  }
+
+  /** Jump into the session's chat. The URL carries the session's opaque
+   *  public_id (fetched on demand; falls back to the numeric id, which the
+   *  reader also accepts). */
+  const goToSessionChat = (id: number) => {
+    void sessionUrlToken(id).then((t) =>
+      navigate(`/my-projects?session=${encodeURIComponent(t)}`),
+    )
   }
 
   const continueChatting = () => {
     if (sessionId == null) return
-    navigate(`/app/my-projects?session=${sessionId}`)
+    goToSessionChat(sessionId)
   }
 
   /* ------------------------------ BOM editing -------------------------- */
@@ -790,13 +813,13 @@ export default function Builder() {
     return d ? d.slice(0, 80) : 'Untitled build'
   }
 
-  /** Create (or update, if already saved) the server-side snapshot from the
-   *  current find-parts run + schematic. Returns the build id. */
-  const ensureSaved = async (): Promise<number> => {
-    if (!partsBuild || partsBuild.length === 0) {
-      throw new Error('Find parts before saving a build.')
-    }
-    const bom_items = bomItemsFromBuild(partsBuild)
+  /** Create (or update, if already saved) the server-side snapshot.
+   *  Shared by both sourcing flows; only the BOM source and originating
+   *  chat session differ. Returns the build id. */
+  const persistSnapshot = async (
+    bom_items: BomItem[],
+    source_session_id: number | null,
+  ): Promise<number> => {
     const schematicPayload = (schematic as unknown as Record<string, unknown>) ?? null
     if (savedBuildId != null) {
       await updateBuild(savedBuildId, {
@@ -810,10 +833,24 @@ export default function Builder() {
       name: buildName(),
       bom_items,
       schematic: schematicPayload,
-      source_session_id: sessionId,
+      source_session_id,
     })
     setSavedBuildId(created.id)
     return created.id
+  }
+
+  /** Snapshot whichever sourcing run is active (v1 find-parts or v2 agent). */
+  const ensureSaved = async (): Promise<number> => {
+    if (USE_BOM_AGENT_V2) {
+      if (!v2Result || v2Result.bom.length === 0) {
+        throw new Error('Generate a parts list before saving a build.')
+      }
+      return persistSnapshot(bomItemsFromBuild(v2Result.bom), v2Result.session_id ?? null)
+    }
+    if (!partsBuild || partsBuild.length === 0) {
+      throw new Error('Find parts before saving a build.')
+    }
+    return persistSnapshot(bomItemsFromBuild(partsBuild), sessionId)
   }
 
   const handleSaveBuild = async () => {
@@ -847,7 +884,7 @@ export default function Builder() {
    *  Builder's part list and the chat session aligned. */
   const handleSwapSlot = async (componentIndex: number, alternativeIndex: number) => {
     if (sessionId == null) {
-      setSwapError('Saving was interrupted — restart the build to swap parts.')
+      setSwapError('Saving was interrupted. Restart the build to swap parts.')
       return
     }
     setSwapError(null)
@@ -1071,9 +1108,9 @@ export default function Builder() {
               onChange={(e) => setUrgency(e.target.value as Urgency)}
               disabled={isBusy}
             >
-              <option value="urgent">Urgent — within days (in-stock only)</option>
-              <option value="standard">Standard — within 1–2 weeks</option>
-              <option value="flexible">Flexible — happy to wait several weeks</option>
+              <option value="urgent">Urgent · within days (in-stock only)</option>
+              <option value="standard">Standard · within 1-2 weeks</option>
+              <option value="flexible">Flexible · happy to wait several weeks</option>
             </select>
           </div>
         </div>
@@ -1205,8 +1242,12 @@ export default function Builder() {
             setAddedPartKeys(newKeys)
           }}
           onSwap={(slotIdx, altIdx) => swapV2Selection(slotIdx, altIdx)}
-          onContinueChat={(sessionId) => navigate(`/app/my-projects?session=${sessionId}`)}
+          onContinueChat={goToSessionChat}
           onReset={resetV2}
+          saveState={saveState}
+          saveError={saveError}
+          onSave={() => { void handleSaveBuild() }}
+          onDownloadCsv={() => { void handleDownloadCsv() }}
         />
       ) : null}
 
@@ -1247,7 +1288,7 @@ export default function Builder() {
                         <span className="ui-refdes" aria-hidden="true">
                           {assignRefDes(bom.map((b) => b.type))[i]}
                         </span>
-                        {c.type || '—'}
+                        {c.type || '-'}
                       </div>
                       {c.role ? <div className="builder-component-meta">{c.role}</div> : null}
                       {c.reasoning ? (
@@ -1502,7 +1543,7 @@ function BuilderCompatBanner({ report }: { report: CompatibilityReport }) {
               ? 'Compatibility: review warnings'
               : 'Compatibility: issues found'}
         </strong>
-        {report.stale ? <span className="builder-compat-stale">Stale — re-run after swap</span> : null}
+        {report.stale ? <span className="builder-compat-stale">Stale: re-run after swap</span> : null}
       </div>
       {report.summary ? <p className="builder-compat-summary">{report.summary}</p> : null}
       {issues.length > 0 ? (
@@ -1543,6 +1584,12 @@ interface BomAgentV2SectionProps {
    *  invoked when `result.session_id` is present. */
   onContinueChat: (sessionId: number) => void
   onReset: () => void
+  /* Saved-build snapshot — state and handlers live in Builder so the same
+   * ensureSaved path serves both sourcing flows. */
+  saveState: 'idle' | 'saving' | 'saved' | 'error'
+  saveError: string | null
+  onSave: () => void
+  onDownloadCsv: () => void
 }
 
 /** Map a Builder PartOption (one supplier listing) into the PartDetail
@@ -1572,6 +1619,7 @@ function partOptionToDetail(part: PartOption, slotRole: string): PartDetail {
 
 function BomAgentV2Section({
   phase, log, result, error, addedPartKeys, onAdd, onAddAll, onSwap, onContinueChat, onReset,
+  saveState, saveError, onSave, onDownloadCsv,
 }: BomAgentV2SectionProps) {
   const partKey = (p: PartOption) =>
     p.supplier_part_number || p.manufacturer_part_number || `${p.provider}:${p.title}`
@@ -1617,7 +1665,30 @@ function BomAgentV2Section({
               ? `Recommended parts (${result?.bom.length ?? 0})`
               : 'Build failed'}
         </h2>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {showBom ? (
+            <>
+              <button
+                type="button"
+                className="builder-submit builder-submit--ghost"
+                onClick={onSave}
+                disabled={saveState === 'saving'}
+              >
+                {saveState === 'saving'
+                  ? 'Saving…'
+                  : saveState === 'saved'
+                    ? 'Saved ✓'
+                    : 'Save build'}
+              </button>
+              <button
+                type="button"
+                className="builder-submit builder-submit--ghost"
+                onClick={onDownloadCsv}
+              >
+                Download CSV
+              </button>
+            </>
+          ) : null}
           {/* Add all only after the BOM lands and at least one slot has a
               source — otherwise the button does nothing useful. */}
           {showBom && result!.bom.some((s) => s.selected) ? (
@@ -1687,6 +1758,7 @@ function BomAgentV2Section({
       })()}
 
       {error ? <div className="builder-error" role="alert">{error}</div> : null}
+      {saveError ? <div className="builder-error" role="alert">{saveError}</div> : null}
 
       {/* Compatibility banner: red & loud when the agent couldn't fully
           resolve every conflict. The warning list comes straight from the
@@ -1839,7 +1911,7 @@ function PartCard({
    *  always opts out of this (it's outside the click target). */
   onCardClick?: () => void
 }) {
-  const fmt = (n: number | null | undefined) => (n == null ? '—' : `$${n.toFixed(2)}`)
+  const fmt = (n: number | null | undefined) => (n == null ? '-' : `$${n.toFixed(2)}`)
 
   // Body cluster shared by all three render paths (modal-trigger button,
   // direct supplier-link anchor, and the no-action div fallback).

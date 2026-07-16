@@ -122,9 +122,11 @@ export default function SchematicPanel({
               {phase === 'error' && error ? (
                 <div className="schematic-panel-error-banner" role="alert">{error}</div>
               ) : null}
+              {/* Keyed on `open` so reopening the panel remounts the viewer
+                  and starts back at the centered fit-to-panel default view. */}
               {view === 'block'
-                ? <SchematicViewer netlist={schematic} />
-                : <SchematicSymbols netlist={schematic} />}
+                ? <SchematicViewer key={open ? 'open' : 'closed'} netlist={schematic} />
+                : <SchematicSymbols key={open ? 'open' : 'closed'} netlist={schematic} />}
             </>
           ) : (
             <div className="schematic-panel-state">
