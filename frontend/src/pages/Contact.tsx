@@ -45,7 +45,7 @@ export default function Contact() {
         res.status === 429
           ? "You've sent a few messages already. Give it an hour and try again."
           : res.status === 422
-            ? 'That email address doesn\'t look right — fix it or leave it blank.'
+            ? 'That email address doesn\'t look right. Fix it or leave it blank.'
             : detail ?? 'Something went wrong. Email us at cirqetai@gmail.com instead.',
       )
       setStatus('idle')

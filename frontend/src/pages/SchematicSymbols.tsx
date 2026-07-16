@@ -1,5 +1,6 @@
-import { useMemo, useState, useCallback, useRef, useEffect } from 'react'
+import { useMemo, useState, useCallback } from 'react'
 import type { SchematicResult, SchematicNode, SchematicNet, SchematicPin } from '../lib/schematic'
+import { useSvgPanZoom } from '../lib/useSvgPanZoom'
 import './schematic.css'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -3280,85 +3281,7 @@ export default function SchematicSymbols({ netlist, onNodeClick }: Props) {
   const [tooltip, setTooltip] = useState<{ nodeId: string; x: number; y: number } | null>(null)
 
   const { bounds } = layout
-  const contentW = bounds.maxX - bounds.minX
-  const contentH = bounds.maxY - bounds.minY
-  const [vb, setVb] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
-  const viewBox = vb ?? { x: bounds.minX, y: bounds.minY, w: contentW, h: contentH }
-
-  const svgRef = useRef<SVGSVGElement>(null)
-  const panRef = useRef({ active: false, sx: 0, sy: 0, svb: viewBox })
-
-  // Keep the latest viewBox reachable from the non-passive native wheel
-  // listener (which is attached once and can't close over React state).
-  const viewBoxRef = useRef(viewBox)
-  viewBoxRef.current = viewBox
-
-  // Constrain zoom + pan so the diagram can never be scrolled/zoomed entirely
-  // out of view. Zoom is bounded to a fraction/multiple of the content size,
-  // and pan is bounded so at least part of the content stays on screen.
-  const clampVb = useCallback((next: { x: number; y: number; w: number; h: number }) => {
-    const minW = contentW * 0.15   // hard zoom-in limit
-    const maxW = contentW * 2      // hard zoom-out limit
-    let { w, h } = next
-    if (w < minW) { const k = minW / w; w *= k; h *= k }
-    else if (w > maxW) { const k = maxW / w; w *= k; h *= k }
-
-    // Allow panning until only a small sliver of content remains visible.
-    const marginX = w * 0.5
-    const marginY = h * 0.5
-    const loX = bounds.minX - marginX
-    const hiX = bounds.maxX - w + marginX
-    const loY = bounds.minY - marginY
-    const hiY = bounds.maxY - h + marginY
-    const x = Math.min(Math.max(next.x, loX), Math.max(loX, hiX))
-    const y = Math.min(Math.max(next.y, loY), Math.max(loY, hiY))
-    return { x, y, w, h }
-  }, [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, contentW])
-
-  const resetView = useCallback(() => setVb(null), [])
-
-  // Native, non-passive wheel handler. React's synthetic onWheel is passive,
-  // so preventDefault() there is ignored and the wheel bubbles up to scroll
-  // the page (or zoom the whole page with ctrl/⌘+wheel). Attaching the listener
-  // directly lets us cancel that default and keep the zoom inside the SVG.
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    const onWheelNative = (e: WheelEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      const factor = e.deltaY > 0 ? 1.1 : 0.9
-      const rect = svg.getBoundingClientRect()
-      const cur = viewBoxRef.current
-      const mx = ((e.clientX - rect.left) / rect.width) * cur.w + cur.x
-      const my = ((e.clientY - rect.top) / rect.height) * cur.h + cur.y
-      setVb(clampVb({
-        x: mx - (mx - cur.x) * factor,
-        y: my - (my - cur.y) * factor,
-        w: cur.w * factor,
-        h: cur.h * factor,
-      }))
-    }
-    svg.addEventListener('wheel', onWheelNative, { passive: false })
-    return () => svg.removeEventListener('wheel', onWheelNative)
-  }, [clampVb])
-
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (e.button !== 0) return
-    panRef.current = { active: true, sx: e.clientX, sy: e.clientY, svb: { ...viewBoxRef.current } }
-  }, [])
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!panRef.current.active) return
-    const svg = svgRef.current
-    if (!svg) return
-    const rect = svg.getBoundingClientRect()
-    const dx = (e.clientX - panRef.current.sx) / rect.width * panRef.current.svb.w
-    const dy = (e.clientY - panRef.current.sy) / rect.height * panRef.current.svb.h
-    setVb(clampVb({ ...panRef.current.svb, x: panRef.current.svb.x - dx, y: panRef.current.svb.y - dy }))
-  }, [clampVb])
-
-  const handleMouseUp = useCallback(() => { panRef.current.active = false }, [])
+  const { svgRef, wrapRef, viewBox, onMouseDown, resetView } = useSvgPanZoom(bounds)
 
   const nodeNets = useMemo(() => {
     const map = new Map<string, Set<string>>()
@@ -3409,7 +3332,7 @@ export default function SchematicSymbols({ netlist, onNodeClick }: Props) {
   const tooltipNode = tooltip ? nodes.find(n => n.id === tooltip.nodeId) : null
 
   return (
-    <div className="schematic-viewer">
+    <div className="schematic-viewer schematic-viewer--panzoom">
       {hasMsg && (
         <details className="schematic-messages">
           <summary>
@@ -3422,7 +3345,7 @@ export default function SchematicSymbols({ netlist, onNodeClick }: Props) {
         </details>
       )}
 
-      <div className="schematic-svg-wrap" style={{ position: 'relative' }}>
+      <div ref={wrapRef} className="schematic-svg-wrap" style={{ position: 'relative' }}>
         <button
           type="button"
           className="schematic-reset-view"
@@ -3432,12 +3355,11 @@ export default function SchematicSymbols({ netlist, onNodeClick }: Props) {
           Reset view
         </button>
         <svg
-          ref={svgRef} width="100%" height={Math.max(500, contentH)}
+          ref={svgRef} width="100%" height="100%"
           viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
           className="schematic-svg"
-          style={{ cursor: 'grab', minWidth: 0, touchAction: 'none' }}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove} onMouseUp={handleMouseUp} onMouseLeave={handleMouseUp}
+          style={{ cursor: 'grab', minWidth: 0, touchAction: 'none', background: BG }}
+          onMouseDown={onMouseDown}
         >
           <rect x={viewBox.x} y={viewBox.y} width={viewBox.w} height={viewBox.h} fill={BG} />
 

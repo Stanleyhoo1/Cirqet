@@ -1,5 +1,5 @@
 /**
- * Hardcoded category-shelf MPN patterns for /app/explore.
+ * Hardcoded category-shelf MPN patterns for /explore.
  *
  * Each entry is a SUBSTRING pattern, not an exact MPN — the backend
  * `/api/search/by-mpns` route does `LOWER(mpn) ILIKE '%pattern%'` after

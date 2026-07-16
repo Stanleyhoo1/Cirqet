@@ -1,12 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Chat from '../chat/Chat'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
+import { getSession, sessionUrlToken } from '../lib/chat'
 
 const LAST_BUILD_SESSION_KEY = 'cirqet_last_build_session'
 
 /**
- * /app/my-projects — chats-only view of saved build conversations.
+ * /my-projects — chats-only view of saved build conversations.
  * Sessions are created in the Builder tab; this page is purely for resuming.
  */
 export default function MyProjects() {
@@ -14,26 +15,58 @@ export default function MyProjects() {
 
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const sessionId = params.get('session') ? Number(params.get('session')) : null
+  // ?session= carries the session's server-issued opaque public_id (legacy
+  // links with the raw numeric id still work).
+  const token = params.get('session')
+  const [sessionId, setSessionId] = useState<number | null>(null)
 
-  // Persist the active session id so navigating to other tabs and back
-  // returns the user to the same conversation.
+  // Resolve the URL token to the numeric session id Chat works with.
+  // Numeric tokens resolve locally; opaque public ids take one round-trip.
   useEffect(() => {
-    if (sessionId != null && Number.isFinite(sessionId)) {
-      try { sessionStorage.setItem(LAST_BUILD_SESSION_KEY, String(sessionId)) } catch { /* ignore */ }
+    let cancelled = false
+    if (!token) {
+      setSessionId(null)
       return
     }
+    if (/^\d+$/.test(token)) {
+      setSessionId(Number(token))
+      return
+    }
+    void getSession(token).then(
+      (s) => { if (!cancelled) setSessionId(s.id) },
+      () => {
+        // Deleted / not-ours / malformed: drop the dead token from the URL
+        // so the page shows the normal empty state.
+        if (!cancelled) {
+          setSessionId(null)
+          navigate('/my-projects', { replace: true })
+        }
+      },
+    )
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token])
+
+  // Persist the active session's URL token so navigating to other tabs and
+  // back returns the user to the same conversation. (Only once it resolved,
+  // so a dead token never gets stashed.)
+  useEffect(() => {
+    if (token && sessionId != null) {
+      try { sessionStorage.setItem(LAST_BUILD_SESSION_KEY, token) } catch { /* ignore */ }
+    }
+  }, [token, sessionId])
+
+  // Arrived with no token → restore the last conversation.
+  useEffect(() => {
+    if (token) return
     try {
       const last = sessionStorage.getItem(LAST_BUILD_SESSION_KEY)
       if (last) {
-        const lastId = Number(last)
-        if (Number.isFinite(lastId)) {
-          navigate(`/app/my-projects?session=${lastId}`, { replace: true })
-        }
+        navigate(`/my-projects?session=${encodeURIComponent(last)}`, { replace: true })
       }
     } catch { /* ignore */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId])
+  }, [token])
 
   return (
     <Chat
@@ -47,11 +80,15 @@ export default function MyProjects() {
       listAllKinds
       enableSchematic
       sidebarTitle="All conversations"
-      activeSessionId={Number.isFinite(sessionId as number) ? sessionId : null}
-      onSessionCreated={(id) => navigate(`/app/my-projects?session=${id}`, { replace: true })}
+      activeSessionId={sessionId}
+      onSessionCreated={(id) => {
+        void sessionUrlToken(id).then((t) =>
+          navigate(`/my-projects?session=${encodeURIComponent(t)}`, { replace: true }),
+        )
+      }}
       onSessionDeleted={() => {
         try { sessionStorage.removeItem(LAST_BUILD_SESSION_KEY) } catch { /* ignore */ }
-        navigate('/app/my-projects', { replace: true })
+        navigate('/my-projects', { replace: true })
       }}
       composerPlaceholder='Refine: "swap the BLE chip for an ESP32", "what is the cheapest BOM"…'
       kickoffSummary={(s) => s.title}
@@ -72,7 +109,7 @@ function MyProjectsEmpty() {
       <button
         type="button"
         className="builder-submit"
-        onClick={() => navigate('/app/build')}
+        onClick={() => navigate('/build')}
       >
         Start a new project →
       </button>

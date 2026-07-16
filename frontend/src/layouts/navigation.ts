@@ -9,24 +9,24 @@ export type NavItem = {
 }
 
 export const navItems: NavItem[] = [
-  { to: '/app/explore', label: 'Explore', icon: CompassIcon() },
-  { to: '/app/build', label: 'Project Builder', icon: BuilderIcon() },
-  { to: '/app/builds', label: 'Saved Builds', icon: SaveIcon() },
-  { to: '/app/my-projects', label: 'My Projects', icon: MyProjectsIcon() },
-  { to: '/app/projects', label: 'Project Ideas', icon: IdeaIcon() },
-  { to: '/app/cart', label: 'Cart', icon: CartIcon(), showCartBadge: true },
+  { to: '/explore', label: 'Explore', icon: CompassIcon() },
+  { to: '/build', label: 'Project Builder', icon: BuilderIcon() },
+  { to: '/builds', label: 'Saved Builds', icon: SaveIcon() },
+  { to: '/my-projects', label: 'My Projects', icon: MyProjectsIcon() },
+  { to: '/projects', label: 'Project Ideas', icon: IdeaIcon() },
+  { to: '/cart', label: 'Cart', icon: CartIcon(), showCartBadge: true },
 ]
 
 export const ROUTE_TITLES: Record<string, string> = {
-  '/app/explore': 'Explore',
-  '/app/build': 'Project Builder',
-  '/app/builds': 'Saved Builds',
-  '/app/my-projects': 'My Projects',
-  '/app/projects': 'Project Ideas',
-  '/app/cart': 'Shopping Cart',
-  '/app/checkout': 'Checkout',
-  '/app/checkout/success': 'Order placed',
-  '/app/profile': 'Profile',
+  '/explore': 'Explore',
+  '/build': 'Project Builder',
+  '/builds': 'Saved Builds',
+  '/my-projects': 'My Projects',
+  '/projects': 'Project Ideas',
+  '/cart': 'Shopping Cart',
+  '/checkout': 'Checkout',
+  '/checkout/success': 'Order placed',
+  '/profile': 'Profile',
 }
 
 export function titleForPath(pathname: string): string {

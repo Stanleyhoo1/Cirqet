@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-const DEFAULT_TITLE = 'CirqetAI — AI-Powered Electronics Sourcing'
+const DEFAULT_TITLE = 'CirqetAI · AI-Powered Electronics Sourcing'
 
 function setMetaDescription(content: string): void {
   if (typeof document === 'undefined') return

@@ -2,11 +2,20 @@
  * Client for server-side saved builds (+ BOM CSV export). All endpoints are
  * gated by the regular auth cookie, so every request sends credentials.
  *
- * A saved build is a normalized snapshot: `bomItemsFromBuild` maps the
- * Builder's find-parts run (ComponentBuild[]) into the flat BomItem[] the
- * server stores and renders CSV from.
+ * A saved build is a normalized snapshot: `bomItemsFromBuild` maps a
+ * sourcing run into the flat BomItem[] the server stores and renders CSV
+ * from. It accepts the minimal slot shape both flows share, so the v1
+ * find-parts run (ComponentBuild[]) and the v2 agent BOM (BomAgentSlot[])
+ * feed the same snapshot.
  */
-import type { ComponentBuild } from './findPartsStore'
+import type { PartOption } from './findPartsStore'
+
+export interface BomSourceSlot {
+  component_type: string
+  role?: string | null
+  quantity: number
+  selected: PartOption | null
+}
 
 export interface BomItem {
   component_type?: string | null
@@ -23,6 +32,8 @@ export interface BomItem {
 
 export interface SavedBuild {
   id: number
+  /** Opaque URL-safe identifier — what ?build= links carry. */
+  public_id: string
   name: string
   bom_items: BomItem[]
   schematic: Record<string, unknown> | null
@@ -33,6 +44,8 @@ export interface SavedBuild {
 
 export interface SavedBuildSummary {
   id: number
+  /** Opaque URL-safe identifier — what ?build= links carry. */
+  public_id: string
   name: string
   item_count: number
   has_schematic: boolean
@@ -59,9 +72,9 @@ async function jsonOrThrow<T>(res: Response): Promise<T> {
   return (await res.json()) as T
 }
 
-/** Map the Builder's find-parts run into normalized BOM line items. Slots with
- *  no selected part are dropped (nothing to source). */
-export function bomItemsFromBuild(build: ComponentBuild[]): BomItem[] {
+/** Map a sourcing run into normalized BOM line items. Slots with no
+ *  selected part are dropped (nothing to source). */
+export function bomItemsFromBuild(build: BomSourceSlot[]): BomItem[] {
   const items: BomItem[] = []
   for (const slot of build) {
     const p = slot.selected
@@ -98,8 +111,10 @@ export async function listBuilds(): Promise<SavedBuildSummary[]> {
   return body.builds
 }
 
-export async function getBuild(id: number): Promise<SavedBuild> {
-  const res = await fetch(`/api/builds/${id}`, { credentials: 'include' })
+export async function getBuild(ref: number | string): Promise<SavedBuild> {
+  // The backend resolves either the opaque public_id (from a URL) or the
+  // numeric id (internal state / legacy links).
+  const res = await fetch(`/api/builds/${encodeURIComponent(ref)}`, { credentials: 'include' })
   return jsonOrThrow<SavedBuild>(res)
 }
 

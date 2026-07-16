@@ -20,6 +20,8 @@ class ChatMessageOut(BaseModel):
 class ChatSessionSummary(BaseModel):
     """Lightweight session shape used in the sidebar / Profile list."""
     id: int
+    # Opaque URL-safe identifier — what the frontend puts in ?session= links.
+    public_id: str
     kind: ChatKind
     title: str
     created_at: datetime
@@ -32,6 +34,7 @@ class ChatSessionSummary(BaseModel):
 
 class ChatSessionFull(BaseModel):
     id: int
+    public_id: str
     kind: ChatKind
     title: str
     created_at: datetime

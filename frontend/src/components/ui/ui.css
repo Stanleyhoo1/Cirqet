@@ -3,41 +3,38 @@
    All `.ui-*` classes are owned by src/components/ui/ React components.
    ========================================================================== */
 
-/* ----- Badge — silkscreen chip: mono, square-cornered, thin-framed ------- */
+/* ----- Badge — plain mono label, landing-style (.pcb-label): no box ------ */
 .ui-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 9px;
-  border-radius: 4px;
-  border: 1px solid transparent;
+  padding: 2px 0;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 500;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
 }
 
-.ui-badge--green  { background: var(--tint-green);  color: var(--color-green);  border-color: color-mix(in srgb, var(--color-green) 30%, transparent); }
-.ui-badge--blue   { background: var(--tint-accent); color: var(--color-accent); border-color: color-mix(in srgb, var(--color-accent) 30%, transparent); }
-.ui-badge--orange { background: var(--tint-orange); color: var(--color-orange); border-color: color-mix(in srgb, var(--color-orange) 30%, transparent); }
-.ui-badge--red    { background: var(--tint-red);    color: var(--color-red);    border-color: color-mix(in srgb, var(--color-red) 30%, transparent); }
-.ui-badge--dim    { background: var(--tint-dim);    color: var(--color-muted);  border-color: var(--color-border); }
+.ui-badge--green  { color: var(--color-green); }
+.ui-badge--blue   { color: var(--color-accent); }
+.ui-badge--orange { color: var(--color-orange); }
+.ui-badge--red    { color: var(--color-red); }
+.ui-badge--dim    { color: var(--color-muted); }
 
-/* ----- RefDes — the reference-designator eyebrow (U1, BOM, NET…) --------- */
+/* ----- RefDes — the reference-designator eyebrow (U1, BOM, NET…) ---------
+   Plain mono label in the landing's .pcb-label voice: no box around it. */
 .ui-refdes {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
+  padding: 2px 0;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   line-height: 1.2;
   color: var(--color-muted);
@@ -46,7 +43,6 @@
 
 .ui-refdes--accent {
   color: var(--color-accent);
-  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
 /* ----- Button ------------------------------------------------------------ */
@@ -61,7 +57,7 @@
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s, color 0.15s;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s, color 0.15s, opacity 0.15s;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -76,11 +72,11 @@
 .ui-btn--md { padding: 11px 20px; font-size: 0.92rem; }
 
 .ui-btn--primary {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--grad-signature);
+  color: var(--color-on-signature);
 }
 .ui-btn--primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  opacity: 0.9;
 }
 .ui-btn--primary:active:not(:disabled) {
   transform: translateY(1px);
@@ -136,10 +132,9 @@
 
 .ui-page-header-title {
   font-family: var(--font-display);
-  font-stretch: 112%;
   font-weight: 700;
   font-size: clamp(1.6rem, 3vw, 2.2rem);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-tight);
   line-height: 1.25;
   color: var(--color-text);
   margin: 0;

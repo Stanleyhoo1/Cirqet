@@ -7,6 +7,11 @@ on:
     branches: [main]
 
 jobs:
+  # ---------------------------------------------------------------- backend
+  # Per-feature unit + mocked-integration tests for every backend seam
+  # (auth, codes, chat, builds, search, suppliers, datasheets, vectors,
+  # schematic, LLM/agent helpers), plus the RUN_DB_TESTS-gated suites
+  # against a real pgvector Postgres.
   backend:
     runs-on: ubuntu-latest
 
@@ -59,6 +64,34 @@ jobs:
         # tests set ADMIN_PASSWORD via monkeypatch.
         run: python -m pytest -q
 
+  # -------------------------------------------------------------- ingestion
+  # Catalog-ingestion pipeline units: normalization, query expansion,
+  # embedding-text assembly, per-supplier normalize functions, and the
+  # mocked-OpenAI embedding calls. The conftest stubs env vars, so no real
+  # credentials are needed.
+  ingestion:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        working-directory: ingestion
+        run: python -m pytest -q
+
+  # --------------------------------------------------------------- frontend
+  # Vitest unit suites (cart context, chat/codes clients, navigation, theme,
+  # safeUrl, schematic layout invariants) plus the production type-check +
+  # bundle. Node 20 on purpose: Node >= 22 ships an experimental global
+  # localStorage that shadows jsdom's and breaks the tests.
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -77,6 +110,67 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Unit tests
+        run: npm test
+
       - name: Type-check and build
         # `build` runs `tsc && vite build`, covering type-check + bundle.
         run: npm run build
+
+  # --------------------------------------------------------------------- e2e
+  # Playwright end-to-end suite: drives the real SPA in headless Chromium
+  # with every /api/** call mocked at the network layer (frontend/e2e/),
+  # covering each feature (auth, explore, builder, chat, cart, checkout,
+  # redeem, saved builds, contact) plus full multi-page user journeys.
+  # No backend, database, or LLM/supplier credentials are involved.
+  e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end tests
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 14
+
+  # ------------------------------------------------------------------ gate
+  # Aggregate result. Make THIS the required status check in branch
+  # protection — it fails if any suite fails (including skipped/cancelled),
+  # and new jobs only need to be added to `needs` here.
+  all-checks:
+    runs-on: ubuntu-latest
+    needs: [backend, ingestion, frontend, e2e]
+    if: always()
+    steps:
+      - name: Verify all suites passed
+        run: |
+          results='${{ join(needs.*.result, ' ') }}'
+          echo "Suite results: $results"
+          for r in $results; do
+            if [ "$r" != "success" ]; then
+              echo "A required suite did not succeed."
+              exit 1
+            fi
+          done

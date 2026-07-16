@@ -15,7 +15,7 @@ import './redeem.css'
  *     Signup honors the same `redirect=/redeem` URL param to land here,
  *     and on mount we drain the stashed code, prefill it, and auto-redeem.
  *   - Logged in: show input + Activate. POST /codes/redeem; success
- *     surfaces a green banner + 2s redirect to /app/explore. The
+ *     surfaces a green banner + 2s redirect to /explore. The
  *     specific API error message is rendered inline (the backend
  *     returns "Invalid code" / "Code expired" / "Code fully redeemed" /
  *     "Already redeemed" — those are user-facing).
@@ -113,7 +113,7 @@ export default function Redeem() {
         `${data.tier.charAt(0).toUpperCase() + data.tier.slice(1)} access activated until ${formatted}`,
       )
       window.setTimeout(() => {
-        navigate('/app/explore', { replace: true })
+        navigate('/explore', { replace: true })
       }, SUCCESS_REDIRECT_DELAY_MS)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not redeem code.')
@@ -202,7 +202,7 @@ export default function Redeem() {
 
             <p className="pcb-redeem-foot">
               {user
-                ? <Link to="/app/profile">Back to profile</Link>
+                ? <Link to="/profile">Back to profile</Link>
                 : <>Already have an account? <Link to="/login">Sign in</Link></>}
             </p>
           </form>

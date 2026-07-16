@@ -24,7 +24,7 @@ export default function Signup() {
   const redirectParam = params.get('redirect')
   const codeParam = params.get('code')
   const safeRedirect = (() => {
-    if (!redirectParam || !redirectParam.startsWith('/')) return '/app/explore'
+    if (!redirectParam || !redirectParam.startsWith('/')) return '/explore'
     if (redirectParam === '/redeem' && codeParam) {
       const qs = new URLSearchParams({ code: codeParam, autorun: '1' })
       return `/redeem?${qs.toString()}`
@@ -158,7 +158,7 @@ export default function Signup() {
             onChange={(e) => setMarketingOptIn(e.target.checked)}
           />
           <span className="auth-consent-text">
-            <strong>Send me product updates and tips by email.</strong> Occasional only —
+            <strong>Send me product updates and tips by email.</strong> Occasional only:
             new features, sourcing tricks, and the rare announcement. You can unsubscribe
             any time.
           </span>

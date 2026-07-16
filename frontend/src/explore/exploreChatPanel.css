@@ -194,14 +194,3 @@
   border-color: color-mix(in srgb, var(--color-accent) 50%, transparent);
   background: var(--tint-accent);
 }
-.explore-ask-ai-toggle-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-border);
-  transition: background 0.15s;
-}
-.explore-ask-ai-toggle.is-on .explore-ask-ai-toggle-dot {
-  background: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
-}

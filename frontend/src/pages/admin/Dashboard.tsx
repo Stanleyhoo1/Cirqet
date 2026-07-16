@@ -59,7 +59,7 @@ function StatCard({ label, value, sub, warn }: {
 /** Format a stat value with thousands separators, gracefully handling
  *  decimals (avg_components_per_build) and missing data. */
 function fmtCount(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(n)) return '—'
+  if (n == null || !Number.isFinite(n)) return '-'
   if (Number.isInteger(n)) return n.toLocaleString()
   return n.toFixed(2)
 }
@@ -67,7 +67,7 @@ function fmtCount(n: number | null | undefined): string {
 function relativeFromNow(iso: string | null): string {
   if (!iso) return 'Never'
   const ts = new Date(iso).getTime()
-  if (!Number.isFinite(ts)) return '—'
+  if (!Number.isFinite(ts)) return '-'
   const diff = Date.now() - ts
   const sec = 1000, min = 60 * sec, hr = 60 * min, day = 24 * hr
   if (diff < min) return 'just now'
@@ -165,7 +165,7 @@ export default function Dashboard() {
           <StatCard label="Never Searched" value={fmtCount(u?.never_searched)} />
         </div>
         <p className="admin-section-summary">
-          Activation rate: <strong>{u ? `${activationRate}%` : '—'}</strong>
+          Activation rate: <strong>{u ? `${activationRate}%` : '-'}</strong>
         </p>
       </section>
 

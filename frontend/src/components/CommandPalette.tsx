@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import './commandPalette.css'
 
 const QUICK_LINKS: { label: string; to: string; hint: string }[] = [
-  { label: 'Explore',         to: '/app/explore',     hint: 'Search parts or browse by brand/theme' },
-  { label: 'Project Builder', to: '/app/build',       hint: 'Generate a parts list' },
-  { label: 'My Projects',     to: '/app/my-projects', hint: 'Resume saved builds' },
-  { label: 'Project Ideas',   to: '/app/projects',    hint: 'Browse starter projects' },
-  { label: 'Cart',            to: '/app/cart',        hint: 'Review and checkout' },
-  { label: 'Profile',         to: '/app/profile',     hint: 'Account & settings' },
+  { label: 'Explore',         to: '/explore',     hint: 'Search parts or browse by brand/theme' },
+  { label: 'Project Builder', to: '/build',       hint: 'Generate a parts list' },
+  { label: 'My Projects',     to: '/my-projects', hint: 'Resume saved builds' },
+  { label: 'Project Ideas',   to: '/projects',    hint: 'Browse starter projects' },
+  { label: 'Cart',            to: '/cart',        hint: 'Review and checkout' },
+  { label: 'Profile',         to: '/profile',     hint: 'Account & settings' },
 ]
 
 export interface CommandPaletteProps {
@@ -69,7 +69,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       return
     }
     onClose()
-    navigate(q ? `/app/explore?q=${encodeURIComponent(q)}` : '/app/explore')
+    navigate(q ? `/explore?q=${encodeURIComponent(q)}` : '/explore')
   }
 
   if (!open) return null
@@ -99,7 +99,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         <div className="cmdk-section-label">Jump to</div>
         <ul className="cmdk-list" role="listbox">
           {filtered.length === 0 ? (
-            <li className="cmdk-empty">No matching pages — press Enter to search instead.</li>
+            <li className="cmdk-empty">No matching pages. Press Enter to search instead.</li>
           ) : (
             filtered.map((link, i) => (
               <li key={link.to}>

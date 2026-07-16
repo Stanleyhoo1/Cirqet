@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
@@ -11,6 +12,15 @@ from app.database import Base
 
 def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _new_public_id() -> str:
+    """Opaque URL-safe identifier (22 chars, 128 bits of randomness).
+
+    Exposed to the frontend in place of the integer PK wherever an id lands
+    in a URL — unguessable, and keeps row counts out of shareable links.
+    Not a secret in itself: every route still ownership-checks the row."""
+    return secrets.token_urlsafe(16)
 
 
 class User(Base):
@@ -105,6 +115,9 @@ class ChatSession(Base):
     __tablename__ = "chat_sessions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    public_id: Mapped[str] = mapped_column(
+        String(22), unique=True, index=True, nullable=False, default=_new_public_id,
+    )
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False,
     )
@@ -294,6 +307,9 @@ class SavedBuild(Base):
     __tablename__ = "saved_builds"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    public_id: Mapped[str] = mapped_column(
+        String(22), unique=True, index=True, nullable=False, default=_new_public_id,
+    )
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False,
     )

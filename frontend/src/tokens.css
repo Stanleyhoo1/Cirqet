@@ -15,19 +15,33 @@
    ========================================================================== */
 
 :root {
-  /* ---- Primitives: copper ---------------------------------------------- */
-  --copper-300: #e8b58a;
-  --copper-400: #e09a62;
-  --copper-500: #d08850;
-  --copper-600: #b0622e;
-  --copper-700: #96501f;
+  /* ---- Primitives: copper ------------------------------------------------
+     Bronze ramp anchored on the landing theme's --copper (#63481c), the hue
+     the signature gradient is built from. Lighter steps exist for text-level
+     accents that need contrast on the dark mask. */
+  --copper-300: #dcbf92;
+  --copper-400: #c6a066;
+  --copper-500: #b18a4e;
+  --copper-600: #8a6832;
+  --copper-700: #63481c;
 
-  /* ---- Primitives: solder mask (dark surfaces) -------------------------- */
-  --mask-950: #0c1210;
-  --mask-900: #111917;
-  --mask-850: #16201c;
-  --mask-800: #1c2822;
-  --mask-700: #24332c;
+  /* Signature gradient — identical formula to the landing theme
+     (pcb-theme.css --grad-signature). Fills are dark: pair with light text. */
+  --grad-signature: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--copper-700) 82%, #fff) 0%,
+    var(--copper-700) 50%,
+    color-mix(in srgb, var(--copper-700) 78%, #000) 100%
+  );
+
+  /* ---- Primitives: solder mask (dark surfaces) ---------------------------
+     Matched to the landing theme: --bg #0a0f0e and --bg-elevated #121a18,
+     with in-between and raised steps interpolated in the same hue. */
+  --mask-950: #0a0f0e;
+  --mask-900: #0f1513;
+  --mask-850: #121a18;
+  --mask-800: #18231f;
+  --mask-700: #213029;
 
   /* ---- Primitives: board scene ------------------------------------------
      The hero PCB and exploded-view diagram render as a physical object:
@@ -60,11 +74,14 @@
   --ink-600: #68716b;
 
   /* ---- Typography -------------------------------------------------------
-     Display and body are one family, two widths: headlines/eyebrows are set
-     expanded (font-stretch) — the silkscreen voice. Data is mono. */
-  --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+     Same stacks as the landing theme (pcb-theme.css): Inter for display and
+     body, JetBrains Mono for part numbers and technical micro-copy only.
+     Headings take letter-spacing --tracking-tight; body line-height 1.6. */
+  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --tracking-tight: -0.02em;
+  --leading-body: 1.6;
 
   /* ---- Radii ------------------------------------------------------------ */
   --radius-sm: 6px;
@@ -97,20 +114,23 @@
   --color-surface: var(--mask-900);
   --color-card: var(--mask-850);
   --color-raised: var(--mask-800);
-  --color-border: rgba(226, 232, 222, 0.08);
-  --color-border-subtle: rgba(226, 232, 222, 0.04);
-  --color-border-strong: rgba(226, 232, 222, 0.18);
+  /* Faint teal-tinted hairlines, as on the landing theme */
+  --color-border: rgba(120, 200, 180, 0.1);
+  --color-border-subtle: rgba(120, 200, 180, 0.05);
+  --color-border-strong: rgba(120, 200, 180, 0.22);
 
   /* Text */
-  --color-text: #e4eae4;
-  --color-muted: #7c8a82;
-  --color-subtle: #9aa8a0;
+  --color-text: #eaf2ef;
+  --color-muted: #8ca39c;
+  --color-subtle: #a7bab2;
 
-  /* Accent — copper */
-  --color-accent: var(--copper-500);
-  --color-accent-hover: var(--copper-400);
+  /* Accent — copper/bronze (landing signature family) */
+  --color-accent: var(--copper-400);
+  --color-accent-hover: var(--copper-300);
   --color-accent-light: var(--copper-300);
   --color-on-accent: #14100c;
+  /* Light text for fills that use --grad-signature */
+  --color-on-signature: #f2ece1;
 
   /* Status / semantic */
   --color-green: #3fb96a;
@@ -158,6 +178,8 @@
   --color-accent-hover: var(--copper-700);
   --color-accent-light: var(--copper-500);
   --color-on-accent: #fff8f2;
+  /* Light text for fills that use --grad-signature (gradient stays dark) */
+  --color-on-signature: #fff8f2;
 
   /* Status / semantic — darkened for contrast on white */
   --color-green: #1e8a4c;

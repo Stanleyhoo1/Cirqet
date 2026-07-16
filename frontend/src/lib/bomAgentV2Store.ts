@@ -115,8 +115,8 @@ function formatEvent(evt: BomAgentEvent): V2LogEntry {
       const role = String(d.role ?? 'component')
       const mpn = String(d.mpn ?? '?')
       const supplier = String(d.supplier ?? '?')
-      const price = typeof d.price === 'number' ? `$${d.price.toFixed(2)}` : '—'
-      text = `Found ${mpn} for ${role} — ${supplier}, ${price}`
+      const price = typeof d.price === 'number' ? `$${d.price.toFixed(2)}` : '-'
+      text = `Found ${mpn} for ${role}: ${supplier}, ${price}`
       severity = 'ok'
       break
     }

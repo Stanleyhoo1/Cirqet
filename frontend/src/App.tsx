@@ -41,10 +41,19 @@ function PublicFade({ children }: { children: ReactNode }) {
   )
 }
 
-/** Preserve ?q= when redirecting legacy /app/search → /app/explore. */
+/** Preserve ?q= when redirecting legacy /search → /explore. */
 function SearchRedirect() {
   const { search } = useLocation()
-  return <Navigate to={`/app/explore${search}`} replace />
+  return <Navigate to={`/explore${search}`} replace />
+}
+
+/** Legacy /app/* URLs (old bookmarks, the backend's OAuth success redirect)
+ *  → the flat paths, preserving the query string. `/app` alone lands on
+ *  Explore, same as the old index route. */
+function LegacyAppRedirect() {
+  const { pathname, search } = useLocation()
+  const rest = pathname.replace(/^\/app\/?/, '')
+  return <Navigate to={`/${rest || 'explore'}${search}`} replace />
 }
 
 /* Admin panel mount path lives in env so the URL itself is part of the
@@ -70,8 +79,9 @@ export default function App() {
         <Route path="/reset-password" element={<PublicFade><ResetPassword /></PublicFade>} />
         <Route path="/redeem" element={<PublicFade><Redeem /></PublicFade>} />
 
+        {/* Authenticated app — flat top-level paths (pathless layout route
+            supplies auth guard, cart context, and the sidebar shell). */}
         <Route
-          path="/app"
           element={
             <RequireAuth>
               <CartProvider>
@@ -80,21 +90,23 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<Navigate to="/app/explore" replace />} />
-          <Route path="search" element={<SearchRedirect />} />
-          <Route path="parts" element={<Navigate to="/app/explore" replace />} />
-          <Route path="build" element={<Builder />} />
-          <Route path="builds" element={<SavedBuilds />} />
-          <Route path="my-projects" element={<MyProjects />} />
-          <Route path="projects" element={<Projects />} />
-          <Route path="explore" element={<Explore />} />
-          <Route path="cart" element={<Cart />} />
-          <Route path="checkout" element={<Checkout />} />
+          <Route path="/build" element={<Builder />} />
+          <Route path="/builds" element={<SavedBuilds />} />
+          <Route path="/my-projects" element={<MyProjects />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/explore" element={<Explore />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
           {/* /checkout/success used to render after a (simulated) payment; the
               checkout page is now a sourcing list with no payment step, so the
               route is unreachable. Falls through to the catch-all below. */}
-          <Route path="profile" element={<Profile />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
+
+        {/* Legacy aliases — old names and the retired /app/* prefix. */}
+        <Route path="/search" element={<SearchRedirect />} />
+        <Route path="/parts" element={<Navigate to="/explore" replace />} />
+        <Route path="/app/*" element={<LegacyAppRedirect />} />
 
         {ADMIN_PATH ? (
           <Route path={`/${ADMIN_PATH}`} element={<AdminKeyGate />}>

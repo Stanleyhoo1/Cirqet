@@ -37,8 +37,13 @@ _read_limit = rate_limit(bucket="builds_read", max_requests=120, window_seconds=
 _export_limit = rate_limit(bucket="builds_export", max_requests=30, window_seconds=60.0, scope="user")
 
 
-def _own_or_404(db: Session, build_id: int, user_id: int) -> SavedBuild:
-    b = db.get(SavedBuild, build_id)
+def _own_or_404(db: Session, build_ref: str, user_id: int) -> SavedBuild:
+    """Resolve a path ref to an owned row. Accepts the opaque public_id
+    (what URLs carry) or, for backward compatibility, the integer PK."""
+    if build_ref.isdigit():
+        b = db.get(SavedBuild, int(build_ref))
+    else:
+        b = db.scalar(select(SavedBuild).where(SavedBuild.public_id == build_ref))
     if b is None or b.user_id != user_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Build not found")
     return b
@@ -47,6 +52,7 @@ def _own_or_404(db: Session, build_id: int, user_id: int) -> SavedBuild:
 def _summary(b: SavedBuild) -> SavedBuildSummary:
     return SavedBuildSummary(
         id=b.id,
+        public_id=b.public_id,
         name=b.name,
         item_count=len(b.bom_items or []),
         has_schematic=bool(b.schematic),
@@ -91,7 +97,7 @@ def list_builds(
 
 @router.get("/{build_id}", response_model=SavedBuildOut)
 def get_build(
-    build_id: int,
+    build_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     _: None = Depends(_read_limit),
@@ -101,7 +107,7 @@ def get_build(
 
 @router.patch("/{build_id}", response_model=SavedBuildOut)
 def update_build(
-    build_id: int,
+    build_id: str,
     payload: SavedBuildUpdate,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -123,7 +129,7 @@ def update_build(
 
 @router.delete("/{build_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_build(
-    build_id: int,
+    build_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     _: None = Depends(_write_limit),
@@ -134,7 +140,7 @@ def delete_build(
 
 @router.get("/{build_id}/export.csv")
 def export_build_csv(
-    build_id: int,
+    build_id: str,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     _: None = Depends(_export_limit),

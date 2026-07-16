@@ -10,7 +10,7 @@ import {
 } from '../lib/builds'
 
 /**
- * /app/builds — list of the user's server-side saved build snapshots. Each row
+ * /builds — list of the user's server-side saved build snapshots. Each row
  * can be opened back in the Builder (hydrated via ?build=<id>), exported as a
  * BOM CSV, or deleted.
  */
@@ -108,7 +108,7 @@ export default function SavedBuilds() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => navigate(`/app/build?build=${b.id}`)}
+                    onClick={() => navigate(`/build?build=${encodeURIComponent(b.public_id)}`)}
                   >
                     Open
                   </Button>

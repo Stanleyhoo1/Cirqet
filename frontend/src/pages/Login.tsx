@@ -53,7 +53,7 @@ export default function Login() {
   const [banMessage, setBanMessage] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  const safeReturn = returnPath && returnPath.startsWith('/') ? returnPath : '/app/explore'
+  const safeReturn = returnPath && returnPath.startsWith('/') ? returnPath : '/explore'
 
   // Already signed in? Skip the form and bounce to the dashboard. Guarded
   // on `authLoading` so we don't redirect on the initial render before

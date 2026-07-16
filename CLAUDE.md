@@ -155,6 +155,12 @@ cd ingestion && ../backend/.venv/bin/python -m pytest
 cd frontend && npm test        # in the compose frontend container, or:
 docker run --rm -v "$PWD":/app -v cirqet_fe_test_nm:/app/node_modules \
   -w /app node:20-alpine sh -c "npm install && npx vitest run"
+
+# End-to-end (Playwright, frontend/e2e/). Drives the real SPA in headless
+# Chromium with every /api/** call mocked at the network layer — no backend,
+# DB, or LLM/supplier keys needed. Config pins VITE_USE_BOM_AGENT_V2=true.
+cd frontend && npx playwright install chromium   # one-time browser download
+cd frontend && npm run test:e2e
 ```
 
 Coverage by layer:
@@ -163,9 +169,12 @@ Coverage by layer:
   limit/oauth), schema validators, and the LLM/agent/chat-tool helpers; plus
   mocked-integration tests (Anthropic + OpenAI clients, supplier HTTP, DB pool
   all patched) for the claude service, search/build/datasheet/waitlist/vectors
-  routes, and the async llm/bom-agent seams. DB-backed auth/codes/admin/chat
-  tests are gated behind `RUN_DB_TESTS`. External LLM/HTTP/DB clients are always
-  patched at the route/service import site — no test makes a real network call.
+  routes, the async llm/bom-agent seams, and the contact-form SMTP relay
+  (client patched, no sockets). DB-backed auth/codes/admin/chat/builds tests —
+  including opaque `public_id` ref resolution + ownership checks and
+  `/codes/my-access` — are gated behind `RUN_DB_TESTS`. External LLM/HTTP/DB
+  clients are always patched at the route/service import site — no test makes
+  a real network call.
 - **Ingestion** (`ingestion/tests/`): normalization, resistor-value query
   expansion, embedding-text assembly, db text-search helpers, every
   `sources/*.normalize`, and mocked-OpenAI embedding calls.
@@ -173,6 +182,17 @@ Coverage by layer:
   theme settings, the `SchematicSymbols` pure helpers + `computeLayout`
   invariants (driven by `scripts/*.json` fixtures), the per-user `CartContext`,
   and the `codes` fetch client.
+- **E2E** (`frontend/e2e/*.spec.ts`): per-feature browser specs (landing, auth,
+  explore search, builder v2 agent SSE, chat/my-projects SSE, cart, checkout
+  exports, redeem, saved builds, contact) plus two multi-page user journeys.
+  Fixtures + the `mockApi` route helper live in `frontend/e2e/support/mocks.ts`;
+  spec-specific `page.route()` handlers registered after `mockApi` override its
+  catch-all. Playwright specs live outside `src/` so Vitest never picks them up.
+
+CI (`.github/workflows/ci.yml`) runs all of the above on every PR to `main` —
+jobs: `backend` (with pgvector Postgres service, `RUN_DB_TESTS=1`),
+`ingestion`, `frontend` (vitest + tsc/vite build), `e2e` (Playwright), and an
+`all-checks` aggregate gate meant to be the required branch-protection check.
 
 ## Environment variables
 

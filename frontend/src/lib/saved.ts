@@ -27,7 +27,7 @@ function readSaved(): SavedPart[] {
     return parsed
       .map((p) => {
         if (typeof p === 'string') {
-          return { partNo: p, name: p, supplier: '—', unitPrice: null, savedAt: Date.now() } as SavedPart
+          return { partNo: p, name: p, supplier: '-', unitPrice: null, savedAt: Date.now() } as SavedPart
         }
         return p as SavedPart
       })
