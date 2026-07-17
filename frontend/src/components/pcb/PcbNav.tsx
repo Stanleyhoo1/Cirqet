@@ -36,13 +36,10 @@ export default function PcbNav() {
   ) : (
     <>
       <Link to="/redeem" className="pcb-nav-login" onClick={closeMenu}>
-        Have a code?
+        Redeem a code
       </Link>
-      <Link to="/login" className="pcb-nav-login" onClick={closeMenu}>
+      <Link to="/login" className="pcb-btn pcb-btn--primary" onClick={closeMenu}>
         Log in
-      </Link>
-      <Link to="/signup" className="pcb-btn pcb-btn--primary" onClick={closeMenu}>
-        Start building →
       </Link>
     </>
   )

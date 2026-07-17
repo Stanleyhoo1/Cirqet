@@ -236,7 +236,9 @@ Return ONLY valid JSON — no markdown, no preamble:
   }
 }
 
-Use "" for any key_specs field you cannot determine. Use [] for unknown lists.""".strip()
+Use "" for any key_specs field you cannot determine. Use [] for unknown lists.
+
+The "reason" text is shown to the user. Write it plainly, like an engineer's note. Never use em dashes.""".strip()
 
 
 _VALIDATION_SYSTEM_PROMPT = """You are a hardware compatibility checker. Your job is to flag ONLY hard, definite electrical incompatibilities between sourced components.
@@ -267,7 +269,9 @@ Return JSON:
   ]
 }
 
-Only include conflicts where fix_type is 'replace' — no warnings. Maximum 3 conflicts per check. Flag only the most severe.""".strip()
+Only include conflicts where fix_type is 'replace' — no warnings. Maximum 3 conflicts per check. Flag only the most severe.
+
+Conflict descriptions are shown to the user. Write them plainly, like an engineer's note. Never use em dashes.""".strip()
 
 
 _ADDITIONS_SYSTEM_PROMPT = """You are a hardware BOM reviewer. Given a BOM, identify components that are absolutely essential and missing — without which the circuit physically cannot function.
@@ -278,6 +282,8 @@ Rules:
 - Do not suggest: decoupling capacitors, suppression capacitors, fuses, switches, connectors, headers, crimp terminals, or any passive that is good practice but not strictly required
 - Do not suggest components that are already covered by an existing slot in the BOM
 - If nothing critical is missing, return empty additions array
+
+The "reason" text is shown to the user. Write it plainly, like an engineer's note. Never use em dashes.
 
 Return JSON:
 { "additions": [{ "role": "<string>", "reason": "<string>", "component_type_hint": "<string>", "constraints": ["<string>", ...] }] }""".strip()
