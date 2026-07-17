@@ -1,47 +1,128 @@
 {
   "nodes": [
-    { "id": "U1", "label": "ATmega328P Microcontroller", "type": "mcu", "pins": [
-      { "id": "VCC", "label": "VCC", "side": "left" },
-      { "id": "GND", "label": "GND", "side": "left" },
-      { "id": "GND", "label": "GND", "side": "left" },
-      { "id": "PD2", "label": "PD2", "side": "right" },
-      { "id": "PD3", "label": "PD3", "side": "right" },
-      { "id": "PC4", "label": "PC4", "side": "right" },
-      { "id": "PC5", "label": "PC5", "side": "right" }
-    ]},
-    { "id": "DRV1", "label": "DRV8871 H-Bridge Motor Driver", "type": "driver", "pins": [
-      { "id": "IN1", "label": "IN1", "side": "left" },
-      { "id": "VM", "label": "VM", "side": "left" },
-      { "id": "GND", "label": "GND", "side": "left" },
-      { "id": "OUT1", "label": "OUT1", "side": "right" },
-      { "id": "OUT2", "label": "OUT2", "side": "right" }
-    ]},
-    { "id": "M1", "label": "12V DC Brushed Motor", "type": "motor", "pins": [
-      { "id": "P", "label": "+", "side": "left" },
-      { "id": "N", "label": "-", "side": "left" }
-    ]},
-    { "id": "C_SNUB", "label": "100nF Snubber across Motor", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
-    { "id": "U3", "label": "AMS1117-3.3 Linear Regulator", "type": "voltage_regulator", "pins": [
-      { "id": "IN", "label": "IN", "side": "left" },
-      { "id": "OUT", "label": "OUT", "side": "right" },
-      { "id": "GND", "label": "GND", "side": "left" }
-    ]},
-    { "id": "J1", "label": "12V Barrel Jack Connector", "type": "connector", "pins": [
-      { "id": "VIN", "label": "VIN" }, { "id": "GND", "label": "GND" }
-    ]},
-    { "id": "C1", "label": "100nF decoupling (U1)", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
-    { "id": "C2", "label": "10uF bulk", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
-    { "id": "C3", "label": "100nF VM bypass", "type": "capacitor", "pins": [{ "id": "1" }, { "id": "2" }] },
-    { "id": "R1", "label": "10kohm EN pull-up", "type": "resistor", "pins": [{ "id": "1" }, { "id": "2" }] }
+    {
+      "id": "U1",
+      "label": "ATmega328P Microcontroller",
+      "type": "mcu",
+      "pins": [
+        { "id": "VCC", "label": "VCC", "side": "left" },
+        { "id": "GND", "label": "GND", "side": "left" },
+        { "id": "GND", "label": "GND", "side": "left" },
+        { "id": "PD2", "label": "PD2", "side": "right" },
+        { "id": "PD3", "label": "PD3", "side": "right" },
+        { "id": "PC4", "label": "PC4", "side": "right" },
+        { "id": "PC5", "label": "PC5", "side": "right" }
+      ]
+    },
+    {
+      "id": "DRV1",
+      "label": "DRV8871 H-Bridge Motor Driver",
+      "type": "driver",
+      "pins": [
+        { "id": "IN1", "label": "IN1", "side": "left" },
+        { "id": "VM", "label": "VM", "side": "left" },
+        { "id": "GND", "label": "GND", "side": "left" },
+        { "id": "OUT1", "label": "OUT1", "side": "right" },
+        { "id": "OUT2", "label": "OUT2", "side": "right" }
+      ]
+    },
+    {
+      "id": "M1",
+      "label": "12V DC Brushed Motor",
+      "type": "motor",
+      "pins": [
+        { "id": "P", "label": "+", "side": "left" },
+        { "id": "N", "label": "-", "side": "left" }
+      ]
+    },
+    {
+      "id": "C_SNUB",
+      "label": "100nF Snubber across Motor",
+      "type": "capacitor",
+      "pins": [{ "id": "1" }, { "id": "2" }]
+    },
+    {
+      "id": "U3",
+      "label": "AMS1117-3.3 Linear Regulator",
+      "type": "voltage_regulator",
+      "pins": [
+        { "id": "IN", "label": "IN", "side": "left" },
+        { "id": "OUT", "label": "OUT", "side": "right" },
+        { "id": "GND", "label": "GND", "side": "left" }
+      ]
+    },
+    {
+      "id": "J1",
+      "label": "12V Barrel Jack Connector",
+      "type": "connector",
+      "pins": [
+        { "id": "VIN", "label": "VIN" },
+        { "id": "GND", "label": "GND" }
+      ]
+    },
+    {
+      "id": "C1",
+      "label": "100nF decoupling (U1)",
+      "type": "capacitor",
+      "pins": [{ "id": "1" }, { "id": "2" }]
+    },
+    {
+      "id": "C2",
+      "label": "10uF bulk",
+      "type": "capacitor",
+      "pins": [{ "id": "1" }, { "id": "2" }]
+    },
+    {
+      "id": "C3",
+      "label": "100nF VM bypass",
+      "type": "capacitor",
+      "pins": [{ "id": "1" }, { "id": "2" }]
+    },
+    {
+      "id": "R1",
+      "label": "10kohm EN pull-up",
+      "type": "resistor",
+      "pins": [{ "id": "1" }, { "id": "2" }]
+    }
   ],
   "nets": [
-    { "id": "net_12v", "label": "12V", "type": "power", "connections": ["J1.VIN", "U3.IN", "DRV1.VM", "C2.1", "C3.1"] },
-    { "id": "net_3v3", "label": "3V3", "type": "power", "connections": ["U3.OUT", "U1.VCC", "C1.1", "R1.1"] },
-    { "id": "net_gnd", "label": "GND", "type": "ground", "connections": ["J1.GND", "U3.GND", "U1.GND", "DRV1.GND", "C1.2", "C2.2", "C3.2"] },
-    { "id": "net_in1", "label": "MOTOR_IN1", "type": "signal", "connections": ["U1.PD2", "DRV1.IN1"] },
+    {
+      "id": "net_12v",
+      "label": "12V",
+      "type": "power",
+      "connections": ["J1.VIN", "U3.IN", "DRV1.VM", "C2.1", "C3.1"]
+    },
+    {
+      "id": "net_3v3",
+      "label": "3V3",
+      "type": "power",
+      "connections": ["U3.OUT", "U1.VCC", "C1.1", "R1.1"]
+    },
+    {
+      "id": "net_gnd",
+      "label": "GND",
+      "type": "ground",
+      "connections": ["J1.GND", "U3.GND", "U1.GND", "DRV1.GND", "C1.2", "C2.2", "C3.2"]
+    },
+    {
+      "id": "net_in1",
+      "label": "MOTOR_IN1",
+      "type": "signal",
+      "connections": ["U1.PD2", "DRV1.IN1"]
+    },
     { "id": "net_en", "label": "EN", "type": "signal", "connections": ["U1.PD3", "R1.2"] },
-    { "id": "net_mtr_p", "label": "MOTOR_P", "type": "signal", "connections": ["DRV1.OUT1", "M1.P", "C_SNUB.1"] },
-    { "id": "net_mtr_n", "label": "MOTOR_N", "type": "signal", "connections": ["DRV1.OUT2", "M1.N", "C_SNUB.2"] }
+    {
+      "id": "net_mtr_p",
+      "label": "MOTOR_P",
+      "type": "signal",
+      "connections": ["DRV1.OUT1", "M1.P", "C_SNUB.1"]
+    },
+    {
+      "id": "net_mtr_n",
+      "label": "MOTOR_N",
+      "type": "signal",
+      "connections": ["DRV1.OUT2", "M1.N", "C_SNUB.2"]
+    }
   ],
   "warnings": [],
   "validation_errors": []

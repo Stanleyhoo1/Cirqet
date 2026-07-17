@@ -13,11 +13,11 @@ import { useDocumentMeta } from '../lib/useDocumentMeta'
  *  from `jsonRequest`. The shape check holds across that boundary. */
 function isApiErrorLike(e: unknown): e is { status: number; detail: unknown; message: string } {
   return (
-    e != null
-    && typeof e === 'object'
-    && 'status' in e
-    && typeof (e as { status?: unknown }).status === 'number'
-    && 'detail' in e
+    e != null &&
+    typeof e === 'object' &&
+    'status' in e &&
+    typeof (e as { status?: unknown }).status === 'number' &&
+    'detail' in e
   )
 }
 
@@ -42,7 +42,10 @@ export default function Login() {
   const [params] = useSearchParams()
   const returnPath = params.get('return')
 
-  useDocumentMeta('Sign in', 'Sign in to CirqetAI to search components, save parts, and generate BOMs for your hardware projects.')
+  useDocumentMeta(
+    'Sign in',
+    'Sign in to CirqetAI to search components, save parts, and generate BOMs for your hardware projects.',
+  )
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -76,9 +79,7 @@ export default function Login() {
     if (params.get('banned') === '1') {
       const until = formatBanExpiry(params.get('until'))
       setBanMessage(
-        until
-          ? `Your account is suspended until ${until}.`
-          : 'Your account has been suspended.',
+        until ? `Your account is suspended until ${until}.` : 'Your account has been suspended.',
       )
     }
     // OAuth round-trip failures land here via /login?oauth_error=...
@@ -148,14 +149,20 @@ export default function Login() {
     <AuthLayout
       title="Welcome back"
       subtitle="Sign in to continue to CirqetAI."
-      footer={<>Don't have an account? <Link to="/signup">Sign up</Link></>}
+      footer={
+        <>
+          Don't have an account? <Link to="/signup">Sign up</Link>
+        </>
+      }
     >
       <SocialButtons onSelect={handleSocial} />
       <AuthDivider />
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="auth-field">
-          <label className="auth-label" htmlFor="login-email">Email</label>
+          <label className="auth-label" htmlFor="login-email">
+            Email
+          </label>
           <input
             id="login-email"
             className="auth-input"
@@ -170,8 +177,12 @@ export default function Login() {
 
         <div className="auth-field">
           <div className="auth-field-row">
-            <label className="auth-label" htmlFor="login-password">Password</label>
-            <Link to="/forgot" className="auth-link">Forgot password?</Link>
+            <label className="auth-label" htmlFor="login-password">
+              Password
+            </label>
+            <Link to="/forgot" className="auth-link">
+              Forgot password?
+            </Link>
           </div>
           <input
             id="login-password"
@@ -194,7 +205,9 @@ export default function Login() {
             </span>
           </div>
         ) : error ? (
-          <div className="auth-error" role="alert">{error}</div>
+          <div className="auth-error" role="alert">
+            {error}
+          </div>
         ) : null}
 
         <button type="submit" className="auth-submit" disabled={submitting}>

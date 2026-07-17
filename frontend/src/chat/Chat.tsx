@@ -28,9 +28,7 @@ import {
   subscribe as subscribeStreams,
 } from '../lib/chatStreamStore'
 import { safeUrl } from '../lib/safeUrl'
-import ComponentDetailModal, {
-  type PartDetail,
-} from '../components/parts/ComponentDetailModal'
+import ComponentDetailModal, { type PartDetail } from '../components/parts/ComponentDetailModal'
 import { Badge } from '../components/ui'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
@@ -40,14 +38,15 @@ import { generateSessionSchematic, type SchematicResult } from '../lib/schematic
 import '../pages/search.css'
 import './chat.css'
 
-
 /* ------------------------------------------------------------------------ */
 /* Helpers                                                                   */
 /* ------------------------------------------------------------------------ */
 function formatRelative(iso: string): string {
   const ts = new Date(iso).getTime()
   const diff = Date.now() - ts
-  const min = 60_000, hour = 60 * min, day = 24 * hour
+  const min = 60_000,
+    hour = 60 * min,
+    day = 24 * hour
   if (diff < min) return 'just now'
   if (diff < hour) return `${Math.floor(diff / min)}m`
   if (diff < day) return `${Math.floor(diff / hour)}h`
@@ -56,7 +55,15 @@ function formatRelative(iso: string): string {
 }
 
 const TrashSVG = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M4 7h16" />
     <path d="M10 11v6M14 11v6" />
     <path d="M6 7v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7" />
@@ -64,20 +71,43 @@ const TrashSVG = () => (
 )
 
 const PlusSVG = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
     <path d="M12 5v14M5 12h14" />
   </svg>
 )
 
 const PencilSVG = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M14 4l6 6-12 12H2v-6z" />
     <path d="M12.5 5.5 18 11" />
   </svg>
 )
 
 const SchematicSVG = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <rect x="3" y="9" width="6" height="6" rx="1" />
     <path d="M9 12h4M15 5v4M15 15v4" />
     <circle cx="15" cy="12" r="2" />
@@ -89,19 +119,42 @@ const SchematicSVG = () => (
 /* Tool result rendering                                                     */
 /* ------------------------------------------------------------------------ */
 const PlusSmallSVG = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
     <path d="M12 5v14M5 12h14" />
   </svg>
 )
 
 const CheckSmallSVG = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M5 12l4 4L19 7" />
   </svg>
 )
 
 const BookmarkSVG = ({ filled }: { filled?: boolean }) => (
-  <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill={filled ? 'currentColor' : 'none'}
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M6 4h12v17l-6-4-6 4z" />
   </svg>
 )
@@ -138,10 +191,13 @@ function ChatSearchResultCard({
   const productUrl = safeUrl(best?.product_url as string)
 
   const stockBadge =
-    stockQty == null ? null
-      : stockQty <= 0 ? <Badge variant="red">Out</Badge>
-      : stockQty < 10 ? <Badge variant="orange">Low</Badge>
-      : <Badge variant="blue">In Stock</Badge>
+    stockQty == null ? null : stockQty <= 0 ? (
+      <Badge variant="red">Out</Badge>
+    ) : stockQty < 10 ? (
+      <Badge variant="orange">Low</Badge>
+    ) : (
+      <Badge variant="blue">In Stock</Badge>
+    )
 
   const added = cartItems.some((it) => it.partNo === partNo)
   const saved = isSaved(partNo)
@@ -153,7 +209,11 @@ function ChatSearchResultCard({
       style={{ cursor: 'pointer' }}
     >
       <div className="search-result-image">
-        {imageUrl ? <img src={imageUrl} alt="" /> : <span className="search-result-image-placeholder">IC</span>}
+        {imageUrl ? (
+          <img src={imageUrl} alt="" />
+        ) : (
+          <span className="search-result-image-placeholder">IC</span>
+        )}
       </div>
 
       <div className="search-result-body">
@@ -210,7 +270,14 @@ function ChatSearchResultCard({
               description,
               supplier,
               unitPrice: price,
-              stock: stockQty == null ? 'unknown' : stockQty <= 0 ? 'out' : stockQty < 10 ? 'low' : 'in_stock',
+              stock:
+                stockQty == null
+                  ? 'unknown'
+                  : stockQty <= 0
+                    ? 'out'
+                    : stockQty < 10
+                      ? 'low'
+                      : 'in_stock',
               category,
               imageUrl,
               productUrl,
@@ -378,15 +445,14 @@ function FindPartsSlot({
       {showAlts
         ? alts.map((alt, i) => (
             <div key={`${slot.component_type}-alt-${i}`} className="chat-find-parts-alt">
-              <ChatSearchResultCard
-                row={partOptionToRow(alt)}
-                onSelect={onSelectPart}
-              />
+              <ChatSearchResultCard row={partOptionToRow(alt)} onSelect={onSelectPart} />
               {onSwap ? (
                 <button
                   type="button"
                   className="chat-find-parts-swap-btn"
-                  onClick={() => { void onSwap(i) }}
+                  onClick={() => {
+                    void onSwap(i)
+                  }}
                   disabled={swapBusy}
                   aria-label={`Use ${alt.manufacturer_part_number || alt.title} for slot ${componentIndex + 1}`}
                 >
@@ -412,7 +478,9 @@ function CompatibilityBanner({ report }: { report: FindPartsCompatibility }) {
   const hasWarn = issues.some((i) => i.severity === 'warn')
   const variant = hasError ? 'error' : hasWarn ? 'warn' : 'ok'
   return (
-    <div className={`chat-compat-banner chat-compat-banner-${variant}${report.stale ? ' is-stale' : ''}`}>
+    <div
+      className={`chat-compat-banner chat-compat-banner-${variant}${report.stale ? ' is-stale' : ''}`}
+    >
       <div className="chat-compat-banner-head">
         <strong>
           {variant === 'ok'
@@ -434,8 +502,7 @@ function CompatibilityBanner({ report }: { report: FindPartsCompatibility }) {
                   <span className="chat-compat-issue-slots">
                     [{iss.components.map((c) => `#${c + 1}`).join(', ')}]
                   </span>
-                ) : null}
-                {' '}
+                ) : null}{' '}
                 {iss.message}
               </span>
             </li>
@@ -461,7 +528,10 @@ function ToolResultCards({
   sessionId?: number | null
   /** Called after a successful swap so the parent can patch the persisted
    *  tool result locally without refetching the whole session. */
-  onFindPartsPatched?: (next: { build: Array<Record<string, unknown>>; compatibility: FindPartsCompatibility | null }) => void
+  onFindPartsPatched?: (next: {
+    build: Array<Record<string, unknown>>
+    compatibility: FindPartsCompatibility | null
+  }) => void
 }) {
   if (name === 'search_components' && result && typeof result === 'object') {
     const r = result as { results?: Array<Record<string, unknown>>; count?: number }
@@ -523,7 +593,13 @@ function ToolResultCards({
   if (name === 'find_parts' && result && typeof result === 'object') {
     return (
       <FindPartsCards
-        result={result as { build?: FindPartsBuildSlot[]; errors?: string[]; compatibility?: FindPartsCompatibility | null }}
+        result={
+          result as {
+            build?: FindPartsBuildSlot[]
+            errors?: string[]
+            compatibility?: FindPartsCompatibility | null
+          }
+        }
         sessionId={sessionId ?? null}
         onSelectPart={onSelectPart}
         onPatched={onFindPartsPatched}
@@ -552,9 +628,13 @@ function FinalizeBuildItem({
   const match = (item.match as Record<string, unknown> | null) ?? null
 
   const statusBadge =
-    status === 'chosen' ? <Badge variant="green">Chosen</Badge>
-      : status === 'suggested' ? <Badge variant="blue">Suggested</Badge>
-      : <Badge variant="dim">No match</Badge>
+    status === 'chosen' ? (
+      <Badge variant="green">Chosen</Badge>
+    ) : status === 'suggested' ? (
+      <Badge variant="blue">Suggested</Badge>
+    ) : (
+      <Badge variant="dim">No match</Badge>
+    )
 
   return (
     <article className="chat-finalize-item">
@@ -589,39 +669,45 @@ function FindPartsCards({
   onSelectPart,
   onPatched,
 }: {
-  result: { build?: FindPartsBuildSlot[]; errors?: string[]; compatibility?: FindPartsCompatibility | null }
+  result: {
+    build?: FindPartsBuildSlot[]
+    errors?: string[]
+    compatibility?: FindPartsCompatibility | null
+  }
   sessionId: number | null
   onSelectPart: (part: PartDetail) => void
-  onPatched?: (next: { build: Array<Record<string, unknown>>; compatibility: FindPartsCompatibility | null }) => void
+  onPatched?: (next: {
+    build: Array<Record<string, unknown>>
+    compatibility: FindPartsCompatibility | null
+  }) => void
 }) {
   const [busyComponentIdx, setBusyComponentIdx] = useState<number | null>(null)
   const [swapError, setSwapError] = useState<string | null>(null)
   const slots = Array.isArray(result.build) ? result.build : []
   const compat = result.compatibility ?? null
 
-  const swap = sessionId == null
-    ? null
-    : async (componentIndex: number, alternativeIndex: number) => {
-        setSwapError(null)
-        setBusyComponentIdx(componentIndex)
-        try {
-          const res = await swapFindPartsSelection(sessionId, componentIndex, alternativeIndex)
-          onPatched?.({
-            build: res.build,
-            compatibility: (res.compatibility as FindPartsCompatibility | null) ?? null,
-          })
-        } catch (err) {
-          setSwapError(err instanceof Error ? err.message : 'Swap failed.')
-        } finally {
-          setBusyComponentIdx(null)
+  const swap =
+    sessionId == null
+      ? null
+      : async (componentIndex: number, alternativeIndex: number) => {
+          setSwapError(null)
+          setBusyComponentIdx(componentIndex)
+          try {
+            const res = await swapFindPartsSelection(sessionId, componentIndex, alternativeIndex)
+            onPatched?.({
+              build: res.build,
+              compatibility: (res.compatibility as FindPartsCompatibility | null) ?? null,
+            })
+          } catch (err) {
+            setSwapError(err instanceof Error ? err.message : 'Swap failed.')
+          } finally {
+            setBusyComponentIdx(null)
+          }
         }
-      }
 
   return (
     <div className="chat-tool-results">
-      <div className="chat-tool-results-summary">
-        Sourced parts ({slots.length})
-      </div>
+      <div className="chat-tool-results-summary">Sourced parts ({slots.length})</div>
       {compat ? <CompatibilityBanner report={compat} /> : null}
       <div className="chat-find-parts-list">
         {slots.map((slot, i) => (
@@ -636,13 +722,17 @@ function FindPartsCards({
         ))}
       </div>
       {swapError ? (
-        <div className="chat-tool-error" role="alert">{swapError}</div>
+        <div className="chat-tool-error" role="alert">
+          {swapError}
+        </div>
       ) : null}
       {result.errors && result.errors.length > 0 ? (
         <div className="chat-tool-error" role="alert">
           <strong>Some components had issues:</strong>
           <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-            {result.errors.map((e, i) => <li key={i}>{e}</li>)}
+            {result.errors.map((e, i) => (
+              <li key={i}>{e}</li>
+            ))}
           </ul>
         </div>
       ) : null}
@@ -802,25 +892,30 @@ export default function Chat({
   }, [error])
 
   /* -------- Sidebar load -------- */
-  const loadSidebar = useCallback(async (cursor?: string) => {
-    if (!cursor) setLoadingSessions(true)
-    try {
-      // listAllKinds: omit `kind` so the backend returns search + build.
-      const res = await listSessions({
-        kind: listAllKinds ? undefined : kind,
-        cursor,
-        limit: 30,
-      })
-      setSessions((prev) => (cursor ? [...prev, ...res.sessions] : res.sessions))
-      setNextCursor(res.next_cursor)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load sessions.')
-    } finally {
-      setLoadingSessions(false)
-    }
-  }, [kind, listAllKinds])
+  const loadSidebar = useCallback(
+    async (cursor?: string) => {
+      if (!cursor) setLoadingSessions(true)
+      try {
+        // listAllKinds: omit `kind` so the backend returns search + build.
+        const res = await listSessions({
+          kind: listAllKinds ? undefined : kind,
+          cursor,
+          limit: 30,
+        })
+        setSessions((prev) => (cursor ? [...prev, ...res.sessions] : res.sessions))
+        setNextCursor(res.next_cursor)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not load sessions.')
+      } finally {
+        setLoadingSessions(false)
+      }
+    },
+    [kind, listAllKinds],
+  )
 
-  useEffect(() => { void loadSidebar() }, [loadSidebar])
+  useEffect(() => {
+    void loadSidebar()
+  }, [loadSidebar])
 
   /* -------- Active session load -------- */
   useEffect(() => {
@@ -855,28 +950,31 @@ export default function Chat({
   }, [activeSession?.messages.length, streamingText, streamingTools.length])
 
   /* -------- Sending -------- */
-  const sendMessage = useCallback(async (msg: string) => {
-    const trimmed = msg.trim()
-    if (!trimmed || sending) return
-    setError(null)
-    if (activeSession) {
-      // Follow-ups use the SESSION's own kind, not the prop kind. This
-      // matters when `listAllKinds` is true (e.g. /my-projects shows
-      // search + build sessions): a search-kind chat must keep using
-      // the search system prompt even though Chat is mounted with
-      // kind="build" for new sessions.
-      startStream({
-        kind: activeSession.kind,
-        message: trimmed,
-        sessionId: activeSession.id,
-      })
-    } else {
-      // Kickoff path: capture the key so the lookup above can find this
-      // stream before session_created lands a real sessionId.
-      const key = startStream({ kind, message: trimmed })
-      setKickoffStreamKey(key)
-    }
-  }, [activeSession, kind, sending])
+  const sendMessage = useCallback(
+    async (msg: string) => {
+      const trimmed = msg.trim()
+      if (!trimmed || sending) return
+      setError(null)
+      if (activeSession) {
+        // Follow-ups use the SESSION's own kind, not the prop kind. This
+        // matters when `listAllKinds` is true (e.g. /my-projects shows
+        // search + build sessions): a search-kind chat must keep using
+        // the search system prompt even though Chat is mounted with
+        // kind="build" for new sessions.
+        startStream({
+          kind: activeSession.kind,
+          message: trimmed,
+          sessionId: activeSession.id,
+        })
+      } else {
+        // Kickoff path: capture the key so the lookup above can find this
+        // stream before session_created lands a real sessionId.
+        const key = startStream({ kind, message: trimmed })
+        setKickoffStreamKey(key)
+      }
+    },
+    [activeSession, kind, sending],
+  )
 
   // Drop the kickoff key once the stream has either:
   //   - acquired a real sessionId we can resolve via getStreamBySession, OR
@@ -926,11 +1024,18 @@ export default function Chat({
       })
       const sid = activeStream.sessionId
       if (sid != null) {
-        setSessions((prev) => prev.map((s) =>
-          s.id === sid
-            ? { ...s, title: newTitle ?? s.title, updated_at: newUpdated ?? s.updated_at, message_count: s.message_count + finalMsgs.length }
-            : s,
-        ))
+        setSessions((prev) =>
+          prev.map((s) =>
+            s.id === sid
+              ? {
+                  ...s,
+                  title: newTitle ?? s.title,
+                  updated_at: newUpdated ?? s.updated_at,
+                  message_count: s.message_count + finalMsgs.length,
+                }
+              : s,
+          ),
+        )
       }
     }
     dismissStream(activeStream.key)
@@ -989,7 +1094,9 @@ export default function Chat({
       const updated = await apiRenameSession(id, cleaned)
       // Backend may have applied additional cleanup; resync.
       setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, title: updated.title } : s)))
-      setActiveSession((prev) => (prev && prev.id === id ? { ...prev, title: updated.title } : prev))
+      setActiveSession((prev) =>
+        prev && prev.id === id ? { ...prev, title: updated.title } : prev,
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not rename conversation.')
       void loadSidebar()
@@ -1012,9 +1119,10 @@ export default function Chat({
       if (m.role === 'user') return true
       if (m.role !== 'assistant') return false
       if (m.content) return true
-      const calls = (m.payload && typeof m.payload === 'object'
-        ? (m.payload as Record<string, unknown>).tool_calls
-        : null)
+      const calls =
+        m.payload && typeof m.payload === 'object'
+          ? (m.payload as Record<string, unknown>).tool_calls
+          : null
       return Array.isArray(calls) && calls.length > 0
     })
     // Optimistic user message from an in-flight stream — survives
@@ -1051,7 +1159,10 @@ export default function Chat({
 
   /* -------- Local patch after a successful find-parts swap -------- */
   const handleFindPartsPatched = useCallback(
-    (next: { build: Array<Record<string, unknown>>; compatibility: FindPartsCompatibility | null }) => {
+    (next: {
+      build: Array<Record<string, unknown>>
+      compatibility: FindPartsCompatibility | null
+    }) => {
       setActiveSession((prev) => {
         if (!prev) return prev
         // Patch the most recent find_parts tool message in place. The swap
@@ -1064,7 +1175,10 @@ export default function Chat({
           if (m.role !== 'tool' || !m.payload || typeof m.payload !== 'object') continue
           const p = m.payload as Record<string, unknown>
           if (p.name !== 'find_parts') continue
-          const oldResult = (p.result && typeof p.result === 'object' ? p.result : {}) as Record<string, unknown>
+          const oldResult = (p.result && typeof p.result === 'object' ? p.result : {}) as Record<
+            string,
+            unknown
+          >
           const newResult = {
             ...oldResult,
             build: next.build,
@@ -1145,7 +1259,8 @@ export default function Chat({
             {sidebarTitle ?? (kind === 'search' ? 'Component Searches' : 'Project Builds')}
           </h2>
           <button type="button" className="chat-new-btn" onClick={handleNewSession}>
-            <PlusSVG /><span style={{ marginLeft: 4 }}>New</span>
+            <PlusSVG />
+            <span style={{ marginLeft: 4 }}>New</span>
           </button>
         </div>
         {loadingSessions && sessions.length === 0 ? (
@@ -1166,7 +1281,11 @@ export default function Chat({
               />
             ))}
             {nextCursor ? (
-              <button type="button" className="chat-load-more" onClick={() => loadSidebar(nextCursor)}>
+              <button
+                type="button"
+                className="chat-load-more"
+                onClick={() => loadSidebar(nextCursor)}
+              >
                 Load older
               </button>
             ) : null}
@@ -1210,16 +1329,16 @@ export default function Chat({
             <span className="chat-kickoff-collapsed-title">{kickoffSummary(activeSession)}</span>
             <div className="chat-kickoff-collapsed-actions">
               {canShowSchematic ? (
-                <button
-                  type="button"
-                  className="chat-schematic-btn"
-                  onClick={handleOpenSchematic}
-                >
+                <button type="button" className="chat-schematic-btn" onClick={handleOpenSchematic}>
                   <SchematicSVG />
                   {schematic ? 'View schematic' : 'Generate schematic'}
                 </button>
               ) : null}
-              <button type="button" className="chat-kickoff-collapsed-btn" onClick={handleNewSession}>
+              <button
+                type="button"
+                className="chat-kickoff-collapsed-btn"
+                onClick={handleNewSession}
+              >
                 + New
               </button>
             </div>
@@ -1230,7 +1349,9 @@ export default function Chat({
           <>
             <div className="chat-thread" ref={threadRef}>
               {loadingThread ? (
-                <div style={{ color: 'var(--color-muted)', textAlign: 'center', padding: 24 }}>Loading…</div>
+                <div style={{ color: 'var(--color-muted)', textAlign: 'center', padding: 24 }}>
+                  Loading…
+                </div>
               ) : (
                 renderedMessages.map((m) => (
                   <MessageRow
@@ -1245,7 +1366,7 @@ export default function Chat({
               )}
 
               {/* Streaming-in-progress bubble */}
-              {(streamingText || streamingTools.length > 0 || sending) ? (
+              {streamingText || streamingTools.length > 0 || sending ? (
                 <div className="chat-msg chat-msg-assistant">
                   <div className="chat-bubble">
                     {streamingText ? (
@@ -1263,11 +1384,18 @@ export default function Chat({
                     {streamingTools.map((t, i) => {
                       if (t.kind === 'call') {
                         return (
-                          <div key={`call-${i}`} className="chat-tool-indicator" style={{ marginBottom: 8 }}>
-                            {t.name === 'build_bom' ? 'Generating BOM…'
-                              : t.name === 'find_parts' ? 'Sourcing parts…'
-                              : t.name === 'finalize_build' ? 'Finalizing build…'
-                              : 'Searching components…'}
+                          <div
+                            key={`call-${i}`}
+                            className="chat-tool-indicator"
+                            style={{ marginBottom: 8 }}
+                          >
+                            {t.name === 'build_bom'
+                              ? 'Generating BOM…'
+                              : t.name === 'find_parts'
+                                ? 'Sourcing parts…'
+                                : t.name === 'finalize_build'
+                                  ? 'Finalizing build…'
+                                  : 'Searching components…'}
                           </div>
                         )
                       }
@@ -1352,7 +1480,10 @@ function MessageRow({
   toolByCallId: Map<string, { name: string; result: unknown }>
   onSelectPart: (part: PartDetail) => void
   sessionId?: number | null
-  onFindPartsPatched?: (next: { build: Array<Record<string, unknown>>; compatibility: FindPartsCompatibility | null }) => void
+  onFindPartsPatched?: (next: {
+    build: Array<Record<string, unknown>>
+    compatibility: FindPartsCompatibility | null
+  }) => void
 }) {
   // Render any tool results that this assistant message triggered, inline.
   const triggeredCalls: Array<{ name: string; result: unknown }> = []
@@ -1485,7 +1616,10 @@ function SessionRow({
           <div
             className="chat-session-row-title"
             title={session.title}
-            onDoubleClick={(e) => { e.stopPropagation(); setEditing(true) }}
+            onDoubleClick={(e) => {
+              e.stopPropagation()
+              setEditing(true)
+            }}
           >
             {session.title}
           </div>
@@ -1503,7 +1637,10 @@ function SessionRow({
           <button
             type="button"
             className="chat-session-row-action"
-            onClick={(e) => { e.stopPropagation(); setEditing(true) }}
+            onClick={(e) => {
+              e.stopPropagation()
+              setEditing(true)
+            }}
             aria-label="Rename conversation"
             title="Rename"
           >
@@ -1512,7 +1649,10 @@ function SessionRow({
           <button
             type="button"
             className="chat-session-row-action chat-session-row-action--delete"
-            onClick={(e) => { e.stopPropagation(); onDelete() }}
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete()
+            }}
             aria-label="Delete conversation"
             title="Delete"
           >

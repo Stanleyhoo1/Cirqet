@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent, RefObject } from 'react'
 
-export interface ViewBox { x: number; y: number; w: number; h: number }
-export interface ContentBounds { minX: number; minY: number; maxX: number; maxY: number }
+export interface ViewBox {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+export interface ContentBounds {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
 
 export interface SvgPanZoom {
   svgRef: RefObject<SVGSVGElement>
@@ -34,8 +44,10 @@ export function useSvgPanZoom(bounds: ContentBounds): SvgPanZoom {
   const [vb, setVb] = useState<ViewBox | null>(null)
   const fitPad = Math.max(contentW, contentH) * 0.02
   const viewBox: ViewBox = vb ?? {
-    x: bounds.minX - fitPad, y: bounds.minY - fitPad,
-    w: contentW + fitPad * 2, h: contentH + fitPad * 2,
+    x: bounds.minX - fitPad,
+    y: bounds.minY - fitPad,
+    w: contentW + fitPad * 2,
+    h: contentH + fitPad * 2,
   }
 
   const svgRef = useRef<SVGSVGElement>(null)
@@ -48,29 +60,41 @@ export function useSvgPanZoom(bounds: ContentBounds): SvgPanZoom {
   viewBoxRef.current = viewBox
 
   // New content → back to the fitted default view.
-  useEffect(() => { setVb(null) }, [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY])
+  useEffect(() => {
+    setVb(null)
+  }, [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY])
 
   // Constrain zoom + pan so the diagram can never be scrolled/zoomed entirely
   // out of view. Zoom is bounded to a fraction/multiple of the content size,
   // and pan is bounded so at least part of the content stays on screen.
-  const clampVb = useCallback((next: ViewBox): ViewBox => {
-    const minW = contentW * 0.15   // hard zoom-in limit
-    const maxW = contentW * 2      // hard zoom-out limit
-    let { w, h } = next
-    if (w < minW) { const k = minW / w; w *= k; h *= k }
-    else if (w > maxW) { const k = maxW / w; w *= k; h *= k }
+  const clampVb = useCallback(
+    (next: ViewBox): ViewBox => {
+      const minW = contentW * 0.15 // hard zoom-in limit
+      const maxW = contentW * 2 // hard zoom-out limit
+      let { w, h } = next
+      if (w < minW) {
+        const k = minW / w
+        w *= k
+        h *= k
+      } else if (w > maxW) {
+        const k = maxW / w
+        w *= k
+        h *= k
+      }
 
-    // Allow panning until only a small sliver of content remains visible.
-    const marginX = w * 0.5
-    const marginY = h * 0.5
-    const loX = bounds.minX - marginX
-    const hiX = bounds.maxX - w + marginX
-    const loY = bounds.minY - marginY
-    const hiY = bounds.maxY - h + marginY
-    const x = Math.min(Math.max(next.x, loX), Math.max(loX, hiX))
-    const y = Math.min(Math.max(next.y, loY), Math.max(loY, hiY))
-    return { x, y, w, h }
-  }, [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, contentW])
+      // Allow panning until only a small sliver of content remains visible.
+      const marginX = w * 0.5
+      const marginY = h * 0.5
+      const loX = bounds.minX - marginX
+      const hiX = bounds.maxX - w + marginX
+      const loY = bounds.minY - marginY
+      const hiY = bounds.maxY - h + marginY
+      const x = Math.min(Math.max(next.x, loX), Math.max(loX, hiX))
+      const y = Math.min(Math.max(next.y, loY), Math.max(loY, hiY))
+      return { x, y, w, h }
+    },
+    [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, contentW],
+  )
 
   const resetView = useCallback(() => setVb(null), [])
 
@@ -102,12 +126,14 @@ export function useSvgPanZoom(bounds: ContentBounds): SvgPanZoom {
       const rect = svg.getBoundingClientRect()
       const mx = ((e.clientX - rect.left) / rect.width) * cur.w + cur.x
       const my = ((e.clientY - rect.top) / rect.height) * cur.h + cur.y
-      setVb(clampVb({
-        x: mx - (mx - cur.x) * factor,
-        y: my - (my - cur.y) * factor,
-        w: cur.w * factor,
-        h: cur.h * factor,
-      }))
+      setVb(
+        clampVb({
+          x: mx - (mx - cur.x) * factor,
+          y: my - (my - cur.y) * factor,
+          w: cur.w * factor,
+          h: cur.h * factor,
+        }),
+      )
     }
     el.addEventListener('wheel', onWheelNative, { passive: false })
     return () => el.removeEventListener('wheel', onWheelNative)
@@ -127,11 +153,19 @@ export function useSvgPanZoom(bounds: ContentBounds): SvgPanZoom {
       const svg = svgRef.current
       if (!svg) return
       const rect = svg.getBoundingClientRect()
-      const dx = (e.clientX - panRef.current.sx) / rect.width * panRef.current.svb.w
-      const dy = (e.clientY - panRef.current.sy) / rect.height * panRef.current.svb.h
-      setVb(clampVb({ ...panRef.current.svb, x: panRef.current.svb.x - dx, y: panRef.current.svb.y - dy }))
+      const dx = ((e.clientX - panRef.current.sx) / rect.width) * panRef.current.svb.w
+      const dy = ((e.clientY - panRef.current.sy) / rect.height) * panRef.current.svb.h
+      setVb(
+        clampVb({
+          ...panRef.current.svb,
+          x: panRef.current.svb.x - dx,
+          y: panRef.current.svb.y - dy,
+        }),
+      )
     }
-    const onUp = () => { panRef.current.active = false }
+    const onUp = () => {
+      panRef.current.active = false
+    }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', onUp)
     return () => {

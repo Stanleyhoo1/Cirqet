@@ -29,9 +29,9 @@ interface AdminUserRow {
  *  param. Keep this list short — admins overwhelmingly want the same
  *  three or four options, and a free-form input invites typos. */
 const BAN_PRESETS: { label: string; hours: number | null }[] = [
-  { label: '1 hour',  hours: 1 },
+  { label: '1 hour', hours: 1 },
   { label: '24 hours', hours: 24 },
-  { label: '1 week',  hours: 24 * 7 },
+  { label: '1 week', hours: 24 * 7 },
   { label: '30 days', hours: 24 * 30 },
   { label: 'Permanent', hours: null },
 ]
@@ -104,7 +104,9 @@ function fmtRelative(iso: string | null): string {
   const ts = new Date(iso).getTime()
   if (!Number.isFinite(ts)) return 'Never'
   const diff = Date.now() - ts
-  const min = 60_000, hour = 60 * min, day = 24 * hour
+  const min = 60_000,
+    hour = 60 * min,
+    day = 24 * hour
   if (diff < min) return 'just now'
   if (diff < hour) return `${Math.floor(diff / min)} minutes ago`
   if (diff < day) return `${Math.floor(diff / hour)} hours ago`
@@ -168,7 +170,9 @@ export default function Users() {
     }
   }, [page, pageSize, sortBy, order, filter, debouncedSearch])
 
-  useEffect(() => { void fetchUsers() }, [fetchUsers])
+  useEffect(() => {
+    void fetchUsers()
+  }, [fetchUsers])
 
   const toggleSort = (next: SortBy) => {
     setPage(1)
@@ -212,7 +216,7 @@ export default function Users() {
       const qs = hours == null ? '' : `?duration_hours=${hours}`
       const res = await adminFetch(`/admin/users/${user.id}/ban${qs}`, { method: 'POST' })
       if (!res.ok) throw new Error(`Ban failed (${res.status})`)
-      const body = await res.json() as {
+      const body = (await res.json()) as {
         is_banned: boolean
         banned_at: string | null
         banned_until: string | null
@@ -235,7 +239,7 @@ export default function Users() {
     try {
       const res = await adminFetch(`/admin/users/${user.id}/unban`, { method: 'POST' })
       if (!res.ok) throw new Error(`Unban failed (${res.status})`)
-      const body = await res.json() as {
+      const body = (await res.json()) as {
         is_banned: boolean
         banned_at: string | null
         banned_until: string | null
@@ -255,9 +259,12 @@ export default function Users() {
   const handleDelete = async (user: AdminUserRow) => {
     // Two-stage confirm because this is irreversible — the cascade wipes
     // every chat session, OAuth identity, and message owned by the user.
-    if (!window.confirm(
-      `Permanently delete ${user.email}?\n\nThis is NOT a ban. It removes the row, every chat session, and every OAuth identity. Cannot be undone.`,
-    )) return
+    if (
+      !window.confirm(
+        `Permanently delete ${user.email}?\n\nThis is NOT a ban. It removes the row, every chat session, and every OAuth identity. Cannot be undone.`,
+      )
+    )
+      return
     if (!window.confirm('Really delete? This is final.')) return
     setBusyId(user.id)
     setError(null)
@@ -282,9 +289,7 @@ export default function Users() {
 
   const handleExport = async (consentOnly: boolean) => {
     try {
-      const url = consentOnly
-        ? '/admin/users/export?consent_only=true'
-        : '/admin/users/export'
+      const url = consentOnly ? '/admin/users/export?consent_only=true' : '/admin/users/export'
       await adminDownload(url, consentOnly ? 'cirqet_marketing_users.csv' : 'cirqet_users.csv')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Export failed')
@@ -310,7 +315,10 @@ export default function Users() {
               key={t.id}
               type="button"
               className={`admin-tab${filter === t.id ? ' active' : ''}`}
-              onClick={() => { setFilter(t.id); setPage(1) }}
+              onClick={() => {
+                setFilter(t.id)
+                setPage(1)
+              }}
             >
               {t.label}
             </button>
@@ -328,21 +336,29 @@ export default function Users() {
           <button
             type="button"
             className="admin-btn"
-            onClick={() => { void handleExport(false) }}
+            onClick={() => {
+              void handleExport(false)
+            }}
           >
             Export All
           </button>
           <button
             type="button"
             className="admin-btn admin-btn-primary"
-            onClick={() => { void handleExport(true) }}
+            onClick={() => {
+              void handleExport(true)
+            }}
           >
             Export Marketing List
           </button>
         </div>
       </div>
 
-      {error ? <div className="admin-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="admin-error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       <div className="admin-table-wrap">
         <div className="admin-table-scroll">
@@ -350,28 +366,50 @@ export default function Users() {
             <thead>
               <tr>
                 <th>
-                  <button type="button" className="admin-th-sort" onClick={() => toggleSort('email')}>
+                  <button
+                    type="button"
+                    className="admin-th-sort"
+                    onClick={() => toggleSort('email')}
+                  >
                     Email<span className="admin-th-sort-arrow">{sortArrow('email')}</span>
                   </button>
                 </th>
                 <th>Name</th>
                 <th>
-                  <button type="button" className="admin-th-sort" onClick={() => toggleSort('created_at')}>
+                  <button
+                    type="button"
+                    className="admin-th-sort"
+                    onClick={() => toggleSort('created_at')}
+                  >
                     Signed Up<span className="admin-th-sort-arrow">{sortArrow('created_at')}</span>
                   </button>
                 </th>
                 <th>
-                  <button type="button" className="admin-th-sort" onClick={() => toggleSort('last_active_at')}>
-                    Last Active<span className="admin-th-sort-arrow">{sortArrow('last_active_at')}</span>
+                  <button
+                    type="button"
+                    className="admin-th-sort"
+                    onClick={() => toggleSort('last_active_at')}
+                  >
+                    Last Active
+                    <span className="admin-th-sort-arrow">{sortArrow('last_active_at')}</span>
                   </button>
                 </th>
                 <th className="num">
-                  <button type="button" className="admin-th-sort" onClick={() => toggleSort('total_searches')}>
-                    Searches<span className="admin-th-sort-arrow">{sortArrow('total_searches')}</span>
+                  <button
+                    type="button"
+                    className="admin-th-sort"
+                    onClick={() => toggleSort('total_searches')}
+                  >
+                    Searches
+                    <span className="admin-th-sort-arrow">{sortArrow('total_searches')}</span>
                   </button>
                 </th>
                 <th className="num">
-                  <button type="button" className="admin-th-sort" onClick={() => toggleSort('total_builds')}>
+                  <button
+                    type="button"
+                    className="admin-th-sort"
+                    onClick={() => toggleSort('total_builds')}
+                  >
                     BOMs<span className="admin-th-sort-arrow">{sortArrow('total_builds')}</span>
                   </button>
                 </th>
@@ -382,9 +420,17 @@ export default function Users() {
             </thead>
             <tbody>
               {loading && !data ? (
-                <tr><td colSpan={9} className="admin-table-empty">Loading…</td></tr>
+                <tr>
+                  <td colSpan={9} className="admin-table-empty">
+                    Loading…
+                  </td>
+                </tr>
               ) : data && data.users.length === 0 ? (
-                <tr><td colSpan={9} className="admin-table-empty">No users match the current filter.</td></tr>
+                <tr>
+                  <td colSpan={9} className="admin-table-empty">
+                    No users match the current filter.
+                  </td>
+                </tr>
               ) : (
                 data?.users.map((u) => {
                   const isPermaBan = u.is_banned && !u.banned_until
@@ -409,11 +455,15 @@ export default function Users() {
                       <td className="num">{u.total_searches.toLocaleString()}</td>
                       <td className="num">{u.total_builds.toLocaleString()}</td>
                       <td>
-                        <span className={`admin-pill ${u.marketing_emails_consent ? 'admin-pill-green' : 'admin-pill-grey'}`}>
+                        <span
+                          className={`admin-pill ${u.marketing_emails_consent ? 'admin-pill-green' : 'admin-pill-grey'}`}
+                        >
                           {u.marketing_emails_consent ? 'Yes' : 'No'}
                         </span>
                       </td>
-                      <td><span className={status.cls}>{status.label}</span></td>
+                      <td>
+                        <span className={status.cls}>{status.label}</span>
+                      </td>
                       <td>
                         <div className="admin-row-actions">
                           {u.is_banned ? (
@@ -421,7 +471,9 @@ export default function Users() {
                               type="button"
                               className="admin-btn admin-btn-sm"
                               disabled={isBusy}
-                              onClick={() => { void handleUnban(u) }}
+                              onClick={() => {
+                                void handleUnban(u)
+                              }}
                             >
                               {isBusy ? '…' : 'Unban'}
                             </button>
@@ -430,7 +482,9 @@ export default function Users() {
                               type="button"
                               className="admin-btn admin-btn-sm admin-btn-warn"
                               disabled={isBusy}
-                              onClick={() => { void handleBan(u) }}
+                              onClick={() => {
+                                void handleBan(u)
+                              }}
                             >
                               {isBusy ? '…' : 'Ban'}
                             </button>
@@ -439,7 +493,9 @@ export default function Users() {
                             type="button"
                             className="admin-btn admin-btn-sm admin-btn-danger"
                             disabled={isBusy}
-                            onClick={() => { void handleDelete(u) }}
+                            onClick={() => {
+                              void handleDelete(u)
+                            }}
                           >
                             Delete
                           </button>
@@ -459,15 +515,20 @@ export default function Users() {
         totalPages={data?.total_pages ?? 1}
         pageSize={pageSize}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => Math.min((data?.total_pages ?? p), p + 1))}
-        onChangePageSize={(n) => { setPageSize(n); setPage(1) }}
+        onNext={() => setPage((p) => Math.min(data?.total_pages ?? p, p + 1))}
+        onChangePageSize={(n) => {
+          setPageSize(n)
+          setPage(1)
+        }}
       />
 
       {banTarget ? (
         <BanDurationModal
           user={banTarget}
           onCancel={() => setBanTarget(null)}
-          onConfirm={(hours) => { void confirmBan(banTarget, hours) }}
+          onConfirm={(hours) => {
+            void confirmBan(banTarget, hours)
+          }}
         />
       ) : null}
     </>
@@ -487,13 +548,17 @@ function BanDurationModal({
   onConfirm: (hours: number | null) => void
 }) {
   return (
-    <div className="admin-modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose ban duration">
+    <div
+      className="admin-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Choose ban duration"
+    >
       <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
         <h3 className="admin-modal-title">Ban {user.email}</h3>
         <p className="admin-modal-sub">
-          Pick how long the user is locked out. Temporary bans clear themselves
-          automatically once the timer runs out. You don't have to come back
-          and unban.
+          Pick how long the user is locked out. Temporary bans clear themselves automatically once
+          the timer runs out. You don't have to come back and unban.
         </p>
         <div className="admin-modal-presets">
           {BAN_PRESETS.map((p) => (
@@ -519,7 +584,12 @@ function BanDurationModal({
 
 /* Local pagination footer — reused by both Users and Components below. */
 export function Pagination({
-  page, totalPages, pageSize, onPrev, onNext, onChangePageSize,
+  page,
+  totalPages,
+  pageSize,
+  onPrev,
+  onNext,
+  onChangePageSize,
 }: {
   page: number
   totalPages: number
@@ -533,7 +603,9 @@ export function Pagination({
       <button type="button" className="admin-btn" onClick={onPrev} disabled={page <= 1}>
         ← Prev
       </button>
-      <span>Page {page} of {totalPages}</span>
+      <span>
+        Page {page} of {totalPages}
+      </span>
       <button type="button" className="admin-btn" onClick={onNext} disabled={page >= totalPages}>
         Next →
       </button>

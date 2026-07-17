@@ -23,13 +23,8 @@ import {
 } from '../lib/findPartsStore'
 import { swapFindPartsSelection } from '../lib/chat'
 import { safeUrl } from '../lib/safeUrl'
-import ComponentDetailModal, {
-  type PartDetail,
-} from '../components/parts/ComponentDetailModal'
-import {
-  type BomAgentCompletePayload,
-  type BomAgentSlot,
-} from '../lib/bomAgentV2Client'
+import ComponentDetailModal, { type PartDetail } from '../components/parts/ComponentDetailModal'
+import { type BomAgentCompletePayload, type BomAgentSlot } from '../lib/bomAgentV2Client'
 import {
   clearV2,
   getV2Run,
@@ -159,7 +154,11 @@ const UnsureSmIcon = () => (
   </svg>
 )
 
-interface PickOption { id: string; label: string; icon: ReactNode }
+interface PickOption {
+  id: string
+  label: string
+  icon: ReactNode
+}
 
 const PLATFORMS: PickOption[] = [
   { id: 'Arduino', label: 'Arduino', icon: <ArduinoIcon /> },
@@ -237,9 +236,24 @@ function assignRefDes(types: (string | null | undefined)[]): string[] {
 }
 
 const SKILLS: SkillOption[] = [
-  { id: 'beginner', icon: <LedIcon />, name: 'Beginner', desc: "New to electronics. We'll include basic tools." },
-  { id: 'hobbyist', icon: <SolderIcon />, name: 'Hobbyist', desc: "You have a breadboard. We'll skip the basics." },
-  { id: 'engineer', icon: <ChipIcon />, name: 'Engineer', desc: 'Full bench setup. Project-specific parts only.' },
+  {
+    id: 'beginner',
+    icon: <LedIcon />,
+    name: 'Beginner',
+    desc: "New to electronics. We'll include basic tools.",
+  },
+  {
+    id: 'hobbyist',
+    icon: <SolderIcon />,
+    name: 'Hobbyist',
+    desc: "You have a breadboard. We'll skip the basics.",
+  },
+  {
+    id: 'engineer',
+    icon: <ChipIcon />,
+    name: 'Engineer',
+    desc: 'Full bench setup. Project-specific parts only.',
+  },
 ]
 
 const HOBBYIST_SPECIAL = [
@@ -251,8 +265,10 @@ const HOBBYIST_SPECIAL = [
 const ENGINEER_SPECIAL = ['RoHS compliant', 'Industrial temperature range']
 
 const SKILL_ASSUMPTIONS: Record<Exclude<Skill, ''>, string> = {
-  beginner: 'I am new to electronics — please include basic tools (breadboard, jumper wires, USB cable).',
-  hobbyist: 'I have a breadboard and basic tools — skip the obvious basics; include project-specific parts.',
+  beginner:
+    'I am new to electronics — please include basic tools (breadboard, jumper wires, USB cable).',
+  hobbyist:
+    'I have a breadboard and basic tools — skip the obvious basics; include project-specific parts.',
   engineer: 'Experienced engineer with full bench setup — project-specific parts only.',
 }
 
@@ -301,8 +317,7 @@ function composeBuildMessage(args: BuildArgs): ComposedBuild {
   // The backend's build_bom tool combines the description with the skill
   // assumption so the BOM accounts for it (e.g. include basic tools for a
   // beginner). Keep the user-facing display free of LLM scaffolding.
-  const bomDescription = [SKILL_ASSUMPTIONS[args.skill], '', args.description.trim()]
-    .join('\n')
+  const bomDescription = [SKILL_ASSUMPTIONS[args.skill], '', args.description.trim()].join('\n')
 
   const special = args.special.slice()
   if (args.bulkPurchase) special.push('Buying in bulk')
@@ -345,7 +360,7 @@ type RunPhase = 'idle' | 'streaming' | 'done' | 'error'
 /* the BOM or supplier results.                                                */
 /* -------------------------------------------------------------------------- */
 const BUILDER_STATE_KEY = 'cirqet_builder_state'
-const BUILDER_STATE_TTL_MS = 60 * 60 * 1000  // 1 hour
+const BUILDER_STATE_TTL_MS = 60 * 60 * 1000 // 1 hour
 
 interface BuilderCache {
   sessionId: number | null
@@ -367,11 +382,17 @@ function readBuilderCache(): BuilderCache | null {
     const parsed = JSON.parse(raw) as BuilderCache
     if (Date.now() - parsed.timestamp > BUILDER_STATE_TTL_MS) return null
     return parsed
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 function clearBuilderCache(): void {
-  try { sessionStorage.removeItem(BUILDER_STATE_KEY) } catch { /* ignore */ }
+  try {
+    sessionStorage.removeItem(BUILDER_STATE_KEY)
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Reconstruct a Builder slot from a saved BOM line item. Saved builds are a
@@ -511,8 +532,9 @@ export default function Builder() {
         // owned, etc.) — the user still has an empty form to work from.
       }
     })()
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      cancelled = true
+    }
   }, [location.search])
 
   const [addedPartKeys, setAddedPartKeys] = useState<Set<string>>(new Set())
@@ -553,40 +575,41 @@ export default function Builder() {
     if (cached.partsBuild && cached.partsBuild.length > 0) {
       // Push the previous run into the store unless a fresh run is already
       // pending — store wins over a stale cache.
-      hydrateFindParts(
-        cached.partsBuild,
-        cached.partsErrors,
-        cached.compatibility ?? null,
-      )
+      hydrateFindParts(cached.partsBuild, cached.partsErrors, cached.compatibility ?? null)
     }
     if (cached.pendingStreamKey != null) {
       // Re-attach to a stream that's still running in chatStreamStore.
-      const stream = getStreamByKey(cached.pendingStreamKey)
-        ?? (cached.sessionId != null ? getStreamBySession(cached.sessionId) : null)
+      const stream =
+        getStreamByKey(cached.pendingStreamKey) ??
+        (cached.sessionId != null ? getStreamBySession(cached.sessionId) : null)
       if (stream && stream.status === 'pending') {
         setPendingStreamKey(stream.key)
         if (stream.sessionId != null) setSessionId(stream.sessionId)
         setPhase('streaming')
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Save whenever any persisted bit changes.
   useEffect(() => {
     if (bom == null && partsBuild == null && pendingStreamKey == null) return
     try {
-      sessionStorage.setItem(BUILDER_STATE_KEY, JSON.stringify({
-        sessionId,
-        pendingStreamKey,
-        bom,
-        partsBuild,
-        partsErrors,
-        compatibility,
-        description,
-        timestamp: Date.now(),
-      }))
-    } catch { /* quota / private mode */ }
+      sessionStorage.setItem(
+        BUILDER_STATE_KEY,
+        JSON.stringify({
+          sessionId,
+          pendingStreamKey,
+          bom,
+          partsBuild,
+          partsErrors,
+          compatibility,
+          description,
+          timestamp: Date.now(),
+        }),
+      )
+    } catch {
+      /* quota / private mode */
+    }
   }, [sessionId, pendingStreamKey, bom, partsBuild, partsErrors, compatibility, description])
 
   const showHobbyistFields = skill === 'hobbyist' || skill === 'engineer'
@@ -686,7 +709,12 @@ export default function Builder() {
     }
     const composed = composeBuildMessage({
       skill: skill as Exclude<Skill, ''>,
-      description, platform, voltage, budget, urgency, formFactor,
+      description,
+      platform,
+      voltage,
+      budget,
+      urgency,
+      formFactor,
       special: Array.from(special),
       bulkPurchase,
     })
@@ -718,7 +746,7 @@ export default function Builder() {
     setSessionId(null)
     setBom(null)
     setRunError(null)
-    clearFindParts()                  // resets the store + aborts any in-flight fetch
+    clearFindParts() // resets the store + aborts any in-flight fetch
     setAddedPartKeys(new Set())
     setRevealAlts(new Set())
     setSchematicPhase('idle')
@@ -732,9 +760,7 @@ export default function Builder() {
    *  public_id (fetched on demand; falls back to the numeric id, which the
    *  reader also accepts). */
   const goToSessionChat = (id: number) => {
-    void sessionUrlToken(id).then((t) =>
-      navigate(`/my-projects?session=${encodeURIComponent(t)}`),
-    )
+    void sessionUrlToken(id).then((t) => navigate(`/my-projects?session=${encodeURIComponent(t)}`))
   }
 
   const continueChatting = () => {
@@ -787,18 +813,16 @@ export default function Builder() {
     setSchematic(null)
     const bomItems = partsBuild.map((slot, i) => ({
       id: String(i),
-      mpn: slot.selected?.manufacturer_part_number
-        || slot.selected?.supplier_part_number
-        || slot.component_type,
+      mpn:
+        slot.selected?.manufacturer_part_number ||
+        slot.selected?.supplier_part_number ||
+        slot.component_type,
       manufacturer: slot.selected?.manufacturer || '',
       role: slot.role || slot.component_type || '',
       category: slot.component_type || '',
     }))
     try {
-      const result = await callSchematic(
-        description || 'Custom electronics project',
-        bomItems,
-      )
+      const result = await callSchematic(description || 'Custom electronics project', bomItems)
       setSchematic(result)
       setSchematicPhase('done')
     } catch (err) {
@@ -923,7 +947,9 @@ export default function Builder() {
     addItem({
       partNo: key,
       name: p.title,
-      description: p.manufacturer ? `${p.manufacturer} · ${slot.component_type}` : slot.component_type,
+      description: p.manufacturer
+        ? `${p.manufacturer} · ${slot.component_type}`
+        : slot.component_type,
       supplier: p.provider,
       unitPrice: p.unit_price ?? 0,
       quantity: slot.quantity || 1,
@@ -1001,8 +1027,8 @@ export default function Builder() {
       <header className="builder-header">
         <h1 className="builder-title">Project Builder</h1>
         <p className="builder-sub">
-          Tell us what you're building and we'll generate a parts list.
-          You can keep refining it in <strong>My Projects</strong> after.
+          Tell us what you're building and we'll generate a parts list. You can keep refining it in{' '}
+          <strong>My Projects</strong> after.
         </p>
       </header>
 
@@ -1022,7 +1048,9 @@ export default function Builder() {
                 aria-pressed={skill === s.id}
                 disabled={isBusy}
               >
-                <span className="builder-pick-icon" aria-hidden="true">{s.icon}</span>
+                <span className="builder-pick-icon" aria-hidden="true">
+                  {s.icon}
+                </span>
                 <span className="builder-pick-name">{s.name}</span>
                 <span className="builder-pick-desc">{s.desc}</span>
               </button>
@@ -1088,7 +1116,9 @@ export default function Builder() {
 
         <div className="builder-row">
           <div className="builder-group">
-            <label className="builder-label" htmlFor="budget">Budget (optional)</label>
+            <label className="builder-label" htmlFor="budget">
+              Budget (optional)
+            </label>
             <input
               id="budget"
               type="text"
@@ -1100,7 +1130,9 @@ export default function Builder() {
             />
           </div>
           <div className="builder-group">
-            <label className="builder-label" htmlFor="urgency">How soon do you need it?</label>
+            <label className="builder-label" htmlFor="urgency">
+              How soon do you need it?
+            </label>
             <select
               id="urgency"
               className="builder-select"
@@ -1118,7 +1150,9 @@ export default function Builder() {
         {showHobbyistFields ? (
           <>
             <div className="builder-group">
-              <label className="builder-label" htmlFor="form-factor">Size constraints (optional)</label>
+              <label className="builder-label" htmlFor="form-factor">
+                Size constraints (optional)
+              </label>
               <input
                 id="form-factor"
                 type="text"
@@ -1134,7 +1168,12 @@ export default function Builder() {
               <div className="builder-checkbox-grid">
                 {HOBBYIST_SPECIAL.map((s) => (
                   <label key={s} className="builder-checkbox">
-                    <input type="checkbox" checked={special.has(s)} onChange={() => toggleSpecial(s)} disabled={isBusy} />
+                    <input
+                      type="checkbox"
+                      checked={special.has(s)}
+                      onChange={() => toggleSpecial(s)}
+                      disabled={isBusy}
+                    />
                     {s}
                   </label>
                 ))}
@@ -1149,7 +1188,12 @@ export default function Builder() {
             <div className="builder-checkbox-grid">
               {ENGINEER_SPECIAL.map((s) => (
                 <label key={s} className="builder-checkbox">
-                  <input type="checkbox" checked={special.has(s)} onChange={() => toggleSpecial(s)} disabled={isBusy} />
+                  <input
+                    type="checkbox"
+                    checked={special.has(s)}
+                    onChange={() => toggleSpecial(s)}
+                    disabled={isBusy}
+                  />
                   {s}
                 </label>
               ))}
@@ -1166,7 +1210,11 @@ export default function Builder() {
           </div>
         ) : null}
 
-        {formError ? <div className="builder-error" role="alert">{formError}</div> : null}
+        {formError ? (
+          <div className="builder-error" role="alert">
+            {formError}
+          </div>
+        ) : null}
 
         <div className="builder-submit-row">
           <button type="submit" className="builder-submit" disabled={isBusy}>
@@ -1197,11 +1245,16 @@ export default function Builder() {
           error={v2Error}
           addedPartKeys={addedPartKeys}
           onAdd={(slot, part) => {
-            const key = part.supplier_part_number || part.manufacturer_part_number || `${part.provider}:${part.title}`
+            const key =
+              part.supplier_part_number ||
+              part.manufacturer_part_number ||
+              `${part.provider}:${part.title}`
             addItem({
               partNo: key,
               name: part.title,
-              description: part.manufacturer ? `${part.manufacturer} · ${slot.component_type}` : slot.component_type,
+              description: part.manufacturer
+                ? `${part.manufacturer} · ${slot.component_type}`
+                : slot.component_type,
               supplier: part.provider,
               unitPrice: part.unit_price ?? 0,
               quantity: slot.quantity || 1,
@@ -1222,12 +1275,17 @@ export default function Builder() {
             for (const slot of v2Result.bom) {
               if (!slot.selected) continue
               const part = slot.selected
-              const k = part.supplier_part_number || part.manufacturer_part_number || `${part.provider}:${part.title}`
+              const k =
+                part.supplier_part_number ||
+                part.manufacturer_part_number ||
+                `${part.provider}:${part.title}`
               if (newKeys.has(k)) continue
               addItem({
                 partNo: k,
                 name: part.title,
-                description: part.manufacturer ? `${part.manufacturer} · ${slot.component_type}` : slot.component_type,
+                description: part.manufacturer
+                  ? `${part.manufacturer} · ${slot.component_type}`
+                  : slot.component_type,
                 supplier: part.provider,
                 unitPrice: part.unit_price ?? 0,
                 quantity: slot.quantity || 1,
@@ -1246,8 +1304,12 @@ export default function Builder() {
           onReset={resetV2}
           saveState={saveState}
           saveError={saveError}
-          onSave={() => { void handleSaveBuild() }}
-          onDownloadCsv={() => { void handleDownloadCsv() }}
+          onSave={() => {
+            void handleSaveBuild()
+          }}
+          onDownloadCsv={() => {
+            void handleDownloadCsv()
+          }}
         />
       ) : null}
 
@@ -1256,9 +1318,11 @@ export default function Builder() {
         <section ref={resultRef} className="builder-section" aria-live="polite">
           <div className="builder-section-head">
             <h2 className="builder-section-title">
-              {phase === 'streaming' ? 'Generating your parts list…'
-                : phase === 'done' ? `Components needed${bom ? ` (${bom.length})` : ''}`
-                : 'Something went wrong'}
+              {phase === 'streaming'
+                ? 'Generating your parts list…'
+                : phase === 'done'
+                  ? `Components needed${bom ? ` (${bom.length})` : ''}`
+                  : 'Something went wrong'}
             </h2>
             {phase === 'done' && bom && bom.length > 0 ? (
               <button
@@ -1348,8 +1412,16 @@ export default function Builder() {
             </>
           ) : null}
 
-          {runError ? <div className="builder-error" role="alert">{runError}</div> : null}
-          {findError ? <div className="builder-error" role="alert">{findError}</div> : null}
+          {runError ? (
+            <div className="builder-error" role="alert">
+              {runError}
+            </div>
+          ) : null}
+          {findError ? (
+            <div className="builder-error" role="alert">
+              {findError}
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -1362,7 +1434,9 @@ export default function Builder() {
               <button
                 type="button"
                 className="builder-submit builder-submit--ghost"
-                onClick={() => { void handleGenerateSchematic() }}
+                onClick={() => {
+                  void handleGenerateSchematic()
+                }}
                 disabled={schematicPhase === 'loading'}
               >
                 {schematicPhase === 'loading' ? 'Generating schematic…' : 'Generate schematic →'}
@@ -1370,7 +1444,9 @@ export default function Builder() {
               <button
                 type="button"
                 className="builder-submit builder-submit--ghost"
-                onClick={() => { void handleSaveBuild() }}
+                onClick={() => {
+                  void handleSaveBuild()
+                }}
                 disabled={saveState === 'saving'}
               >
                 {saveState === 'saving'
@@ -1382,7 +1458,9 @@ export default function Builder() {
               <button
                 type="button"
                 className="builder-submit builder-submit--ghost"
-                onClick={() => { void handleDownloadCsv() }}
+                onClick={() => {
+                  void handleDownloadCsv()
+                }}
               >
                 Download CSV
               </button>
@@ -1392,9 +1470,17 @@ export default function Builder() {
             </div>
           </div>
 
-          {saveError ? <div className="builder-error" role="alert">{saveError}</div> : null}
+          {saveError ? (
+            <div className="builder-error" role="alert">
+              {saveError}
+            </div>
+          ) : null}
           {compatibility ? <BuilderCompatBanner report={compatibility} /> : null}
-          {swapError ? <div className="builder-error" role="alert">{swapError}</div> : null}
+          {swapError ? (
+            <div className="builder-error" role="alert">
+              {swapError}
+            </div>
+          ) : null}
 
           {partsBuild.map((slot, idx) => {
             const altsOpen = revealAlts.has(idx)
@@ -1447,7 +1533,9 @@ export default function Builder() {
                               <button
                                 type="button"
                                 className="builder-alt-swap"
-                                onClick={() => { void handleSwapSlot(idx, aIdx) }}
+                                onClick={() => {
+                                  void handleSwapSlot(idx, aIdx)
+                                }}
                                 disabled={isSwapping}
                               >
                                 {isSwapping ? 'Swapping…' : 'Use this instead'}
@@ -1466,7 +1554,11 @@ export default function Builder() {
           {partsErrors.length > 0 ? (
             <div className="builder-build-errors">
               <strong>Some components had issues:</strong>
-              <ul>{partsErrors.map((e, i) => <li key={i}>{e}</li>)}</ul>
+              <ul>
+                {partsErrors.map((e, i) => (
+                  <li key={i}>{e}</li>
+                ))}
+              </ul>
             </div>
           ) : null}
 
@@ -1488,7 +1580,7 @@ export default function Builder() {
       ) : null}
 
       {/* ---- Schematic diagram ---- */}
-      {(schematic != null || schematicPhase === 'error') ? (
+      {schematic != null || schematicPhase === 'error' ? (
         <section className="builder-section">
           <div className="builder-section-head">
             <h2 className="builder-section-title">Schematic</h2>
@@ -1512,12 +1604,16 @@ export default function Builder() {
             ) : null}
           </div>
           {schematicError ? (
-            <div className="builder-error" role="alert">{schematicError}</div>
+            <div className="builder-error" role="alert">
+              {schematicError}
+            </div>
           ) : null}
           {schematic ? (
-            schematicView === 'block'
-              ? <SchematicViewer netlist={schematic} />
-              : <SchematicSymbols netlist={schematic} />
+            schematicView === 'block' ? (
+              <SchematicViewer netlist={schematic} />
+            ) : (
+              <SchematicSymbols netlist={schematic} />
+            )
           ) : null}
         </section>
       ) : null}
@@ -1534,7 +1630,9 @@ function BuilderCompatBanner({ report }: { report: CompatibilityReport }) {
   const hasWarn = issues.some((i: CompatibilityIssue) => i.severity === 'warn')
   const variant = hasError ? 'error' : hasWarn ? 'warn' : 'ok'
   return (
-    <div className={`builder-compat-banner builder-compat-banner-${variant}${report.stale ? ' is-stale' : ''}`}>
+    <div
+      className={`builder-compat-banner builder-compat-banner-${variant}${report.stale ? ' is-stale' : ''}`}
+    >
       <div className="builder-compat-head">
         <strong>
           {variant === 'ok'
@@ -1543,7 +1641,9 @@ function BuilderCompatBanner({ report }: { report: CompatibilityReport }) {
               ? 'Compatibility: review warnings'
               : 'Compatibility: issues found'}
         </strong>
-        {report.stale ? <span className="builder-compat-stale">Stale: re-run after swap</span> : null}
+        {report.stale ? (
+          <span className="builder-compat-stale">Stale: re-run after swap</span>
+        ) : null}
       </div>
       {report.summary ? <p className="builder-compat-summary">{report.summary}</p> : null}
       {issues.length > 0 ? (
@@ -1606,20 +1706,34 @@ function partOptionToDetail(part: PartOption, slotRole: string): PartDetail {
     description: part.title ?? null,
     datasheet_url: part.datasheet_url ?? null,
     image_url: part.image_url ?? null,
-    listings: [{
-      supplier: part.provider,
-      supplier_pn: part.supplier_part_number ?? null,
-      price: part.unit_price ?? null,
-      stock: part.in_stock_quantity ?? null,
-      product_url: part.product_url ?? null,
-    }],
+    listings: [
+      {
+        supplier: part.provider,
+        supplier_pn: part.supplier_part_number ?? null,
+        price: part.unit_price ?? null,
+        stock: part.in_stock_quantity ?? null,
+        product_url: part.product_url ?? null,
+      },
+    ],
     specs: {},
   }
 }
 
 function BomAgentV2Section({
-  phase, log, result, error, addedPartKeys, onAdd, onAddAll, onSwap, onContinueChat, onReset,
-  saveState, saveError, onSave, onDownloadCsv,
+  phase,
+  log,
+  result,
+  error,
+  addedPartKeys,
+  onAdd,
+  onAddAll,
+  onSwap,
+  onContinueChat,
+  onReset,
+  saveState,
+  saveError,
+  onSave,
+  onDownloadCsv,
 }: BomAgentV2SectionProps) {
   const partKey = (p: PartOption) =>
     p.supplier_part_number || p.manufacturer_part_number || `${p.provider}:${p.title}`
@@ -1697,7 +1811,11 @@ function BomAgentV2Section({
             </button>
           ) : null}
           {phase !== 'streaming' ? (
-            <button type="button" className="builder-submit builder-submit--ghost" onClick={onReset}>
+            <button
+              type="button"
+              className="builder-submit builder-submit--ghost"
+              onClick={onReset}
+            >
               Start over
             </button>
           ) : null}
@@ -1728,20 +1846,30 @@ function BomAgentV2Section({
             ) : (
               log.map((entry, i) => {
                 const cls =
-                  entry.kind === 'component_selected' ? 'builder-v2-log-line builder-v2-log-ok'
-                  : entry.kind === 'component_added' ? 'builder-v2-log-line builder-v2-log-info'
-                  : entry.kind === 'conflict_found' ? 'builder-v2-log-line builder-v2-log-warn'
-                  : entry.kind === 'conflict_resolved' ? 'builder-v2-log-line builder-v2-log-ok'
-                  : entry.kind === 'complete' ? 'builder-v2-log-line builder-v2-log-ok'
-                  : 'builder-v2-log-line builder-v2-log-status'
+                  entry.kind === 'component_selected'
+                    ? 'builder-v2-log-line builder-v2-log-ok'
+                    : entry.kind === 'component_added'
+                      ? 'builder-v2-log-line builder-v2-log-info'
+                      : entry.kind === 'conflict_found'
+                        ? 'builder-v2-log-line builder-v2-log-warn'
+                        : entry.kind === 'conflict_resolved'
+                          ? 'builder-v2-log-line builder-v2-log-ok'
+                          : entry.kind === 'complete'
+                            ? 'builder-v2-log-line builder-v2-log-ok'
+                            : 'builder-v2-log-line builder-v2-log-status'
                 // status events render no icon (just grey text), but the slot
                 // stays a fixed width via .builder-v2-log-icon so the text
                 // column lines up with iconned rows.
                 const finalIcon =
-                  entry.kind === 'component_selected' || entry.kind === 'conflict_resolved' || entry.kind === 'complete' ? '✓'
-                  : entry.kind === 'component_added' ? 'ⓘ'
-                  : entry.kind === 'conflict_found' ? '⚠'
-                  : ''
+                  entry.kind === 'component_selected' ||
+                  entry.kind === 'conflict_resolved' ||
+                  entry.kind === 'complete'
+                    ? '✓'
+                    : entry.kind === 'component_added'
+                      ? 'ⓘ'
+                      : entry.kind === 'conflict_found'
+                        ? '⚠'
+                        : ''
                 const isActive = i === activeIndex
                 return (
                   <div key={i} className={cls}>
@@ -1757,8 +1885,16 @@ function BomAgentV2Section({
         )
       })()}
 
-      {error ? <div className="builder-error" role="alert">{error}</div> : null}
-      {saveError ? <div className="builder-error" role="alert">{saveError}</div> : null}
+      {error ? (
+        <div className="builder-error" role="alert">
+          {error}
+        </div>
+      ) : null}
+      {saveError ? (
+        <div className="builder-error" role="alert">
+          {saveError}
+        </div>
+      ) : null}
 
       {/* Compatibility banner: red & loud when the agent couldn't fully
           resolve every conflict. The warning list comes straight from the
@@ -1769,7 +1905,9 @@ function BomAgentV2Section({
           <p>Review the warnings below before ordering.</p>
           {result!.warnings.length > 0 ? (
             <ul>
-              {result!.warnings.map((w, i) => <li key={i}>{w}</li>)}
+              {result!.warnings.map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
             </ul>
           ) : null}
         </div>
@@ -1780,7 +1918,11 @@ function BomAgentV2Section({
       {showBom && !compatibleBanner && result!.warnings.length > 0 ? (
         <div className="builder-v2-warn-banner">
           <strong>Notes:</strong>
-          <ul>{result!.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          <ul>
+            {result!.warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
         </div>
       ) : null}
 
@@ -1918,9 +2060,11 @@ function PartCard({
   const cardBody = (
     <>
       <div className="builder-part-img">
-        {part.image_url
-          ? <img src={part.image_url} alt="" />
-          : <span className="builder-part-img-placeholder">IC</span>}
+        {part.image_url ? (
+          <img src={part.image_url} alt="" />
+        ) : (
+          <span className="builder-part-img-placeholder">IC</span>
+        )}
       </div>
       <div className="builder-part-body">
         <div className="builder-part-row1">
@@ -1969,9 +2113,7 @@ function PartCard({
       {cardBody}
     </a>
   ) : (
-    <div className="builder-part-link builder-part-link--disabled">
-      {cardBody}
-    </div>
+    <div className="builder-part-link builder-part-link--disabled">{cardBody}</div>
   )
 
   return (

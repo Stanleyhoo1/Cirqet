@@ -50,9 +50,7 @@ export async function mockApi(
 
     if (path === '/api/auth/me' && method === 'GET') {
       return route.fulfill(
-        state.user
-          ? jsonResponse(state.user)
-          : jsonResponse({ detail: 'Not authenticated' }, 401),
+        state.user ? jsonResponse(state.user) : jsonResponse({ detail: 'Not authenticated' }, 401),
       )
     }
     if (path === '/api/auth/login' && method === 'POST') {
@@ -73,9 +71,7 @@ export async function mockApi(
       return route.fulfill(jsonResponse({ ok: true }))
     }
     if (path === '/api/codes/my-access' && method === 'GET') {
-      return route.fulfill(
-        jsonResponse({ tier: 'free', expires_at: null, days_remaining: null }),
-      )
+      return route.fulfill(jsonResponse({ tier: 'free', expires_at: null, days_remaining: null }))
     }
     // Curated Explore shelves lazy-load these; empty results keeps the page quiet.
     if (path === '/api/search/by-mpns' && method === 'POST') {

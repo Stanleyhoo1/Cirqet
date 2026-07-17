@@ -12,9 +12,7 @@ export interface RefDesProps {
  * Used as section eyebrows and inline data labels.
  */
 export function RefDes({ children, accent = false, className, title }: RefDesProps) {
-  const cls = ['ui-refdes', accent ? 'ui-refdes--accent' : '', className]
-    .filter(Boolean)
-    .join(' ')
+  const cls = ['ui-refdes', accent ? 'ui-refdes--accent' : '', className].filter(Boolean).join(' ')
   return (
     <span className={cls} title={title}>
       {children}

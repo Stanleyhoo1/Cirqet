@@ -700,7 +700,6 @@ const projects: ProjectIdea[] = [
   },
 ]
 
-
 const difficultyVariant = (d: Difficulty) =>
   d === 'Beginner' ? 'green' : d === 'Intermediate' ? 'blue' : 'orange'
 
@@ -711,9 +710,9 @@ export default function Projects() {
   const [selectedTag, setSelectedTag] = useState<string>('All')
 
   // Extract all unique tags
-  const allTags = Array.from(new Set(projects.flatMap(p => p.tags))).sort()
+  const allTags = Array.from(new Set(projects.flatMap((p) => p.tags))).sort()
 
-  const filteredProjects = projects.filter(p => {
+  const filteredProjects = projects.filter((p) => {
     const diffMatch = selectedDifficulty === 'All' || p.difficulty === selectedDifficulty
     const tagMatch = selectedTag === 'All' || p.tags.includes(selectedTag)
     return diffMatch && tagMatch
@@ -749,7 +748,8 @@ export default function Projects() {
         <p className="discovery-page-eyebrow">Project Ideas</p>
         <h1 className="discovery-page-title">Build faster with proven hardware starters.</h1>
         <p className="discovery-page-sub">
-          Pick a direction and start with an initial parts list, difficulty level, and estimated build scope.
+          Pick a direction and start with an initial parts list, difficulty level, and estimated
+          build scope.
         </p>
       </header>
 
@@ -757,7 +757,7 @@ export default function Projects() {
         <div className="filter-group">
           <label className="filter-label">Difficulty:</label>
           <div className="filter-pills">
-            {['All', 'Beginner', 'Intermediate', 'Advanced'].map(diff => (
+            {['All', 'Beginner', 'Intermediate', 'Advanced'].map((diff) => (
               <button
                 key={diff}
                 className={`filter-pill ${selectedDifficulty === diff ? 'active' : ''}`}
@@ -778,7 +778,7 @@ export default function Projects() {
             >
               All
             </button>
-            {allTags.map(tag => (
+            {allTags.map((tag) => (
               <button
                 key={tag}
                 className={`filter-pill ${selectedTag === tag ? 'active' : ''}`}
@@ -810,7 +810,9 @@ export default function Projects() {
             </div>
             <div className="proj-card-tags">
               {p.tags.map((t) => (
-                <span key={t} className="proj-tag">{t}</span>
+                <span key={t} className="proj-tag">
+                  {t}
+                </span>
               ))}
             </div>
           </button>
@@ -846,7 +848,14 @@ export default function Projects() {
                     onClick={() => setOpenProject(null)}
                     aria-label="Close panel"
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.8}
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
                       <path d="M6 6 18 18M18 6 6 18" />
                     </svg>
                   </button>
@@ -854,7 +863,9 @@ export default function Projects() {
 
                 <div className="slideover-body">
                   <div className="slideover-meta">
-                    <Badge variant={difficultyVariant(openProject.difficulty)}>{openProject.difficulty}</Badge>
+                    <Badge variant={difficultyVariant(openProject.difficulty)}>
+                      {openProject.difficulty}
+                    </Badge>
                     <span>{openProject.bom.reduce((acc, i) => acc + i.qty, 0)} parts</span>
                   </div>
 
@@ -886,7 +897,9 @@ export default function Projects() {
                     <p className="slideover-section-title">Tags</p>
                     <div className="slideover-tags">
                       {openProject.tags.map((t) => (
-                        <span key={t} className="proj-tag">{t}</span>
+                        <span key={t} className="proj-tag">
+                          {t}
+                        </span>
                       ))}
                     </div>
                   </div>
@@ -905,7 +918,7 @@ export default function Projects() {
             ) : null}
           </aside>
         </>,
-        document.body
+        document.body,
       )}
     </DiscoveryLayout>
   )

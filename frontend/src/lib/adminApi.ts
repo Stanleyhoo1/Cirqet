@@ -42,18 +42,16 @@ export function resetAccessDenied(): void {
  * access-denied flag on 401/403. Caller still gets the Response — they're
  * free to read the body, parse JSON, or check `ok`.
  */
-export async function adminFetch(
-  url: string,
-  options: RequestInit = {},
-): Promise<Response> {
+export async function adminFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers ?? {})
   if (options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
-  const fullUrl = url.startsWith('/api/') || /^https?:\/\//.test(url)
-    ? url
-    : `/api${url.startsWith('/') ? '' : '/'}${url}`
+  const fullUrl =
+    url.startsWith('/api/') || /^https?:\/\//.test(url)
+      ? url
+      : `/api${url.startsWith('/') ? '' : '/'}${url}`
 
   const res = await fetch(fullUrl, {
     ...options,
@@ -88,9 +86,7 @@ export interface AdminAuditResponse {
 
 /** Read-only fetch of the append-only admin audit log. */
 export async function fetchAudit(page = 1, pageSize = 50): Promise<AdminAuditResponse> {
-  return adminFetchJson<AdminAuditResponse>(
-    `/admin/audit?page=${page}&page_size=${pageSize}`,
-  )
+  return adminFetchJson<AdminAuditResponse>(`/admin/audit?page=${page}&page_size=${pageSize}`)
 }
 
 /** Helper for the common "GET → JSON, throw on non-OK" pattern. */
@@ -111,10 +107,7 @@ export async function adminFetchJson<T = unknown>(
  * blob-converts and clicks a hidden anchor. Filename comes from the
  * Content-Disposition header when present, falling back to `defaultName`.
  */
-export async function adminDownload(
-  url: string,
-  defaultName: string,
-): Promise<void> {
+export async function adminDownload(url: string, defaultName: string): Promise<void> {
   const res = await adminFetch(url)
   if (!res.ok) throw new Error(`Download failed (${res.status})`)
 

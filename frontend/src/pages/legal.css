@@ -72,7 +72,9 @@
   line-height: 1.7;
   color: var(--text-muted);
 }
-.legal-body p strong { color: var(--color-text); }
+.legal-body p strong {
+  color: var(--color-text);
+}
 
 .legal-body strong {
   color: var(--text);

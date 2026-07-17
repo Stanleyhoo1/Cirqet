@@ -1,1 +1,219 @@
-{"nets": [{"id": "net_vin", "type": "power", "label": "VIN (Adapter Raw)", "connections": ["J1.VPOS", "U4.VIN", "U3.COM"]}, {"id": "net_gnd", "type": "ground", "label": "GND", "connections": ["J1.VNEG", "U4.GND_IN", "U4.GND_OUT", "U1.GND", "U2.GND", "J2.VNEG", "D1.A", "C1.-", "C2.-", "C3.-", "R_RELAY_PD_U3.2", "Q_RELAY_U3.S"]}, {"id": "net_5v", "type": "power", "label": "5V Rail", "connections": ["U4.VOUT", "U1.VCC", "C1.+", "C3.+", "U3.COIL+", "D_RELAY_U3.K"]}, {"id": "net_moisture_signal", "type": "signal", "label": "Moisture Analog Signal", "connections": ["U2.AOUT", "U1.A0"]}, {"id": "net_relay_ctrl", "type": "signal", "label": "Relay Control Signal", "connections": ["U3.COIL-", "Q_RELAY_U3.D", "D_RELAY_U3.A"]}, {"id": "net_pump_vpos", "type": "power", "label": "Pump Switched Power", "connections": ["U3.NO", "J2.VPOS", "D1.K"]}, {"id": "net_3v3", "type": "power", "label": "3.3V", "connections": ["U1.3V3", "U2.VCC", "C2.+"]}, {"id": "net_relay_drv_u3", "type": "signal", "label": "RELAY_DRV", "connections": ["U1.D7", "R_RELAY_U3.1"]}, {"id": "net_relay_gate_u3", "type": "signal", "label": "RELAY_GATE", "connections": ["R_RELAY_U3.2", "R_RELAY_PD_U3.1", "Q_RELAY_U3.G"]}], "nodes": [{"id": "U1", "pins": [{"id": "VCC", "side": "left", "type": "power_in", "label": "5V"}, {"id": "GND", "side": "bottom", "type": "ground", "label": "GND"}, {"id": "A0", "side": "right", "type": "analog_in", "label": "A0 (Analog In)"}, {"id": "D7", "side": "right", "type": "digital_out", "label": "D7 (Relay Control)"}, {"id": "3V3", "side": "top", "type": "power_out", "label": "3.3V Out"}], "type": "microcontroller", "label": "MAKER-UNO-RP2040"}, {"id": "U2", "pins": [{"id": "VCC", "side": "left", "type": "power_in", "label": "VCC"}, {"id": "GND", "side": "bottom", "type": "ground", "label": "GND"}, {"id": "AOUT", "side": "right", "type": "analog_out", "label": "Analog Out"}], "type": "sensor", "label": "Seeed Capacitive Moisture Sensor"}, {"id": "U3", "pins": [{"id": "COIL+", "side": "left", "type": "power_in", "label": "COIL+"}, {"id": "COIL-", "side": "left", "type": "other", "label": "COIL-"}, {"id": "COM", "side": "right", "type": "other", "label": "COM"}, {"id": "NO", "side": "right", "type": "other", "label": "NO (Normally Open)"}], "type": "driver", "label": "G5Q-14 DC5 Relay Module"}, {"id": "U4", "pins": [{"id": "VIN", "side": "left", "type": "power_in", "label": "VIN"}, {"id": "GND_IN", "side": "bottom", "type": "ground", "label": "GND IN"}, {"id": "VOUT", "side": "right", "type": "power_out", "label": "5V OUT"}, {"id": "GND_OUT", "side": "bottom", "type": "ground", "label": "GND OUT"}], "type": "power", "label": "DFR0884 5V Power Module"}, {"id": "J1", "pins": [{"id": "VPOS", "side": "right", "type": "power_out", "label": "V+ (DC In)"}, {"id": "VNEG", "side": "bottom", "type": "ground", "label": "GND (DC In)"}], "type": "connector", "label": "DC Power Adapter Input"}, {"id": "J2", "pins": [{"id": "VPOS", "side": "left", "type": "power_in", "label": "Pump V+"}, {"id": "VNEG", "side": "bottom", "type": "ground", "label": "Pump GND"}], "type": "other", "label": "Mini DC Water Pump"}, {"id": "D1", "pins": [{"id": "A", "side": "left", "type": "other", "label": "Anode"}, {"id": "K", "side": "right", "type": "other", "label": "Cathode"}], "type": "other", "label": "1N4007 Flyback Diode"}, {"id": "C1", "pins": [{"id": "+", "side": "left", "type": "power_in", "label": "+"}, {"id": "-", "side": "right", "type": "ground", "label": "-"}], "type": "passive", "label": "100nF Decoupling Cap (U1)"}, {"id": "C2", "pins": [{"id": "+", "side": "left", "type": "power_in", "label": "+"}, {"id": "-", "side": "right", "type": "ground", "label": "-"}], "type": "passive", "label": "100nF Decoupling Cap (U2)"}, {"id": "C3", "pins": [{"id": "+", "side": "left", "type": "power_in", "label": "+"}, {"id": "-", "side": "right", "type": "ground", "label": "-"}], "type": "passive", "label": "100nF Decoupling Cap (U3)"}, {"id": "R_RELAY_U3", "pins": [{"id": "1", "side": "left", "type": "other", "label": "1"}, {"id": "2", "side": "right", "type": "other", "label": "2"}], "type": "passive", "label": "100ohm relay gate resistor"}, {"id": "R_RELAY_PD_U3", "pins": [{"id": "1", "side": "left", "type": "other", "label": "1"}, {"id": "2", "side": "right", "type": "other", "label": "2"}], "type": "passive", "label": "100kohm relay gate pull-down"}, {"id": "Q_RELAY_U3", "pins": [{"id": "G", "side": "left", "type": "digital_in", "label": "G"}, {"id": "D", "side": "right", "type": "other", "label": "D"}, {"id": "S", "side": "bottom", "type": "ground", "label": "S"}], "type": "mosfet_n", "label": "Logic-level N-MOSFET (relay driver)"}, {"id": "D_RELAY_U3", "pins": [{"id": "A", "side": "left", "type": "other", "label": "Anode"}, {"id": "K", "side": "right", "type": "other", "label": "Cathode"}], "type": "diode", "label": "Coil flyback diode"}], "warnings": ["The DC power adapter voltage must match the pump voltage (5V-12V). The DFR0884 module steps this down to 5V for logic. Ensure the adapter voltage is within DFR0884 input range.", "The relay COM pin is connected to the raw VIN (adapter voltage) to directly switch the pump at its rated voltage, bypassing the 5V regulator for pump power.", "The 1N4007 flyback diode is placed across the pump terminals with cathode to V+ and anode to GND to suppress inductive voltage spikes when the pump is switched off.", "The G5Q-14 is a PCB relay; a relay module with integrated transistor driver is assumed so the Arduino digital pin can directly drive the IN pin. If using the bare relay, a BJT driver circuit is required.", "Tubing (item 7), breadboard (item 8), jumper wires (item 9), and USB cable (item 10) are physical/mechanical items and are not represented in the netlist.", "D7 was chosen arbitrarily as the relay control pin; any available GPIO on the MAKER-UNO-RP2040 may be used in firmware.", "A0 was chosen as the analog input for the moisture sensor; verify the MAKER-UNO-RP2040 analog pin mapping in firmware.", "100nF decoupling capacitors inferred and added for U1, U2, and U3 power pins as they were not in the BOM."], "validation_errors": []}
+{
+  "nets": [
+    {
+      "id": "net_vin",
+      "type": "power",
+      "label": "VIN (Adapter Raw)",
+      "connections": ["J1.VPOS", "U4.VIN", "U3.COM"]
+    },
+    {
+      "id": "net_gnd",
+      "type": "ground",
+      "label": "GND",
+      "connections": [
+        "J1.VNEG",
+        "U4.GND_IN",
+        "U4.GND_OUT",
+        "U1.GND",
+        "U2.GND",
+        "J2.VNEG",
+        "D1.A",
+        "C1.-",
+        "C2.-",
+        "C3.-",
+        "R_RELAY_PD_U3.2",
+        "Q_RELAY_U3.S"
+      ]
+    },
+    {
+      "id": "net_5v",
+      "type": "power",
+      "label": "5V Rail",
+      "connections": ["U4.VOUT", "U1.VCC", "C1.+", "C3.+", "U3.COIL+", "D_RELAY_U3.K"]
+    },
+    {
+      "id": "net_moisture_signal",
+      "type": "signal",
+      "label": "Moisture Analog Signal",
+      "connections": ["U2.AOUT", "U1.A0"]
+    },
+    {
+      "id": "net_relay_ctrl",
+      "type": "signal",
+      "label": "Relay Control Signal",
+      "connections": ["U3.COIL-", "Q_RELAY_U3.D", "D_RELAY_U3.A"]
+    },
+    {
+      "id": "net_pump_vpos",
+      "type": "power",
+      "label": "Pump Switched Power",
+      "connections": ["U3.NO", "J2.VPOS", "D1.K"]
+    },
+    {
+      "id": "net_3v3",
+      "type": "power",
+      "label": "3.3V",
+      "connections": ["U1.3V3", "U2.VCC", "C2.+"]
+    },
+    {
+      "id": "net_relay_drv_u3",
+      "type": "signal",
+      "label": "RELAY_DRV",
+      "connections": ["U1.D7", "R_RELAY_U3.1"]
+    },
+    {
+      "id": "net_relay_gate_u3",
+      "type": "signal",
+      "label": "RELAY_GATE",
+      "connections": ["R_RELAY_U3.2", "R_RELAY_PD_U3.1", "Q_RELAY_U3.G"]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "U1",
+      "pins": [
+        { "id": "VCC", "side": "left", "type": "power_in", "label": "5V" },
+        { "id": "GND", "side": "bottom", "type": "ground", "label": "GND" },
+        { "id": "A0", "side": "right", "type": "analog_in", "label": "A0 (Analog In)" },
+        { "id": "D7", "side": "right", "type": "digital_out", "label": "D7 (Relay Control)" },
+        { "id": "3V3", "side": "top", "type": "power_out", "label": "3.3V Out" }
+      ],
+      "type": "microcontroller",
+      "label": "MAKER-UNO-RP2040"
+    },
+    {
+      "id": "U2",
+      "pins": [
+        { "id": "VCC", "side": "left", "type": "power_in", "label": "VCC" },
+        { "id": "GND", "side": "bottom", "type": "ground", "label": "GND" },
+        { "id": "AOUT", "side": "right", "type": "analog_out", "label": "Analog Out" }
+      ],
+      "type": "sensor",
+      "label": "Seeed Capacitive Moisture Sensor"
+    },
+    {
+      "id": "U3",
+      "pins": [
+        { "id": "COIL+", "side": "left", "type": "power_in", "label": "COIL+" },
+        { "id": "COIL-", "side": "left", "type": "other", "label": "COIL-" },
+        { "id": "COM", "side": "right", "type": "other", "label": "COM" },
+        { "id": "NO", "side": "right", "type": "other", "label": "NO (Normally Open)" }
+      ],
+      "type": "driver",
+      "label": "G5Q-14 DC5 Relay Module"
+    },
+    {
+      "id": "U4",
+      "pins": [
+        { "id": "VIN", "side": "left", "type": "power_in", "label": "VIN" },
+        { "id": "GND_IN", "side": "bottom", "type": "ground", "label": "GND IN" },
+        { "id": "VOUT", "side": "right", "type": "power_out", "label": "5V OUT" },
+        { "id": "GND_OUT", "side": "bottom", "type": "ground", "label": "GND OUT" }
+      ],
+      "type": "power",
+      "label": "DFR0884 5V Power Module"
+    },
+    {
+      "id": "J1",
+      "pins": [
+        { "id": "VPOS", "side": "right", "type": "power_out", "label": "V+ (DC In)" },
+        { "id": "VNEG", "side": "bottom", "type": "ground", "label": "GND (DC In)" }
+      ],
+      "type": "connector",
+      "label": "DC Power Adapter Input"
+    },
+    {
+      "id": "J2",
+      "pins": [
+        { "id": "VPOS", "side": "left", "type": "power_in", "label": "Pump V+" },
+        { "id": "VNEG", "side": "bottom", "type": "ground", "label": "Pump GND" }
+      ],
+      "type": "other",
+      "label": "Mini DC Water Pump"
+    },
+    {
+      "id": "D1",
+      "pins": [
+        { "id": "A", "side": "left", "type": "other", "label": "Anode" },
+        { "id": "K", "side": "right", "type": "other", "label": "Cathode" }
+      ],
+      "type": "other",
+      "label": "1N4007 Flyback Diode"
+    },
+    {
+      "id": "C1",
+      "pins": [
+        { "id": "+", "side": "left", "type": "power_in", "label": "+" },
+        { "id": "-", "side": "right", "type": "ground", "label": "-" }
+      ],
+      "type": "passive",
+      "label": "100nF Decoupling Cap (U1)"
+    },
+    {
+      "id": "C2",
+      "pins": [
+        { "id": "+", "side": "left", "type": "power_in", "label": "+" },
+        { "id": "-", "side": "right", "type": "ground", "label": "-" }
+      ],
+      "type": "passive",
+      "label": "100nF Decoupling Cap (U2)"
+    },
+    {
+      "id": "C3",
+      "pins": [
+        { "id": "+", "side": "left", "type": "power_in", "label": "+" },
+        { "id": "-", "side": "right", "type": "ground", "label": "-" }
+      ],
+      "type": "passive",
+      "label": "100nF Decoupling Cap (U3)"
+    },
+    {
+      "id": "R_RELAY_U3",
+      "pins": [
+        { "id": "1", "side": "left", "type": "other", "label": "1" },
+        { "id": "2", "side": "right", "type": "other", "label": "2" }
+      ],
+      "type": "passive",
+      "label": "100ohm relay gate resistor"
+    },
+    {
+      "id": "R_RELAY_PD_U3",
+      "pins": [
+        { "id": "1", "side": "left", "type": "other", "label": "1" },
+        { "id": "2", "side": "right", "type": "other", "label": "2" }
+      ],
+      "type": "passive",
+      "label": "100kohm relay gate pull-down"
+    },
+    {
+      "id": "Q_RELAY_U3",
+      "pins": [
+        { "id": "G", "side": "left", "type": "digital_in", "label": "G" },
+        { "id": "D", "side": "right", "type": "other", "label": "D" },
+        { "id": "S", "side": "bottom", "type": "ground", "label": "S" }
+      ],
+      "type": "mosfet_n",
+      "label": "Logic-level N-MOSFET (relay driver)"
+    },
+    {
+      "id": "D_RELAY_U3",
+      "pins": [
+        { "id": "A", "side": "left", "type": "other", "label": "Anode" },
+        { "id": "K", "side": "right", "type": "other", "label": "Cathode" }
+      ],
+      "type": "diode",
+      "label": "Coil flyback diode"
+    }
+  ],
+  "warnings": [
+    "The DC power adapter voltage must match the pump voltage (5V-12V). The DFR0884 module steps this down to 5V for logic. Ensure the adapter voltage is within DFR0884 input range.",
+    "The relay COM pin is connected to the raw VIN (adapter voltage) to directly switch the pump at its rated voltage, bypassing the 5V regulator for pump power.",
+    "The 1N4007 flyback diode is placed across the pump terminals with cathode to V+ and anode to GND to suppress inductive voltage spikes when the pump is switched off.",
+    "The G5Q-14 is a PCB relay; a relay module with integrated transistor driver is assumed so the Arduino digital pin can directly drive the IN pin. If using the bare relay, a BJT driver circuit is required.",
+    "Tubing (item 7), breadboard (item 8), jumper wires (item 9), and USB cable (item 10) are physical/mechanical items and are not represented in the netlist.",
+    "D7 was chosen arbitrarily as the relay control pin; any available GPIO on the MAKER-UNO-RP2040 may be used in firmware.",
+    "A0 was chosen as the analog input for the moisture sensor; verify the MAKER-UNO-RP2040 analog pin mapping in firmware.",
+    "100nF decoupling capacitors inferred and added for U1, U2, and U3 power pins as they were not in the BOM."
+  ],
+  "validation_errors": []
+}

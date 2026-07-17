@@ -161,6 +161,10 @@ docker run --rm -v "$PWD":/app -v cirqet_fe_test_nm:/app/node_modules \
 # DB, or LLM/supplier keys needed. Config pins VITE_USE_BOM_AGENT_V2=true.
 cd frontend && npx playwright install chromium   # one-time browser download
 cd frontend && npm run test:e2e
+
+# Lint + formatting (frontend only; both enforced in CI)
+cd frontend && npm run lint          # ESLint — errors block CI, warnings don't
+cd frontend && npm run format:check  # Prettier check (npm run format to fix)
 ```
 
 Coverage by layer:
@@ -191,8 +195,11 @@ Coverage by layer:
 
 CI (`.github/workflows/ci.yml`) runs all of the above on every PR to `main` —
 jobs: `backend` (with pgvector Postgres service, `RUN_DB_TESTS=1`),
-`ingestion`, `frontend` (vitest + tsc/vite build), `e2e` (Playwright), and an
-`all-checks` aggregate gate meant to be the required branch-protection check.
+`ingestion`, `frontend` (vitest + tsc/vite build), `lint` (ESLint + Prettier
+check over `frontend/`; config in `frontend/eslint.config.js` +
+`.prettierrc.json` — no semicolons, single quotes, 100-col), `e2e`
+(Playwright), and an `all-checks` aggregate gate meant to be the required
+branch-protection check.
 
 ## Environment variables
 

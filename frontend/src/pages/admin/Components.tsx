@@ -29,9 +29,9 @@ function useSupplierList(): string[] {
     let cancelled = false
     void (async () => {
       try {
-        const stats = await adminFetchJson<{ database_health?: { per_supplier?: { supplier: string }[] } }>(
-          '/admin/stats',
-        )
+        const stats = await adminFetchJson<{
+          database_health?: { per_supplier?: { supplier: string }[] }
+        }>('/admin/stats')
         if (cancelled) return
         const suppliers = (stats.database_health?.per_supplier ?? [])
           .map((s) => s.supplier)
@@ -41,7 +41,9 @@ function useSupplierList(): string[] {
         // Failure is non-fatal — the dropdown just stays at "All".
       }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [])
   return list
 }
@@ -51,7 +53,9 @@ function fmtRelative(iso: string | null): string {
   const ts = new Date(iso).getTime()
   if (!Number.isFinite(ts)) return 'Never'
   const diff = Date.now() - ts
-  const min = 60_000, hour = 60 * min, day = 24 * hour
+  const min = 60_000,
+    hour = 60 * min,
+    day = 24 * hour
   if (diff < min) return 'just now'
   if (diff < hour) return `${Math.floor(diff / min)} minutes ago`
   if (diff < day) return `${Math.floor(diff / hour)} hours ago`
@@ -104,7 +108,9 @@ export default function Components() {
     }
   }, [page, pageSize, debouncedSearch, supplier])
 
-  useEffect(() => { void fetchComponents() }, [fetchComponents])
+  useEffect(() => {
+    void fetchComponents()
+  }, [fetchComponents])
 
   const totalCountLabel = useMemo(
     () => (data ? `${data.total_count.toLocaleString()} components` : '- components'),
@@ -133,18 +139,27 @@ export default function Components() {
           <select
             className="admin-select"
             value={supplier}
-            onChange={(e) => { setSupplier(e.target.value); setPage(1) }}
+            onChange={(e) => {
+              setSupplier(e.target.value)
+              setPage(1)
+            }}
             aria-label="Filter by supplier"
           >
             <option value="all">All suppliers</option>
             {suppliers.map((s) => (
-              <option key={s} value={s}>{s}</option>
+              <option key={s} value={s}>
+                {s}
+              </option>
             ))}
           </select>
         </div>
       </div>
 
-      {error ? <div className="admin-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="admin-error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       <div className="admin-table-wrap">
         <div className="admin-table-scroll">
@@ -161,15 +176,31 @@ export default function Components() {
             </thead>
             <tbody>
               {loading && !data ? (
-                <tr><td colSpan={6} className="admin-table-empty">Loading…</td></tr>
+                <tr>
+                  <td colSpan={6} className="admin-table-empty">
+                    Loading…
+                  </td>
+                </tr>
               ) : data && data.components.length === 0 ? (
-                <tr><td colSpan={6} className="admin-table-empty">No components match.</td></tr>
+                <tr>
+                  <td colSpan={6} className="admin-table-empty">
+                    No components match.
+                  </td>
+                </tr>
               ) : (
                 data?.components.map((c) => (
                   <tr key={c.id}>
                     <td>{c.mpn || '-'}</td>
                     <td>{c.manufacturer || '-'}</td>
-                    <td title={c.description || ''} style={{ maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <td
+                      title={c.description || ''}
+                      style={{
+                        maxWidth: 360,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
                       {c.description || '-'}
                     </td>
                     <td>{c.category || '-'}</td>
@@ -188,8 +219,11 @@ export default function Components() {
         totalPages={data?.total_pages ?? 1}
         pageSize={pageSize}
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => Math.min((data?.total_pages ?? p), p + 1))}
-        onChangePageSize={(n) => { setPageSize(n); setPage(1) }}
+        onNext={() => setPage((p) => Math.min(data?.total_pages ?? p, p + 1))}
+        onChangePageSize={(n) => {
+          setPageSize(n)
+          setPage(1)
+        }}
       />
     </>
   )

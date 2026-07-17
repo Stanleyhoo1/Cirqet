@@ -1,1 +1,1408 @@
-<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#0f172a"><div class="schematic-viewer"><details class="schematic-messages"><summary>8 warnings</summary><ul><li class="schematic-msg-warning">D1 flyback diode anode also connects to net_gnd via the pump return path; the flyback diode is placed across pump terminals (anode to pump minus/GND, cathode to pump plus/pump power rail) to suppress back-EMF. Schematic net_gnd and net_pump_switched share D1 accordingly.</li><li class="schematic-msg-warning">The DC water pump and power adapter voltages must match (e.g. both 5V or both 12V). Pump power is taken directly from the adapter, not from the 5V regulated rail, to handle higher pump voltages.</li><li class="schematic-msg-warning">The DFRobot DFR0884 buck module is used to step the adapter voltage down to 5V to power the Arduino and sensor. Ensure input voltage range of DFR0884 is compatible with the chosen adapter.</li><li class="schematic-msg-warning">Flexible tubing (BOM item 7), breadboard (BOM item 8), jumper wires (BOM item 9), and USB cable (BOM item 10) are physical/mechanical items and have no electrical netlist connections.</li><li class="schematic-msg-warning">The G5Q-14 is a PCB relay; a relay module with built-in flyback diode and transistor driver is assumed for beginner-level use. If using a bare relay, an additional NPN transistor and base resistor are required between D7 and relay coil.</li><li class="schematic-msg-warning">Pull-up resistors are not added here as no I2C bus is present in this design.</li><li class="schematic-msg-warning">Relay COM is connected to the pump power rail (adapter positive). When the relay energizes, NO closes and power flows to the pump positive terminal.</li><li class="schematic-msg-warning">Pin D1.A appears on multiple nets (net_gnd, net_pump_switched) - these are electrically contradictory</li></ul></details><div class="schematic-svg-wrap" style="position:relative"><svg width="100%" height="735" viewBox="-145 -57 1086 735" class="schematic-svg" style="cursor:grab"><rect x="-145" y="-57" width="1086" height="735" fill="#0f172a"></rect><g style="cursor:pointer"><path d="M340,104 L340,148 Q340,152 344,152 L641,152 Q645,152 645,148 L645,80" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="1"></path></g><g style="cursor:pointer"><path d="M464,367 L464,325 Q464,321 468,321 L523,321 Q527,321 527,325 L527,392 Q527,396 523,396 L515,396" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="1"></path></g><g style="cursor:pointer"><path d="M96,275 L104,275 Q108,275 108,279 L108,469 Q108,473 112,473 L641,473 Q645,473 645,469 L645,396" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="1"></path><path d="M625,473 L625,530" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="1"></path></g><g style="cursor:pointer"><path d="M340,128 L341.75,128 Q343.5,128 343.5,129.75 L343.5,263.25 Q343.5,265 345.25,265 L347,265" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="1"></path></g><g style="cursor:pointer"><path d="M359,402 L424,402" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="1"></path><path d="M417,402 L417,265" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="1"></path></g><g opacity="1" style="cursor:pointer"><g><rect x="175" y="60" width="150" height="112" fill="#1e293b" stroke="#818cf8" stroke-width="1.5" rx="2"></rect><circle cx="183" cy="68" r="2" fill="#94a3b8"></circle><g><line x1="160" y1="80" x2="175" y2="80" stroke="#818cf8" stroke-width="1.5"></line><circle cx="160" cy="80" r="2.5" fill="#38bdf8"></circle><text x="179" y="83" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">5V<title>5V</title></text></g><g><line x1="160" y1="104" x2="175" y2="104" stroke="#818cf8" stroke-width="1.5"></line><circle cx="160" cy="104" r="2.5" fill="#38bdf8"></circle><text x="179" y="107" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">GND<title>GND</title></text></g><g><line x1="325" y1="80" x2="340" y2="80" stroke="#818cf8" stroke-width="1.5"></line><circle cx="340" cy="80" r="2.5" fill="#38bdf8"></circle><text x="321" y="83" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">3V3<title>3V3</title></text></g><g><line x1="325" y1="104" x2="340" y2="104" stroke="#818cf8" stroke-width="1.5"></line><circle cx="340" cy="104" r="2.5" fill="#38bdf8"></circle><text x="321" y="107" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">A0<title>A0</title></text></g><g><line x1="325" y1="128" x2="340" y2="128" stroke="#818cf8" stroke-width="1.5"></line><circle cx="340" cy="128" r="2.5" fill="#38bdf8"></circle><text x="321" y="131" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">D7<title>D7</title></text></g></g></g><g opacity="1" style="cursor:pointer"><g><rect x="530" y="60" width="100" height="88" fill="#1e293b" stroke="#34d399" stroke-width="1.5" rx="2"></rect><circle cx="538" cy="68" r="2" fill="#94a3b8"></circle><g><line x1="515" y1="80" x2="530" y2="80" stroke="#34d399" stroke-width="1.5"></line><circle cx="515" cy="80" r="2.5" fill="#38bdf8"></circle><text x="534" y="83" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">VCC<title>VCC</title></text></g><g><line x1="515" y1="104" x2="530" y2="104" stroke="#34d399" stroke-width="1.5"></line><circle cx="515" cy="104" r="2.5" fill="#38bdf8"></circle><text x="534" y="107" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">GND<title>GND</title></text></g><g><line x1="630" y1="80" x2="645" y2="80" stroke="#34d399" stroke-width="1.5"></line><circle cx="645" cy="80" r="2.5" fill="#38bdf8"></circle><text x="626" y="83" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">AOUT<title>AOUT</title></text></g></g></g><g opacity="1" style="cursor:pointer"><g><line x1="442" y1="384" x2="442" y2="420" stroke="#94a3b8" stroke-width="1.5"></line><line x1="424" y1="402" x2="442" y2="402" stroke="#94a3b8" stroke-width="1.5"></line><line x1="446" y1="384" x2="446" y2="397" stroke="#94a3b8" stroke-width="1.5"></line><line x1="446" y1="400" x2="446" y2="404" stroke="#94a3b8" stroke-width="1.5"></line><line x1="446" y1="407" x2="446" y2="420" stroke="#94a3b8" stroke-width="1.5"></line><line x1="446" y1="384" x2="464" y2="384" stroke="#94a3b8" stroke-width="1.5"></line><line x1="464" y1="384" x2="464" y2="367" stroke="#94a3b8" stroke-width="1.5"></line><line x1="446" y1="420" x2="464" y2="420" stroke="#94a3b8" stroke-width="1.5"></line><line x1="464" y1="420" x2="464" y2="437" stroke="#94a3b8" stroke-width="1.5"></line><line x1="446" y1="402" x2="464" y2="402" stroke="#94a3b8" stroke-width="1.5"></line><polygon points="446,420 452,416.5 452,423.5" fill="#94a3b8"></polygon><circle cx="424" cy="402" r="2.5" fill="#38bdf8"></circle><circle cx="464" cy="367" r="2.5" fill="#38bdf8"></circle><circle cx="464" cy="437" r="2.5" fill="#38bdf8"></circle><text x="421" y="406" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">G</text><text x="469" y="369" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">D</text><text x="469" y="441" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">S</text></g></g><g opacity="1" style="cursor:pointer"><g><rect x="-30" y="60" width="100" height="112" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" rx="2"></rect><circle cx="-22" cy="68" r="2" fill="#94a3b8"></circle><g><line x1="-45" y1="80" x2="-30" y2="80" stroke="#fbbf24" stroke-width="1.5"></line><circle cx="-45" cy="80" r="2.5" fill="#38bdf8"></circle><text x="-26" y="83" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">VIN<title>VIN</title></text></g><g><line x1="-45" y1="104" x2="-30" y2="104" stroke="#fbbf24" stroke-width="1.5"></line><circle cx="-45" cy="104" r="2.5" fill="#38bdf8"></circle><text x="-26" y="107" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">GND_IN<title>GND</title></text></g><g><line x1="-45" y1="128" x2="-30" y2="128" stroke="#fbbf24" stroke-width="1.5"></line><circle cx="-45" cy="128" r="2.5" fill="#38bdf8"></circle><text x="-26" y="131" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">GND_OUT<title>GND OUT</title></text></g><g><line x1="70" y1="80" x2="85" y2="80" stroke="#fbbf24" stroke-width="1.5"></line><circle cx="85" cy="80" r="2.5" fill="#38bdf8"></circle><text x="66" y="83" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">VOUT<title>VOUT</title></text></g></g></g><g opacity="1" style="cursor:pointer"><g><rect x="-10" y="228" width="60" height="68" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" rx="2"></rect><g><circle cx="0" cy="238" r="3" fill="#fbbf24"></circle><line x1="50" y1="238" x2="65" y2="238" stroke="#fbbf24" stroke-width="1.5"></line><circle cx="65" cy="238" r="2.5" fill="#38bdf8"></circle><text x="46" y="241" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">+<title>+</title></text></g><g><circle cx="0" cy="262" r="3" fill="#fbbf24"></circle><line x1="50" y1="262" x2="65" y2="262" stroke="#fbbf24" stroke-width="1.5"></line><circle cx="65" cy="262" r="2.5" fill="#38bdf8"></circle><text x="46" y="265" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">-<title>-</title></text></g></g></g><g opacity="1" style="cursor:pointer"><g><rect x="530" y="352" width="100" height="88" fill="#1e293b" stroke="#34d399" stroke-width="1.5" rx="2"></rect><circle cx="538" cy="360" r="2" fill="#94a3b8"></circle><g><line x1="515" y1="372" x2="530" y2="372" stroke="#34d399" stroke-width="1.5"></line><circle cx="515" cy="372" r="2.5" fill="#38bdf8"></circle><text x="534" y="375" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">COIL+<title>COIL+</title></text></g><g><line x1="515" y1="396" x2="530" y2="396" stroke="#34d399" stroke-width="1.5"></line><circle cx="515" cy="396" r="2.5" fill="#38bdf8"></circle><text x="534" y="399" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">COIL-<title>COIL-</title></text></g><g><line x1="630" y1="372" x2="645" y2="372" stroke="#34d399" stroke-width="1.5"></line><circle cx="645" cy="372" r="2.5" fill="#38bdf8"></circle><text x="626" y="375" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">COM<title>COM</title></text></g><g><line x1="630" y1="396" x2="645" y2="396" stroke="#34d399" stroke-width="1.5"></line><circle cx="645" cy="396" r="2.5" fill="#38bdf8"></circle><text x="626" y="399" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">NO<title>NO</title></text></g></g></g><g opacity="1" style="cursor:pointer"><g><rect x="550" y="520" width="60" height="68" fill="#1e293b" stroke="#fb923c" stroke-width="1.5" rx="2"></rect><g><circle cx="560" cy="530" r="3" fill="#fb923c"></circle><line x1="610" y1="530" x2="625" y2="530" stroke="#fb923c" stroke-width="1.5"></line><circle cx="625" cy="530" r="2.5" fill="#38bdf8"></circle><text x="606" y="533" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">+<title>+</title></text></g><g><circle cx="560" cy="554" r="3" fill="#fb923c"></circle><line x1="610" y1="554" x2="625" y2="554" stroke="#fb923c" stroke-width="1.5"></line><circle cx="625" cy="554" r="2.5" fill="#38bdf8"></circle><text x="606" y="557" text-anchor="end" fill="#94a3b8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">-<title>-</title></text></g></g></g><g opacity="1" style="cursor:pointer"><g transform="rotate(-90 96 250)"><g><line x1="71" y1="250" x2="88" y2="250" stroke="#38bdf8" stroke-width="1.5"></line><polygon points="88,243 88,257 102,250" fill="none" stroke="#94a3b8" stroke-width="1.5"></polygon><line x1="102" y1="243" x2="102" y2="257" stroke="#94a3b8" stroke-width="1.5"></line><line x1="102" y1="250" x2="121" y2="250" stroke="#38bdf8" stroke-width="1.5"></line><circle cx="71" cy="250" r="2.5" fill="#38bdf8"></circle><circle cx="121" cy="250" r="2.5" fill="#38bdf8"></circle></g></g></g><g opacity="1" style="cursor:pointer"><g transform="rotate(-90 484 296)"><g><line x1="459" y1="296" x2="476" y2="296" stroke="#38bdf8" stroke-width="1.5"></line><polygon points="476,289 476,303 490,296" fill="none" stroke="#94a3b8" stroke-width="1.5"></polygon><line x1="490" y1="289" x2="490" y2="303" stroke="#94a3b8" stroke-width="1.5"></line><line x1="490" y1="296" x2="509" y2="296" stroke="#38bdf8" stroke-width="1.5"></line><circle cx="459" cy="296" r="2.5" fill="#38bdf8"></circle><circle cx="509" cy="296" r="2.5" fill="#38bdf8"></circle></g></g></g><g opacity="1" style="cursor:pointer"><g><line x1="378" y1="63" x2="378" y2="78" stroke="#f472b6" stroke-width="1.5"></line><line x1="370" y1="78" x2="386" y2="78" stroke="#94a3b8" stroke-width="1.5"></line><line x1="370" y1="82" x2="386" y2="82" stroke="#94a3b8" stroke-width="1.5"></line><line x1="378" y1="82" x2="378" y2="97" stroke="#f472b6" stroke-width="1.5"></line><circle cx="378" cy="63" r="2.5" fill="#f472b6"></circle><circle cx="378" cy="97" r="2.5" fill="#f472b6"></circle></g></g><g opacity="1" style="cursor:pointer"><g><line x1="683" y1="63" x2="683" y2="78" stroke="#f472b6" stroke-width="1.5"></line><line x1="675" y1="78" x2="691" y2="78" stroke="#94a3b8" stroke-width="1.5"></line><line x1="675" y1="82" x2="691" y2="82" stroke="#94a3b8" stroke-width="1.5"></line><line x1="683" y1="82" x2="683" y2="97" stroke="#f472b6" stroke-width="1.5"></line><circle cx="683" cy="63" r="2.5" fill="#f472b6"></circle><circle cx="683" cy="97" r="2.5" fill="#f472b6"></circle></g></g><g opacity="1" style="cursor:pointer"><g><line x1="683" y1="355" x2="683" y2="370" stroke="#f472b6" stroke-width="1.5"></line><line x1="675" y1="370" x2="691" y2="370" stroke="#94a3b8" stroke-width="1.5"></line><line x1="675" y1="374" x2="691" y2="374" stroke="#94a3b8" stroke-width="1.5"></line><line x1="683" y1="374" x2="683" y2="389" stroke="#f472b6" stroke-width="1.5"></line><circle cx="683" cy="355" r="2.5" fill="#f472b6"></circle><circle cx="683" cy="389" r="2.5" fill="#f472b6"></circle></g></g><g opacity="1" style="cursor:pointer"><g><line x1="347" y1="265" x2="362" y2="265" stroke="#38bdf8" stroke-width="1.5"></line><rect x="362" y="259" width="40" height="12" fill="none" stroke="#94a3b8" stroke-width="1.5"></rect><line x1="402" y1="265" x2="417" y2="265" stroke="#38bdf8" stroke-width="1.5"></line><circle cx="347" cy="265" r="2.5" fill="#38bdf8"></circle><circle cx="417" cy="265" r="2.5" fill="#38bdf8"></circle></g></g><g opacity="1" style="cursor:pointer"><g><line x1="359" y1="402" x2="359" y2="417" stroke="#38bdf8" stroke-width="1.5"></line><rect x="353" y="417" width="12" height="40" fill="none" stroke="#94a3b8" stroke-width="1.5"></rect><line x1="359" y1="457" x2="359" y2="472" stroke="#38bdf8" stroke-width="1.5"></line><circle cx="359" cy="402" r="2.5" fill="#38bdf8"></circle><circle cx="359" cy="472" r="2.5" fill="#38bdf8"></circle></g></g><g><line x1="378" y1="63" x2="378" y2="43" stroke="#f472b6" stroke-width="2"></line><line x1="378" y1="43" x2="378" y2="29" stroke="#f472b6" stroke-width="2"></line><polygon points="378,21 373,29 383,29" fill="#f472b6"></polygon></g><g><line x1="378" y1="97" x2="378" y2="97" stroke="#a78bfa" stroke-width="2"></line><g><line x1="378" y1="97" x2="378" y2="103" stroke="#a78bfa" stroke-width="2"></line><line x1="370" y1="103" x2="386" y2="103" stroke="#a78bfa" stroke-width="2"></line><line x1="373" y1="107" x2="383" y2="107" stroke="#a78bfa" stroke-width="2"></line><line x1="376" y1="111" x2="380" y2="111" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="683" y1="63" x2="683" y2="43" stroke="#22c55e" stroke-width="2"></line><line x1="683" y1="43" x2="683" y2="29" stroke="#22c55e" stroke-width="2"></line><polygon points="683,21 678,29 688,29" fill="#22c55e"></polygon></g><g><line x1="683" y1="97" x2="683" y2="97" stroke="#a78bfa" stroke-width="2"></line><g><line x1="683" y1="97" x2="683" y2="103" stroke="#a78bfa" stroke-width="2"></line><line x1="675" y1="103" x2="691" y2="103" stroke="#a78bfa" stroke-width="2"></line><line x1="678" y1="107" x2="688" y2="107" stroke="#a78bfa" stroke-width="2"></line><line x1="681" y1="111" x2="685" y2="111" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="683" y1="355" x2="683" y2="335" stroke="#f472b6" stroke-width="2"></line><line x1="683" y1="335" x2="683" y2="321" stroke="#f472b6" stroke-width="2"></line><polygon points="683,313 678,321 688,321" fill="#f472b6"></polygon></g><g><line x1="683" y1="389" x2="683" y2="389" stroke="#a78bfa" stroke-width="2"></line><g><line x1="683" y1="389" x2="683" y2="395" stroke="#a78bfa" stroke-width="2"></line><line x1="675" y1="395" x2="691" y2="395" stroke="#a78bfa" stroke-width="2"></line><line x1="678" y1="399" x2="688" y2="399" stroke="#a78bfa" stroke-width="2"></line><line x1="681" y1="403" x2="685" y2="403" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="359" y1="472" x2="359" y2="472" stroke="#a78bfa" stroke-width="2"></line><g><line x1="359" y1="472" x2="359" y2="478" stroke="#a78bfa" stroke-width="2"></line><line x1="351" y1="478" x2="367" y2="478" stroke="#a78bfa" stroke-width="2"></line><line x1="354" y1="482" x2="364" y2="482" stroke="#a78bfa" stroke-width="2"></line><line x1="357" y1="486" x2="361" y2="486" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="65" y1="207" x2="96" y2="207" stroke="#f472b6" stroke-width="2"></line><line x1="65" y1="238" x2="65" y2="207" stroke="#f472b6" stroke-width="2"></line><line x1="96" y1="225" x2="96" y2="207" stroke="#f472b6" stroke-width="2"></line><line x1="80.5" y1="207" x2="80.5" y2="193" stroke="#f472b6" stroke-width="2"></line><polygon points="80.5,185 75.5,193 85.5,193" fill="#f472b6"></polygon></g><g><line x1="-45" y1="80" x2="-45" y2="60" stroke="#f472b6" stroke-width="2"></line><line x1="-45" y1="60" x2="-45" y2="46" stroke="#f472b6" stroke-width="2"></line><polygon points="-45,38 -50,46 -40,46" fill="#f472b6"></polygon></g><g><line x1="645" y1="372" x2="645" y2="352" stroke="#f472b6" stroke-width="2"></line><line x1="645" y1="352" x2="645" y2="338" stroke="#f472b6" stroke-width="2"></line><polygon points="645,330 640,338 650,338" fill="#f472b6"></polygon></g><g><line x1="85" y1="80" x2="85" y2="60" stroke="#f472b6" stroke-width="2"></line><line x1="85" y1="60" x2="85" y2="46" stroke="#f472b6" stroke-width="2"></line><polygon points="85,38 80,46 90,46" fill="#f472b6"></polygon></g><g><line x1="160" y1="80" x2="160" y2="60" stroke="#f472b6" stroke-width="2"></line><line x1="160" y1="60" x2="160" y2="46" stroke="#f472b6" stroke-width="2"></line><polygon points="160,38 155,46 165,46" fill="#f472b6"></polygon></g><g><line x1="515" y1="372" x2="515" y2="352" stroke="#f472b6" stroke-width="2"></line><line x1="515" y1="352" x2="515" y2="338" stroke="#f472b6" stroke-width="2"></line><polygon points="515,330 510,338 520,338" fill="#f472b6"></polygon></g><g><line x1="484" y1="271" x2="484" y2="251" stroke="#f472b6" stroke-width="2"></line><line x1="484" y1="251" x2="484" y2="237" stroke="#f472b6" stroke-width="2"></line><polygon points="484,229 479,237 489,237" fill="#f472b6"></polygon></g><g><line x1="65" y1="285" x2="96" y2="285" stroke="#a78bfa" stroke-width="2"></line><line x1="65" y1="262" x2="65" y2="285" stroke="#a78bfa" stroke-width="2"></line><line x1="96" y1="275" x2="96" y2="285" stroke="#a78bfa" stroke-width="2"></line><g><line x1="80.5" y1="285" x2="80.5" y2="291" stroke="#a78bfa" stroke-width="2"></line><line x1="72.5" y1="291" x2="88.5" y2="291" stroke="#a78bfa" stroke-width="2"></line><line x1="75.5" y1="295" x2="85.5" y2="295" stroke="#a78bfa" stroke-width="2"></line><line x1="78.5" y1="299" x2="82.5" y2="299" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="-45" y1="138" x2="-45" y2="138" stroke="#a78bfa" stroke-width="2"></line><line x1="-45" y1="104" x2="-45" y2="138" stroke="#a78bfa" stroke-width="2"></line><line x1="-45" y1="128" x2="-45" y2="138" stroke="#a78bfa" stroke-width="2"></line><g><line x1="-45" y1="138" x2="-45" y2="144" stroke="#a78bfa" stroke-width="2"></line><line x1="-53" y1="144" x2="-37" y2="144" stroke="#a78bfa" stroke-width="2"></line><line x1="-50" y1="148" x2="-40" y2="148" stroke="#a78bfa" stroke-width="2"></line><line x1="-47" y1="152" x2="-43" y2="152" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="160" y1="104" x2="160" y2="104" stroke="#a78bfa" stroke-width="2"></line><g><line x1="160" y1="104" x2="160" y2="110" stroke="#a78bfa" stroke-width="2"></line><line x1="152" y1="110" x2="168" y2="110" stroke="#a78bfa" stroke-width="2"></line><line x1="155" y1="114" x2="165" y2="114" stroke="#a78bfa" stroke-width="2"></line><line x1="158" y1="118" x2="162" y2="118" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="515" y1="104" x2="515" y2="104" stroke="#a78bfa" stroke-width="2"></line><g><line x1="515" y1="104" x2="515" y2="110" stroke="#a78bfa" stroke-width="2"></line><line x1="507" y1="110" x2="523" y2="110" stroke="#a78bfa" stroke-width="2"></line><line x1="510" y1="114" x2="520" y2="114" stroke="#a78bfa" stroke-width="2"></line><line x1="513" y1="118" x2="517" y2="118" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="625" y1="554" x2="625" y2="554" stroke="#a78bfa" stroke-width="2"></line><g><line x1="625" y1="554" x2="625" y2="560" stroke="#a78bfa" stroke-width="2"></line><line x1="617" y1="560" x2="633" y2="560" stroke="#a78bfa" stroke-width="2"></line><line x1="620" y1="564" x2="630" y2="564" stroke="#a78bfa" stroke-width="2"></line><line x1="623" y1="568" x2="627" y2="568" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="464" y1="437" x2="464" y2="437" stroke="#a78bfa" stroke-width="2"></line><g><line x1="464" y1="437" x2="464" y2="443" stroke="#a78bfa" stroke-width="2"></line><line x1="456" y1="443" x2="472" y2="443" stroke="#a78bfa" stroke-width="2"></line><line x1="459" y1="447" x2="469" y2="447" stroke="#a78bfa" stroke-width="2"></line><line x1="462" y1="451" x2="466" y2="451" stroke="#a78bfa" stroke-width="2"></line></g></g><g><line x1="340" y1="80" x2="340" y2="60" stroke="#22c55e" stroke-width="2"></line><line x1="340" y1="60" x2="340" y2="46" stroke="#22c55e" stroke-width="2"></line><polygon points="340,38 335,46 345,46" fill="#22c55e"></polygon></g><g><line x1="515" y1="80" x2="515" y2="60" stroke="#22c55e" stroke-width="2"></line><line x1="515" y1="60" x2="515" y2="46" stroke="#22c55e" stroke-width="2"></line><polygon points="515,38 510,46 520,46" fill="#22c55e"></polygon></g><circle cx="464" cy="321" r="3.5" fill="#38bdf8"></circle><circle cx="484" cy="321" r="3.5" fill="#38bdf8"></circle><circle cx="527" cy="321" r="3.5" fill="#38bdf8"></circle><circle cx="108" cy="473" r="3.5" fill="#38bdf8"></circle><circle cx="625" cy="473" r="3.5" fill="#38bdf8"></circle><circle cx="645" cy="473" r="3.5" fill="#38bdf8"></circle><circle cx="359" cy="402" r="3.5" fill="#38bdf8"></circle><circle cx="417" cy="402" r="3.5" fill="#38bdf8"></circle><circle cx="424" cy="402" r="3.5" fill="#38bdf8"></circle><text x="250" y="50" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">U1</text><text x="580" y="50" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">U3</text><text x="458.5" y="357" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">Q_RELAY_U4</text><text x="20" y="50" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">U2</text><text x="20" y="218" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">J1</text><text x="580" y="342" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">U4</text><text x="580" y="510" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">J2</text><text x="107.5" y="215" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">D1</text><text x="484" y="225" text-anchor="middle" fill="#e2e8f0" font-size="12" font-family="system-ui,sans-serif" font-weight="700">D_RELAY_U4</text><text x="366" y="80" text-anchor="end" fill="#e2e8f0" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">C1</text><text x="671" y="80" text-anchor="end" fill="#e2e8f0" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">C2</text><text x="671" y="372" text-anchor="end" fill="#e2e8f0" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">C3</text><text x="382" y="249" text-anchor="middle" fill="#e2e8f0" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">R_RELAY_U4</text><text x="347" y="437" text-anchor="end" fill="#e2e8f0" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">R_RELAY_PD_U4</text><text x="250" y="188" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">Maker UNO RP2040</text><text x="580" y="170.5" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">Soil Moisture Sensor</text><text x="454" y="507" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">Logic-level N-MOSFET<title>Logic-level N-MOSFET (relay driver)</title></text><text x="8" y="188" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">DFRobot 5V Buck Module</text><text x="20" y="312" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">DC Power Adapter</text><text x="580" y="456" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">G5Q-14 Relay Module</text><text x="580" y="604" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">DC Water Pump</text><text x="169.5" y="291" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">1N4007 Flyback Diode</text><text x="549.5" y="301" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">Coil flyback diode</text><text x="390" y="93.5" text-anchor="start" fill="#94a3b8" font-size="9" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">100nF Decoupling Cap (U1)</text><text x="695" y="80" text-anchor="start" fill="#94a3b8" font-size="9" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">100nF Decoupling Cap (U3)</text><text x="695" y="372" text-anchor="start" fill="#94a3b8" font-size="9" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">100nF Decoupling Cap (U4)</text><text x="342" y="285" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">100ohm relay gate resistor</text><text x="371" y="488" text-anchor="start" fill="#94a3b8" font-size="9" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">100kohm relay gate pull-d…<title>100kohm relay gate pull-down</title></text><text x="378" y="17" text-anchor="middle" fill="#f472b6" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">5V Rail</text><text x="683" y="17" text-anchor="middle" fill="#22c55e" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">3.3V</text><text x="111.75" y="181" text-anchor="middle" fill="#f472b6" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">Pump Power Rail</text><text x="629.75" y="326" text-anchor="middle" fill="#f472b6" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">Pump Power Rail</text><text x="85" y="34" text-anchor="middle" fill="#f472b6" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">5V Rail</text><text x="484" y="209" text-anchor="middle" fill="#f472b6" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">5V Rail</text><text x="340" y="34" text-anchor="middle" fill="#22c55e" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace" font-weight="700">3.3V</text><g><rect x="406.65" y="133" width="98.5" height="16" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1"></rect><text x="455.9" y="145" text-anchor="middle" fill="#38bdf8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">Moisture Signal</text></g><g><rect x="187.5" y="454" width="109.5" height="16" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1"></rect><text x="242.25" y="466" text-anchor="middle" fill="#38bdf8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">Pump Switched Out</text></g><g><rect x="319.25" y="188.5" width="76.5" height="16" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1"></rect><text x="357.5" y="200.5" text-anchor="middle" fill="#38bdf8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">Relay Drive</text></g><g><rect x="367.5" y="309.06" width="71" height="16" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1"></rect><text x="403" y="321.06" text-anchor="middle" fill="#38bdf8" font-size="8" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">Relay Gate</text></g></svg></div></div></body></html>
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+  </head>
+  <body style="margin: 0; background: #0f172a">
+    <div class="schematic-viewer">
+      <details class="schematic-messages">
+        <summary>8 warnings</summary>
+        <ul>
+          <li class="schematic-msg-warning">
+            D1 flyback diode anode also connects to net_gnd via the pump return path; the flyback
+            diode is placed across pump terminals (anode to pump minus/GND, cathode to pump
+            plus/pump power rail) to suppress back-EMF. Schematic net_gnd and net_pump_switched
+            share D1 accordingly.
+          </li>
+          <li class="schematic-msg-warning">
+            The DC water pump and power adapter voltages must match (e.g. both 5V or both 12V). Pump
+            power is taken directly from the adapter, not from the 5V regulated rail, to handle
+            higher pump voltages.
+          </li>
+          <li class="schematic-msg-warning">
+            The DFRobot DFR0884 buck module is used to step the adapter voltage down to 5V to power
+            the Arduino and sensor. Ensure input voltage range of DFR0884 is compatible with the
+            chosen adapter.
+          </li>
+          <li class="schematic-msg-warning">
+            Flexible tubing (BOM item 7), breadboard (BOM item 8), jumper wires (BOM item 9), and
+            USB cable (BOM item 10) are physical/mechanical items and have no electrical netlist
+            connections.
+          </li>
+          <li class="schematic-msg-warning">
+            The G5Q-14 is a PCB relay; a relay module with built-in flyback diode and transistor
+            driver is assumed for beginner-level use. If using a bare relay, an additional NPN
+            transistor and base resistor are required between D7 and relay coil.
+          </li>
+          <li class="schematic-msg-warning">
+            Pull-up resistors are not added here as no I2C bus is present in this design.
+          </li>
+          <li class="schematic-msg-warning">
+            Relay COM is connected to the pump power rail (adapter positive). When the relay
+            energizes, NO closes and power flows to the pump positive terminal.
+          </li>
+          <li class="schematic-msg-warning">
+            Pin D1.A appears on multiple nets (net_gnd, net_pump_switched) - these are electrically
+            contradictory
+          </li>
+        </ul>
+      </details>
+      <div class="schematic-svg-wrap" style="position: relative">
+        <svg
+          width="100%"
+          height="735"
+          viewBox="-145 -57 1086 735"
+          class="schematic-svg"
+          style="cursor: grab"
+        >
+          <rect x="-145" y="-57" width="1086" height="735" fill="#0f172a"></rect>
+          <g style="cursor: pointer">
+            <path
+              d="M340,104 L340,148 Q340,152 344,152 L641,152 Q645,152 645,148 L645,80"
+              stroke="#38bdf8"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              opacity="1"
+            ></path>
+          </g>
+          <g style="cursor: pointer">
+            <path
+              d="M464,367 L464,325 Q464,321 468,321 L523,321 Q527,321 527,325 L527,392 Q527,396 523,396 L515,396"
+              stroke="#38bdf8"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              opacity="1"
+            ></path>
+          </g>
+          <g style="cursor: pointer">
+            <path
+              d="M96,275 L104,275 Q108,275 108,279 L108,469 Q108,473 112,473 L641,473 Q645,473 645,469 L645,396"
+              stroke="#38bdf8"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              opacity="1"
+            ></path>
+            <path
+              d="M625,473 L625,530"
+              stroke="#38bdf8"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              opacity="1"
+            ></path>
+          </g>
+          <g style="cursor: pointer">
+            <path
+              d="M340,128 L341.75,128 Q343.5,128 343.5,129.75 L343.5,263.25 Q343.5,265 345.25,265 L347,265"
+              stroke="#38bdf8"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              opacity="1"
+            ></path>
+          </g>
+          <g style="cursor: pointer">
+            <path
+              d="M359,402 L424,402"
+              stroke="#38bdf8"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              opacity="1"
+            ></path>
+            <path
+              d="M417,402 L417,265"
+              stroke="#38bdf8"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              opacity="1"
+            ></path>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <rect
+                x="175"
+                y="60"
+                width="150"
+                height="112"
+                fill="#1e293b"
+                stroke="#818cf8"
+                stroke-width="1.5"
+                rx="2"
+              ></rect>
+              <circle cx="183" cy="68" r="2" fill="#94a3b8"></circle>
+              <g>
+                <line x1="160" y1="80" x2="175" y2="80" stroke="#818cf8" stroke-width="1.5"></line>
+                <circle cx="160" cy="80" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="179"
+                  y="83"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  5V
+                  <title>5V</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="160"
+                  y1="104"
+                  x2="175"
+                  y2="104"
+                  stroke="#818cf8"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="160" cy="104" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="179"
+                  y="107"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  GND
+                  <title>GND</title>
+                </text>
+              </g>
+              <g>
+                <line x1="325" y1="80" x2="340" y2="80" stroke="#818cf8" stroke-width="1.5"></line>
+                <circle cx="340" cy="80" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="321"
+                  y="83"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  3V3
+                  <title>3V3</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="325"
+                  y1="104"
+                  x2="340"
+                  y2="104"
+                  stroke="#818cf8"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="340" cy="104" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="321"
+                  y="107"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  A0
+                  <title>A0</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="325"
+                  y1="128"
+                  x2="340"
+                  y2="128"
+                  stroke="#818cf8"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="340" cy="128" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="321"
+                  y="131"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  D7
+                  <title>D7</title>
+                </text>
+              </g>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <rect
+                x="530"
+                y="60"
+                width="100"
+                height="88"
+                fill="#1e293b"
+                stroke="#34d399"
+                stroke-width="1.5"
+                rx="2"
+              ></rect>
+              <circle cx="538" cy="68" r="2" fill="#94a3b8"></circle>
+              <g>
+                <line x1="515" y1="80" x2="530" y2="80" stroke="#34d399" stroke-width="1.5"></line>
+                <circle cx="515" cy="80" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="534"
+                  y="83"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  VCC
+                  <title>VCC</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="515"
+                  y1="104"
+                  x2="530"
+                  y2="104"
+                  stroke="#34d399"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="515" cy="104" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="534"
+                  y="107"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  GND
+                  <title>GND</title>
+                </text>
+              </g>
+              <g>
+                <line x1="630" y1="80" x2="645" y2="80" stroke="#34d399" stroke-width="1.5"></line>
+                <circle cx="645" cy="80" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="626"
+                  y="83"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  AOUT
+                  <title>AOUT</title>
+                </text>
+              </g>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <line x1="442" y1="384" x2="442" y2="420" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="424" y1="402" x2="442" y2="402" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="446" y1="384" x2="446" y2="397" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="446" y1="400" x2="446" y2="404" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="446" y1="407" x2="446" y2="420" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="446" y1="384" x2="464" y2="384" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="464" y1="384" x2="464" y2="367" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="446" y1="420" x2="464" y2="420" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="464" y1="420" x2="464" y2="437" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="446" y1="402" x2="464" y2="402" stroke="#94a3b8" stroke-width="1.5"></line>
+              <polygon points="446,420 452,416.5 452,423.5" fill="#94a3b8"></polygon>
+              <circle cx="424" cy="402" r="2.5" fill="#38bdf8"></circle>
+              <circle cx="464" cy="367" r="2.5" fill="#38bdf8"></circle>
+              <circle cx="464" cy="437" r="2.5" fill="#38bdf8"></circle>
+              <text
+                x="421"
+                y="406"
+                text-anchor="end"
+                fill="#94a3b8"
+                font-size="8"
+                font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+              >
+                G
+              </text>
+              <text
+                x="469"
+                y="369"
+                fill="#94a3b8"
+                font-size="8"
+                font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+              >
+                D
+              </text>
+              <text
+                x="469"
+                y="441"
+                fill="#94a3b8"
+                font-size="8"
+                font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+              >
+                S
+              </text>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <rect
+                x="-30"
+                y="60"
+                width="100"
+                height="112"
+                fill="#1e293b"
+                stroke="#fbbf24"
+                stroke-width="1.5"
+                rx="2"
+              ></rect>
+              <circle cx="-22" cy="68" r="2" fill="#94a3b8"></circle>
+              <g>
+                <line x1="-45" y1="80" x2="-30" y2="80" stroke="#fbbf24" stroke-width="1.5"></line>
+                <circle cx="-45" cy="80" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="-26"
+                  y="83"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  VIN
+                  <title>VIN</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="-45"
+                  y1="104"
+                  x2="-30"
+                  y2="104"
+                  stroke="#fbbf24"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="-45" cy="104" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="-26"
+                  y="107"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  GND_IN
+                  <title>GND</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="-45"
+                  y1="128"
+                  x2="-30"
+                  y2="128"
+                  stroke="#fbbf24"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="-45" cy="128" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="-26"
+                  y="131"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  GND_OUT
+                  <title>GND OUT</title>
+                </text>
+              </g>
+              <g>
+                <line x1="70" y1="80" x2="85" y2="80" stroke="#fbbf24" stroke-width="1.5"></line>
+                <circle cx="85" cy="80" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="66"
+                  y="83"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  VOUT
+                  <title>VOUT</title>
+                </text>
+              </g>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <rect
+                x="-10"
+                y="228"
+                width="60"
+                height="68"
+                fill="#1e293b"
+                stroke="#fbbf24"
+                stroke-width="1.5"
+                rx="2"
+              ></rect>
+              <g>
+                <circle cx="0" cy="238" r="3" fill="#fbbf24"></circle>
+                <line x1="50" y1="238" x2="65" y2="238" stroke="#fbbf24" stroke-width="1.5"></line>
+                <circle cx="65" cy="238" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="46"
+                  y="241"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  +
+                  <title>+</title>
+                </text>
+              </g>
+              <g>
+                <circle cx="0" cy="262" r="3" fill="#fbbf24"></circle>
+                <line x1="50" y1="262" x2="65" y2="262" stroke="#fbbf24" stroke-width="1.5"></line>
+                <circle cx="65" cy="262" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="46"
+                  y="265"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  -
+                  <title>-</title>
+                </text>
+              </g>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <rect
+                x="530"
+                y="352"
+                width="100"
+                height="88"
+                fill="#1e293b"
+                stroke="#34d399"
+                stroke-width="1.5"
+                rx="2"
+              ></rect>
+              <circle cx="538" cy="360" r="2" fill="#94a3b8"></circle>
+              <g>
+                <line
+                  x1="515"
+                  y1="372"
+                  x2="530"
+                  y2="372"
+                  stroke="#34d399"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="515" cy="372" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="534"
+                  y="375"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  COIL+
+                  <title>COIL+</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="515"
+                  y1="396"
+                  x2="530"
+                  y2="396"
+                  stroke="#34d399"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="515" cy="396" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="534"
+                  y="399"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  COIL-
+                  <title>COIL-</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="630"
+                  y1="372"
+                  x2="645"
+                  y2="372"
+                  stroke="#34d399"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="645" cy="372" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="626"
+                  y="375"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  COM
+                  <title>COM</title>
+                </text>
+              </g>
+              <g>
+                <line
+                  x1="630"
+                  y1="396"
+                  x2="645"
+                  y2="396"
+                  stroke="#34d399"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="645" cy="396" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="626"
+                  y="399"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  NO
+                  <title>NO</title>
+                </text>
+              </g>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <rect
+                x="550"
+                y="520"
+                width="60"
+                height="68"
+                fill="#1e293b"
+                stroke="#fb923c"
+                stroke-width="1.5"
+                rx="2"
+              ></rect>
+              <g>
+                <circle cx="560" cy="530" r="3" fill="#fb923c"></circle>
+                <line
+                  x1="610"
+                  y1="530"
+                  x2="625"
+                  y2="530"
+                  stroke="#fb923c"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="625" cy="530" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="606"
+                  y="533"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  +
+                  <title>+</title>
+                </text>
+              </g>
+              <g>
+                <circle cx="560" cy="554" r="3" fill="#fb923c"></circle>
+                <line
+                  x1="610"
+                  y1="554"
+                  x2="625"
+                  y2="554"
+                  stroke="#fb923c"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="625" cy="554" r="2.5" fill="#38bdf8"></circle>
+                <text
+                  x="606"
+                  y="557"
+                  text-anchor="end"
+                  fill="#94a3b8"
+                  font-size="8"
+                  font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+                >
+                  -
+                  <title>-</title>
+                </text>
+              </g>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g transform="rotate(-90 96 250)">
+              <g>
+                <line x1="71" y1="250" x2="88" y2="250" stroke="#38bdf8" stroke-width="1.5"></line>
+                <polygon
+                  points="88,243 88,257 102,250"
+                  fill="none"
+                  stroke="#94a3b8"
+                  stroke-width="1.5"
+                ></polygon>
+                <line
+                  x1="102"
+                  y1="243"
+                  x2="102"
+                  y2="257"
+                  stroke="#94a3b8"
+                  stroke-width="1.5"
+                ></line>
+                <line
+                  x1="102"
+                  y1="250"
+                  x2="121"
+                  y2="250"
+                  stroke="#38bdf8"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="71" cy="250" r="2.5" fill="#38bdf8"></circle>
+                <circle cx="121" cy="250" r="2.5" fill="#38bdf8"></circle>
+              </g>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g transform="rotate(-90 484 296)">
+              <g>
+                <line
+                  x1="459"
+                  y1="296"
+                  x2="476"
+                  y2="296"
+                  stroke="#38bdf8"
+                  stroke-width="1.5"
+                ></line>
+                <polygon
+                  points="476,289 476,303 490,296"
+                  fill="none"
+                  stroke="#94a3b8"
+                  stroke-width="1.5"
+                ></polygon>
+                <line
+                  x1="490"
+                  y1="289"
+                  x2="490"
+                  y2="303"
+                  stroke="#94a3b8"
+                  stroke-width="1.5"
+                ></line>
+                <line
+                  x1="490"
+                  y1="296"
+                  x2="509"
+                  y2="296"
+                  stroke="#38bdf8"
+                  stroke-width="1.5"
+                ></line>
+                <circle cx="459" cy="296" r="2.5" fill="#38bdf8"></circle>
+                <circle cx="509" cy="296" r="2.5" fill="#38bdf8"></circle>
+              </g>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <line x1="378" y1="63" x2="378" y2="78" stroke="#f472b6" stroke-width="1.5"></line>
+              <line x1="370" y1="78" x2="386" y2="78" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="370" y1="82" x2="386" y2="82" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="378" y1="82" x2="378" y2="97" stroke="#f472b6" stroke-width="1.5"></line>
+              <circle cx="378" cy="63" r="2.5" fill="#f472b6"></circle>
+              <circle cx="378" cy="97" r="2.5" fill="#f472b6"></circle>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <line x1="683" y1="63" x2="683" y2="78" stroke="#f472b6" stroke-width="1.5"></line>
+              <line x1="675" y1="78" x2="691" y2="78" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="675" y1="82" x2="691" y2="82" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="683" y1="82" x2="683" y2="97" stroke="#f472b6" stroke-width="1.5"></line>
+              <circle cx="683" cy="63" r="2.5" fill="#f472b6"></circle>
+              <circle cx="683" cy="97" r="2.5" fill="#f472b6"></circle>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <line x1="683" y1="355" x2="683" y2="370" stroke="#f472b6" stroke-width="1.5"></line>
+              <line x1="675" y1="370" x2="691" y2="370" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="675" y1="374" x2="691" y2="374" stroke="#94a3b8" stroke-width="1.5"></line>
+              <line x1="683" y1="374" x2="683" y2="389" stroke="#f472b6" stroke-width="1.5"></line>
+              <circle cx="683" cy="355" r="2.5" fill="#f472b6"></circle>
+              <circle cx="683" cy="389" r="2.5" fill="#f472b6"></circle>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <line x1="347" y1="265" x2="362" y2="265" stroke="#38bdf8" stroke-width="1.5"></line>
+              <rect
+                x="362"
+                y="259"
+                width="40"
+                height="12"
+                fill="none"
+                stroke="#94a3b8"
+                stroke-width="1.5"
+              ></rect>
+              <line x1="402" y1="265" x2="417" y2="265" stroke="#38bdf8" stroke-width="1.5"></line>
+              <circle cx="347" cy="265" r="2.5" fill="#38bdf8"></circle>
+              <circle cx="417" cy="265" r="2.5" fill="#38bdf8"></circle>
+            </g>
+          </g>
+          <g opacity="1" style="cursor: pointer">
+            <g>
+              <line x1="359" y1="402" x2="359" y2="417" stroke="#38bdf8" stroke-width="1.5"></line>
+              <rect
+                x="353"
+                y="417"
+                width="12"
+                height="40"
+                fill="none"
+                stroke="#94a3b8"
+                stroke-width="1.5"
+              ></rect>
+              <line x1="359" y1="457" x2="359" y2="472" stroke="#38bdf8" stroke-width="1.5"></line>
+              <circle cx="359" cy="402" r="2.5" fill="#38bdf8"></circle>
+              <circle cx="359" cy="472" r="2.5" fill="#38bdf8"></circle>
+            </g>
+          </g>
+          <g>
+            <line x1="378" y1="63" x2="378" y2="43" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="378" y1="43" x2="378" y2="29" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="378,21 373,29 383,29" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="378" y1="97" x2="378" y2="97" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="378" y1="97" x2="378" y2="103" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="370" y1="103" x2="386" y2="103" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="373" y1="107" x2="383" y2="107" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="376" y1="111" x2="380" y2="111" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="683" y1="63" x2="683" y2="43" stroke="#22c55e" stroke-width="2"></line>
+            <line x1="683" y1="43" x2="683" y2="29" stroke="#22c55e" stroke-width="2"></line>
+            <polygon points="683,21 678,29 688,29" fill="#22c55e"></polygon>
+          </g>
+          <g>
+            <line x1="683" y1="97" x2="683" y2="97" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="683" y1="97" x2="683" y2="103" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="675" y1="103" x2="691" y2="103" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="678" y1="107" x2="688" y2="107" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="681" y1="111" x2="685" y2="111" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="683" y1="355" x2="683" y2="335" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="683" y1="335" x2="683" y2="321" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="683,313 678,321 688,321" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="683" y1="389" x2="683" y2="389" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="683" y1="389" x2="683" y2="395" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="675" y1="395" x2="691" y2="395" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="678" y1="399" x2="688" y2="399" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="681" y1="403" x2="685" y2="403" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="359" y1="472" x2="359" y2="472" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="359" y1="472" x2="359" y2="478" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="351" y1="478" x2="367" y2="478" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="354" y1="482" x2="364" y2="482" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="357" y1="486" x2="361" y2="486" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="65" y1="207" x2="96" y2="207" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="65" y1="238" x2="65" y2="207" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="96" y1="225" x2="96" y2="207" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="80.5" y1="207" x2="80.5" y2="193" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="80.5,185 75.5,193 85.5,193" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="-45" y1="80" x2="-45" y2="60" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="-45" y1="60" x2="-45" y2="46" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="-45,38 -50,46 -40,46" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="645" y1="372" x2="645" y2="352" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="645" y1="352" x2="645" y2="338" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="645,330 640,338 650,338" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="85" y1="80" x2="85" y2="60" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="85" y1="60" x2="85" y2="46" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="85,38 80,46 90,46" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="160" y1="80" x2="160" y2="60" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="160" y1="60" x2="160" y2="46" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="160,38 155,46 165,46" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="515" y1="372" x2="515" y2="352" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="515" y1="352" x2="515" y2="338" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="515,330 510,338 520,338" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="484" y1="271" x2="484" y2="251" stroke="#f472b6" stroke-width="2"></line>
+            <line x1="484" y1="251" x2="484" y2="237" stroke="#f472b6" stroke-width="2"></line>
+            <polygon points="484,229 479,237 489,237" fill="#f472b6"></polygon>
+          </g>
+          <g>
+            <line x1="65" y1="285" x2="96" y2="285" stroke="#a78bfa" stroke-width="2"></line>
+            <line x1="65" y1="262" x2="65" y2="285" stroke="#a78bfa" stroke-width="2"></line>
+            <line x1="96" y1="275" x2="96" y2="285" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="80.5" y1="285" x2="80.5" y2="291" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="72.5" y1="291" x2="88.5" y2="291" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="75.5" y1="295" x2="85.5" y2="295" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="78.5" y1="299" x2="82.5" y2="299" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="-45" y1="138" x2="-45" y2="138" stroke="#a78bfa" stroke-width="2"></line>
+            <line x1="-45" y1="104" x2="-45" y2="138" stroke="#a78bfa" stroke-width="2"></line>
+            <line x1="-45" y1="128" x2="-45" y2="138" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="-45" y1="138" x2="-45" y2="144" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="-53" y1="144" x2="-37" y2="144" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="-50" y1="148" x2="-40" y2="148" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="-47" y1="152" x2="-43" y2="152" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="160" y1="104" x2="160" y2="104" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="160" y1="104" x2="160" y2="110" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="152" y1="110" x2="168" y2="110" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="155" y1="114" x2="165" y2="114" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="158" y1="118" x2="162" y2="118" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="515" y1="104" x2="515" y2="104" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="515" y1="104" x2="515" y2="110" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="507" y1="110" x2="523" y2="110" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="510" y1="114" x2="520" y2="114" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="513" y1="118" x2="517" y2="118" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="625" y1="554" x2="625" y2="554" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="625" y1="554" x2="625" y2="560" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="617" y1="560" x2="633" y2="560" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="620" y1="564" x2="630" y2="564" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="623" y1="568" x2="627" y2="568" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="464" y1="437" x2="464" y2="437" stroke="#a78bfa" stroke-width="2"></line>
+            <g>
+              <line x1="464" y1="437" x2="464" y2="443" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="456" y1="443" x2="472" y2="443" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="459" y1="447" x2="469" y2="447" stroke="#a78bfa" stroke-width="2"></line>
+              <line x1="462" y1="451" x2="466" y2="451" stroke="#a78bfa" stroke-width="2"></line>
+            </g>
+          </g>
+          <g>
+            <line x1="340" y1="80" x2="340" y2="60" stroke="#22c55e" stroke-width="2"></line>
+            <line x1="340" y1="60" x2="340" y2="46" stroke="#22c55e" stroke-width="2"></line>
+            <polygon points="340,38 335,46 345,46" fill="#22c55e"></polygon>
+          </g>
+          <g>
+            <line x1="515" y1="80" x2="515" y2="60" stroke="#22c55e" stroke-width="2"></line>
+            <line x1="515" y1="60" x2="515" y2="46" stroke="#22c55e" stroke-width="2"></line>
+            <polygon points="515,38 510,46 520,46" fill="#22c55e"></polygon>
+          </g>
+          <circle cx="464" cy="321" r="3.5" fill="#38bdf8"></circle>
+          <circle cx="484" cy="321" r="3.5" fill="#38bdf8"></circle>
+          <circle cx="527" cy="321" r="3.5" fill="#38bdf8"></circle>
+          <circle cx="108" cy="473" r="3.5" fill="#38bdf8"></circle>
+          <circle cx="625" cy="473" r="3.5" fill="#38bdf8"></circle>
+          <circle cx="645" cy="473" r="3.5" fill="#38bdf8"></circle>
+          <circle cx="359" cy="402" r="3.5" fill="#38bdf8"></circle>
+          <circle cx="417" cy="402" r="3.5" fill="#38bdf8"></circle>
+          <circle cx="424" cy="402" r="3.5" fill="#38bdf8"></circle>
+          <text
+            x="250"
+            y="50"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            U1
+          </text>
+          <text
+            x="580"
+            y="50"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            U3
+          </text>
+          <text
+            x="458.5"
+            y="357"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            Q_RELAY_U4
+          </text>
+          <text
+            x="20"
+            y="50"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            U2
+          </text>
+          <text
+            x="20"
+            y="218"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            J1
+          </text>
+          <text
+            x="580"
+            y="342"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            U4
+          </text>
+          <text
+            x="580"
+            y="510"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            J2
+          </text>
+          <text
+            x="107.5"
+            y="215"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            D1
+          </text>
+          <text
+            x="484"
+            y="225"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="12"
+            font-family="system-ui,sans-serif"
+            font-weight="700"
+          >
+            D_RELAY_U4
+          </text>
+          <text
+            x="366"
+            y="80"
+            text-anchor="end"
+            fill="#e2e8f0"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            C1
+          </text>
+          <text
+            x="671"
+            y="80"
+            text-anchor="end"
+            fill="#e2e8f0"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            C2
+          </text>
+          <text
+            x="671"
+            y="372"
+            text-anchor="end"
+            fill="#e2e8f0"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            C3
+          </text>
+          <text
+            x="382"
+            y="249"
+            text-anchor="middle"
+            fill="#e2e8f0"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            R_RELAY_U4
+          </text>
+          <text
+            x="347"
+            y="437"
+            text-anchor="end"
+            fill="#e2e8f0"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            R_RELAY_PD_U4
+          </text>
+          <text
+            x="250"
+            y="188"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            Maker UNO RP2040
+          </text>
+          <text
+            x="580"
+            y="170.5"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            Soil Moisture Sensor
+          </text>
+          <text
+            x="454"
+            y="507"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            Logic-level N-MOSFET
+            <title>Logic-level N-MOSFET (relay driver)</title>
+          </text>
+          <text
+            x="8"
+            y="188"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            DFRobot 5V Buck Module
+          </text>
+          <text
+            x="20"
+            y="312"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            DC Power Adapter
+          </text>
+          <text
+            x="580"
+            y="456"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            G5Q-14 Relay Module
+          </text>
+          <text
+            x="580"
+            y="604"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            DC Water Pump
+          </text>
+          <text
+            x="169.5"
+            y="291"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            1N4007 Flyback Diode
+          </text>
+          <text
+            x="549.5"
+            y="301"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="10"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            Coil flyback diode
+          </text>
+          <text
+            x="390"
+            y="93.5"
+            text-anchor="start"
+            fill="#94a3b8"
+            font-size="9"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            100nF Decoupling Cap (U1)
+          </text>
+          <text
+            x="695"
+            y="80"
+            text-anchor="start"
+            fill="#94a3b8"
+            font-size="9"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            100nF Decoupling Cap (U3)
+          </text>
+          <text
+            x="695"
+            y="372"
+            text-anchor="start"
+            fill="#94a3b8"
+            font-size="9"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            100nF Decoupling Cap (U4)
+          </text>
+          <text
+            x="342"
+            y="285"
+            text-anchor="middle"
+            fill="#94a3b8"
+            font-size="9"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            100ohm relay gate resistor
+          </text>
+          <text
+            x="371"
+            y="488"
+            text-anchor="start"
+            fill="#94a3b8"
+            font-size="9"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+          >
+            100kohm relay gate pull-d…
+            <title>100kohm relay gate pull-down</title>
+          </text>
+          <text
+            x="378"
+            y="17"
+            text-anchor="middle"
+            fill="#f472b6"
+            font-size="8"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            5V Rail
+          </text>
+          <text
+            x="683"
+            y="17"
+            text-anchor="middle"
+            fill="#22c55e"
+            font-size="8"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            3.3V
+          </text>
+          <text
+            x="111.75"
+            y="181"
+            text-anchor="middle"
+            fill="#f472b6"
+            font-size="8"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            Pump Power Rail
+          </text>
+          <text
+            x="629.75"
+            y="326"
+            text-anchor="middle"
+            fill="#f472b6"
+            font-size="8"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            Pump Power Rail
+          </text>
+          <text
+            x="85"
+            y="34"
+            text-anchor="middle"
+            fill="#f472b6"
+            font-size="8"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            5V Rail
+          </text>
+          <text
+            x="484"
+            y="209"
+            text-anchor="middle"
+            fill="#f472b6"
+            font-size="8"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            5V Rail
+          </text>
+          <text
+            x="340"
+            y="34"
+            text-anchor="middle"
+            fill="#22c55e"
+            font-size="8"
+            font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            font-weight="700"
+          >
+            3.3V
+          </text>
+          <g>
+            <rect
+              x="406.65"
+              y="133"
+              width="98.5"
+              height="16"
+              rx="4"
+              fill="#0f172a"
+              stroke="#38bdf8"
+              stroke-width="1"
+            ></rect>
+            <text
+              x="455.9"
+              y="145"
+              text-anchor="middle"
+              fill="#38bdf8"
+              font-size="8"
+              font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            >
+              Moisture Signal
+            </text>
+          </g>
+          <g>
+            <rect
+              x="187.5"
+              y="454"
+              width="109.5"
+              height="16"
+              rx="4"
+              fill="#0f172a"
+              stroke="#38bdf8"
+              stroke-width="1"
+            ></rect>
+            <text
+              x="242.25"
+              y="466"
+              text-anchor="middle"
+              fill="#38bdf8"
+              font-size="8"
+              font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            >
+              Pump Switched Out
+            </text>
+          </g>
+          <g>
+            <rect
+              x="319.25"
+              y="188.5"
+              width="76.5"
+              height="16"
+              rx="4"
+              fill="#0f172a"
+              stroke="#38bdf8"
+              stroke-width="1"
+            ></rect>
+            <text
+              x="357.5"
+              y="200.5"
+              text-anchor="middle"
+              fill="#38bdf8"
+              font-size="8"
+              font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            >
+              Relay Drive
+            </text>
+          </g>
+          <g>
+            <rect
+              x="367.5"
+              y="309.06"
+              width="71"
+              height="16"
+              rx="4"
+              fill="#0f172a"
+              stroke="#38bdf8"
+              stroke-width="1"
+            ></rect>
+            <text
+              x="403"
+              y="321.06"
+              text-anchor="middle"
+              fill="#38bdf8"
+              font-size="8"
+              font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace"
+            >
+              Relay Gate
+            </text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </body>
+</html>

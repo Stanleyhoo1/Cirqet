@@ -96,8 +96,8 @@ export default function Pricing() {
           <p className="pcb-label">Pricing</p>
           <h1 className="pcb-section-title">Simple, transparent pricing.</h1>
           <p className="pcb-section-body">
-            All features are free during our beta. Paid plans launch later in
-            2026, and beta users get 3 months of Pro free when we do.
+            All features are free during our beta. Paid plans launch later in 2026, and beta users
+            get 3 months of Pro free when we do.
           </p>
         </div>
       </section>
@@ -140,8 +140,8 @@ export default function Pricing() {
       <section className="pricing-beta-section">
         <div className="pcb-shell">
           <p className="pricing-beta-banner" role="note">
-            Currently in beta: all features are free while we build. When paid
-            plans launch, beta users get 3 months of Pro on us.
+            Currently in beta: all features are free while we build. When paid plans launch, beta
+            users get 3 months of Pro on us.
           </p>
         </div>
       </section>
@@ -184,7 +184,14 @@ type CardProps = {
 }
 
 function PricingCard({
-  label, price, period, subtext, features, ctaLabel, ctaVariant, highlighted,
+  label,
+  price,
+  period,
+  subtext,
+  features,
+  ctaLabel,
+  ctaVariant,
+  highlighted,
 }: CardProps) {
   return (
     <article className={`pcb-tier${highlighted ? ' pcb-tier--highlighted' : ''}`}>
@@ -213,10 +220,7 @@ function PricingCard({
         ))}
       </ul>
 
-      <Link
-        to="/signup"
-        className={`pcb-btn pcb-btn--${ctaVariant} pcb-tier-cta`}
-      >
+      <Link to="/signup" className={`pcb-btn pcb-btn--${ctaVariant} pcb-tier-cta`}>
         {ctaLabel}
       </Link>
     </article>
@@ -243,7 +247,9 @@ function Faq({ items }: { items: FaqItem[] }) {
               onClick={() => setOpenIdx(open ? null : i)}
             >
               <span>{item.q}</span>
-              <span className="pcb-faq-toggle" aria-hidden="true">{open ? '−' : '+'}</span>
+              <span className="pcb-faq-toggle" aria-hidden="true">
+                {open ? '−' : '+'}
+              </span>
             </button>
             {/* Always rendered so the 0fr→1fr grid transition can animate
                 the height; the inner div provides the overflow clip. */}

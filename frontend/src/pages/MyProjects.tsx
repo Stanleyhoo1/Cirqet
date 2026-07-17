@@ -33,7 +33,9 @@ export default function MyProjects() {
       return
     }
     void getSession(token).then(
-      (s) => { if (!cancelled) setSessionId(s.id) },
+      (s) => {
+        if (!cancelled) setSessionId(s.id)
+      },
       () => {
         // Deleted / not-ours / malformed: drop the dead token from the URL
         // so the page shows the normal empty state.
@@ -43,7 +45,9 @@ export default function MyProjects() {
         }
       },
     )
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
 
@@ -52,7 +56,11 @@ export default function MyProjects() {
   // so a dead token never gets stashed.)
   useEffect(() => {
     if (token && sessionId != null) {
-      try { sessionStorage.setItem(LAST_BUILD_SESSION_KEY, token) } catch { /* ignore */ }
+      try {
+        sessionStorage.setItem(LAST_BUILD_SESSION_KEY, token)
+      } catch {
+        /* ignore */
+      }
     }
   }, [token, sessionId])
 
@@ -64,7 +72,9 @@ export default function MyProjects() {
       if (last) {
         navigate(`/my-projects?session=${encodeURIComponent(last)}`, { replace: true })
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
 
@@ -87,7 +97,11 @@ export default function MyProjects() {
         )
       }}
       onSessionDeleted={() => {
-        try { sessionStorage.removeItem(LAST_BUILD_SESSION_KEY) } catch { /* ignore */ }
+        try {
+          sessionStorage.removeItem(LAST_BUILD_SESSION_KEY)
+        } catch {
+          /* ignore */
+        }
         navigate('/my-projects', { replace: true })
       }}
       composerPlaceholder='Refine: "swap the BLE chip for an ESP32", "what is the cheapest BOM"…'
@@ -103,14 +117,10 @@ function MyProjectsEmpty() {
     <div className="my-projects-empty">
       <h2 className="my-projects-empty-title">No project selected</h2>
       <p className="my-projects-empty-sub">
-        Pick a project from the sidebar to keep refining it,
-        or start a new one in the Project Builder.
+        Pick a project from the sidebar to keep refining it, or start a new one in the Project
+        Builder.
       </p>
-      <button
-        type="button"
-        className="builder-submit"
-        onClick={() => navigate('/build')}
-      >
+      <button type="button" className="builder-submit" onClick={() => navigate('/build')}>
         Start a new project →
       </button>
     </div>

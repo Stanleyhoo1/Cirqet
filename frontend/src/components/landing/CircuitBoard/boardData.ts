@@ -46,12 +46,60 @@ export const MCU_NODE = {
 }
 
 export const BOARD_NODES: BoardNode[] = [
-  { id: 'sensors', label: 'Sensors', refdes: 'U2', anim: 'sensor', x: 150, y: 130, searchTerm: term('sensors') },
-  { id: 'power', label: 'Power & Regulation', refdes: 'PS1', anim: 'power', x: 120, y: 320, searchTerm: term('power') },
-  { id: 'passives', label: 'Passives', refdes: 'R1', anim: 'passives', x: 150, y: 510, searchTerm: term('passives') },
-  { id: 'wireless', label: 'Wireless & RF', refdes: 'ANT1', anim: 'rf', x: 930, y: 130, searchTerm: term('wireless') },
-  { id: 'displays', label: 'Displays & Lighting', refdes: 'DS1', anim: 'oled', x: 960, y: 320, searchTerm: term('displays') },
-  { id: 'motors', label: 'Motors & Robotics', refdes: 'M1', anim: 'motor', x: 930, y: 510, searchTerm: term('motors') },
+  {
+    id: 'sensors',
+    label: 'Sensors',
+    refdes: 'U2',
+    anim: 'sensor',
+    x: 150,
+    y: 130,
+    searchTerm: term('sensors'),
+  },
+  {
+    id: 'power',
+    label: 'Power & Regulation',
+    refdes: 'PS1',
+    anim: 'power',
+    x: 120,
+    y: 320,
+    searchTerm: term('power'),
+  },
+  {
+    id: 'passives',
+    label: 'Passives',
+    refdes: 'R1',
+    anim: 'passives',
+    x: 150,
+    y: 510,
+    searchTerm: term('passives'),
+  },
+  {
+    id: 'wireless',
+    label: 'Wireless & RF',
+    refdes: 'ANT1',
+    anim: 'rf',
+    x: 930,
+    y: 130,
+    searchTerm: term('wireless'),
+  },
+  {
+    id: 'displays',
+    label: 'Displays & Lighting',
+    refdes: 'DS1',
+    anim: 'oled',
+    x: 960,
+    y: 320,
+    searchTerm: term('displays'),
+  },
+  {
+    id: 'motors',
+    label: 'Motors & Robotics',
+    refdes: 'M1',
+    anim: 'motor',
+    x: 930,
+    y: 510,
+    searchTerm: term('motors'),
+  },
 ]
 
 /** Hand-routed trace paths, MCU pin → node edge, in board viewBox units.

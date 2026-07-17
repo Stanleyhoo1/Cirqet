@@ -38,7 +38,11 @@ export default function AppLayout() {
   // straight to /redeem so its autorun fires and applies it.
   useEffect(() => {
     let pending: string | null = null
-    try { pending = sessionStorage.getItem(PENDING_REDEEM_CODE_KEY) } catch { /* ignore */ }
+    try {
+      pending = sessionStorage.getItem(PENDING_REDEEM_CODE_KEY)
+    } catch {
+      /* ignore */
+    }
     if (!pending) return
     // Don't re-route if we're already on /redeem — Redeem handles its
     // own stash drain. (AppLayout doesn't actually wrap /redeem since

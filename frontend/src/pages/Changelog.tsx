@@ -55,10 +55,7 @@ const ENTRIES: Entry[] = [
 ]
 
 export default function Changelog() {
-  useDocumentMeta(
-    'Changelog',
-    'What shipped recently in CirqetAI.',
-  )
+  useDocumentMeta('Changelog', 'What shipped recently in CirqetAI.')
 
   return (
     <PcbPage>
@@ -67,8 +64,7 @@ export default function Changelog() {
           <p className="pcb-label">Changelog</p>
           <h1 className="pcb-section-title">What's new</h1>
           <p className="pcb-section-body">
-            What shipped recently. We're in beta and moving fast, so this page
-            changes often.
+            What shipped recently. We're in beta and moving fast, so this page changes often.
           </p>
 
           <div className="changelog-list">

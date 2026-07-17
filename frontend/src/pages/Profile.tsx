@@ -2,12 +2,7 @@ import { FormEvent, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { useCart } from '../cart/CartContext'
 import { useSaved } from '../lib/saved'
-import {
-  exportUserData,
-  useNotifications,
-  useTheme,
-  type ThemePref,
-} from '../lib/settings'
+import { exportUserData, useNotifications, useTheme, type ThemePref } from '../lib/settings'
 import { Badge, EmptyState } from '../components/ui'
 import { useDocumentMeta } from '../lib/useDocumentMeta'
 import { redeemCode } from '../lib/codes'
@@ -25,16 +20,26 @@ function initialsFor(user: { name?: string | null; email: string }): string {
 }
 
 function formatDate(ts: number | string): string {
-  return new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return new Date(ts).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
 }
-
-
 
 /* -------------------------------------------------------------------------- */
 /* Icons                                                                       */
 /* -------------------------------------------------------------------------- */
 const TrashIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M4 7h16" />
     <path d="M10 11v6M14 11v6" />
     <path d="M6 7v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7" />
@@ -42,12 +47,27 @@ const TrashIcon = () => (
   </svg>
 )
 const PlusIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
     <path d="M12 5v14M5 12h14" />
   </svg>
 )
 const DownloadIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M12 4v12" />
     <path d="m7 11 5 5 5-5" />
     <path d="M5 20h14" />
@@ -127,11 +147,15 @@ export default function Profile() {
       {/* ----- Identity ----- */}
       <section className="profile-section" aria-labelledby="ident-title">
         <div className="profile-section-head" style={{ marginBottom: 18 }}>
-          <h2 id="ident-title" className="profile-section-title">Account</h2>
+          <h2 id="ident-title" className="profile-section-title">
+            Account
+          </h2>
         </div>
 
         <div className="profile-identity">
-          <span className="profile-avatar-lg" aria-hidden="true">{initialsFor(user)}</span>
+          <span className="profile-avatar-lg" aria-hidden="true">
+            {initialsFor(user)}
+          </span>
 
           <div className="profile-identity-fields">
             <span className="profile-field-label">Name</span>
@@ -171,8 +195,14 @@ export default function Profile() {
 
           {editing ? (
             <div className="profile-edit-actions">
-              <button type="button" className="profile-edit-btn" onClick={cancelEdit}>Cancel</button>
-              <button type="button" className="profile-edit-btn profile-edit-btn--primary" onClick={saveEdit}>
+              <button type="button" className="profile-edit-btn" onClick={cancelEdit}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="profile-edit-btn profile-edit-btn--primary"
+                onClick={saveEdit}
+              >
                 Save
               </button>
             </div>
@@ -184,7 +214,6 @@ export default function Profile() {
         </div>
       </section>
 
-
       {/* ----- Redeem a code ----- */}
       <ProfileRedeemSection />
 
@@ -192,10 +221,10 @@ export default function Profile() {
       <section className="profile-section" aria-labelledby="saved-title">
         <div className="profile-section-head">
           <div>
-            <h2 id="saved-title" className="profile-section-title">Saved Parts</h2>
-            <p className="profile-section-sub">
-              Parts you've bookmarked from search results.
-            </p>
+            <h2 id="saved-title" className="profile-section-title">
+              Saved Parts
+            </h2>
+            <p className="profile-section-sub">Parts you've bookmarked from search results.</p>
           </div>
         </div>
 
@@ -209,21 +238,30 @@ export default function Profile() {
             {saved.map((p) => (
               <article key={p.partNo} className="profile-saved-card">
                 <div className="profile-saved-img">
-                  {p.imageUrl ? <img src={p.imageUrl} alt="" /> : <span className="profile-saved-img-placeholder">IC</span>}
+                  {p.imageUrl ? (
+                    <img src={p.imageUrl} alt="" />
+                  ) : (
+                    <span className="profile-saved-img-placeholder">IC</span>
+                  )}
                 </div>
 
                 <div className="profile-saved-body">
                   <div className="profile-saved-row1">
                     <span className="profile-saved-name">{p.partNo}</span>
-                    {p.stock === 'in_stock' ? <Badge variant="blue">In Stock</Badge>
-                      : p.stock === 'low' ? <Badge variant="orange">Low</Badge>
-                      : p.stock === 'out' ? <Badge variant="red">Out</Badge>
-                      : null}
+                    {p.stock === 'in_stock' ? (
+                      <Badge variant="blue">In Stock</Badge>
+                    ) : p.stock === 'low' ? (
+                      <Badge variant="orange">Low</Badge>
+                    ) : p.stock === 'out' ? (
+                      <Badge variant="red">Out</Badge>
+                    ) : null}
                     <span className="profile-saved-supplier">{p.supplier}</span>
                   </div>
                   {p.description ? <p className="profile-saved-desc">{p.description}</p> : null}
                   <div className="profile-saved-meta">
-                    <span className="profile-saved-price">{p.unitPrice == null ? '-' : `$${p.unitPrice.toFixed(2)}`}</span>
+                    <span className="profile-saved-price">
+                      {p.unitPrice == null ? '-' : `$${p.unitPrice.toFixed(2)}`}
+                    </span>
                     {p.category ? <Badge variant="dim">{p.category}</Badge> : null}
                   </div>
                 </div>
@@ -264,7 +302,9 @@ export default function Profile() {
       {/* ----- Settings ----- */}
       <section className="profile-section" aria-labelledby="settings-title">
         <div className="profile-section-head">
-          <h2 id="settings-title" className="profile-section-title">Settings</h2>
+          <h2 id="settings-title" className="profile-section-title">
+            Settings
+          </h2>
         </div>
 
         <div className="settings-grid">
@@ -295,9 +335,7 @@ export default function Profile() {
           <div className="settings-block">
             <div className="settings-block-text">
               <h3 className="settings-block-title">Notifications</h3>
-              <p className="settings-block-sub">
-                Pick which emails CirqetAI can send you.
-              </p>
+              <p className="settings-block-sub">Pick which emails CirqetAI can send you.</p>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <label className="settings-toggle-row">
@@ -308,7 +346,9 @@ export default function Profile() {
                   onChange={(e) => updateNotifs({ orderUpdates: e.target.checked })}
                 />
                 <span className="settings-toggle" aria-hidden="true" />
-                <span className="settings-block-sub" style={{ color: 'var(--color-text)' }}>Order updates</span>
+                <span className="settings-block-sub" style={{ color: 'var(--color-text)' }}>
+                  Order updates
+                </span>
               </label>
               <label className="settings-toggle-row">
                 <input
@@ -318,7 +358,9 @@ export default function Profile() {
                   onChange={(e) => updateNotifs({ stockAlerts: e.target.checked })}
                 />
                 <span className="settings-toggle" aria-hidden="true" />
-                <span className="settings-block-sub" style={{ color: 'var(--color-text)' }}>Stock alerts on saved parts</span>
+                <span className="settings-block-sub" style={{ color: 'var(--color-text)' }}>
+                  Stock alerts on saved parts
+                </span>
               </label>
               <label className="settings-toggle-row">
                 <input
@@ -337,7 +379,9 @@ export default function Profile() {
                   }}
                 />
                 <span className="settings-toggle" aria-hidden="true" />
-                <span className="settings-block-sub" style={{ color: 'var(--color-text)' }}>Marketing emails</span>
+                <span className="settings-block-sub" style={{ color: 'var(--color-text)' }}>
+                  Marketing emails
+                </span>
               </label>
             </div>
           </div>
@@ -347,8 +391,8 @@ export default function Profile() {
             <div className="settings-block-text">
               <h3 className="settings-block-title">Export my data</h3>
               <p className="settings-block-sub">
-                Download a JSON file of your account, every chat conversation,
-                saved parts, and settings.
+                Download a JSON file of your account, every chat conversation, saved parts, and
+                settings.
               </p>
             </div>
             <button type="button" className="settings-export-btn" onClick={handleExport}>
@@ -399,7 +443,9 @@ function ProfileRedeemSection() {
     <section className="profile-section" aria-labelledby="redeem-title">
       <div className="profile-section-head">
         <div>
-          <h2 id="redeem-title" className="profile-section-title">Redeem a code</h2>
+          <h2 id="redeem-title" className="profile-section-title">
+            Redeem a code
+          </h2>
           <p className="profile-section-sub">
             Have a Pro or Teams promo code? Activate it on this account.
           </p>
@@ -424,7 +470,9 @@ function ProfileRedeemSection() {
           <strong>✓ {success}</strong>
         </div>
       ) : error ? (
-        <div className="auth-error" role="alert" style={{ marginTop: 12 }}>{error}</div>
+        <div className="auth-error" role="alert" style={{ marginTop: 12 }}>
+          {error}
+        </div>
       ) : null}
     </section>
   )

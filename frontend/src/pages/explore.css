@@ -25,7 +25,10 @@
   cursor: pointer;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s,
+    border-color 0.18s;
   text-align: left;
   padding: 0;
 }
@@ -51,7 +54,11 @@
 .explore-quick-cat-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, color-mix(in srgb, var(--color-bg) 80%, transparent) 0%, color-mix(in srgb, var(--color-bg) 18%, transparent) 100%);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-bg) 80%, transparent) 0%,
+    color-mix(in srgb, var(--color-bg) 18%, transparent) 100%
+  );
 }
 
 .explore-quick-cat-label {
@@ -141,7 +148,9 @@
   border-radius: 50%;
   cursor: pointer;
   color: var(--color-text);
-  transition: background 0.15s, box-shadow 0.15s;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
   box-shadow: 0 2px 12px color-mix(in srgb, var(--ink-900) 50%, transparent);
 }
 
@@ -150,8 +159,12 @@
   box-shadow: 0 4px 16px color-mix(in srgb, var(--ink-900) 60%, transparent);
 }
 
-.category-shelf-nav.prev { left: -17px; }
-.category-shelf-nav.next { right: -17px; }
+.category-shelf-nav.prev {
+  left: -17px;
+}
+.category-shelf-nav.next {
+  right: -17px;
+}
 
 /* ---------- Mini product card -------------------------------------------- */
 
@@ -163,7 +176,10 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+  transition:
+    transform 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
@@ -273,7 +289,9 @@
   font-weight: 600;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
   min-width: 0;
 }
 
@@ -305,7 +323,10 @@
   border-radius: var(--radius-sm);
   color: var(--color-muted);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
   flex-shrink: 0;
   padding: 0;
 }

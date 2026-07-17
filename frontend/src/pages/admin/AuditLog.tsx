@@ -39,7 +39,9 @@ export default function AuditLog() {
     }
   }, [page, pageSize])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+  }, [load])
 
   return (
     <div className="admin-page">
@@ -50,7 +52,11 @@ export default function AuditLog() {
         </p>
       </header>
 
-      {error ? <div className="admin-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="admin-error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       <div className="admin-table-wrap" style={{ overflowX: 'auto' }}>
         <table className="admin-table">
@@ -65,14 +71,20 @@ export default function AuditLog() {
           </thead>
           <tbody>
             {loading && !data ? (
-              <tr><td colSpan={5}>Loading…</td></tr>
+              <tr>
+                <td colSpan={5}>Loading…</td>
+              </tr>
             ) : data && data.entries.length === 0 ? (
-              <tr><td colSpan={5}>No audit entries yet.</td></tr>
+              <tr>
+                <td colSpan={5}>No audit entries yet.</td>
+              </tr>
             ) : (
               (data?.entries ?? []).map((e) => (
                 <tr key={e.id}>
                   <td>{fmtTime(e.created_at)}</td>
-                  <td><code>{e.action}</code></td>
+                  <td>
+                    <code>{e.action}</code>
+                  </td>
                   <td>
                     {e.target_type
                       ? `${e.target_type}${e.target_id ? ` #${e.target_id}` : ''}`
@@ -94,7 +106,10 @@ export default function AuditLog() {
           pageSize={pageSize}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => p + 1)}
-          onChangePageSize={(n) => { setPageSize(n); setPage(1) }}
+          onChangePageSize={(n) => {
+            setPageSize(n)
+            setPage(1)
+          }}
         />
       ) : null}
     </div>

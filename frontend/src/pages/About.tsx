@@ -37,13 +37,15 @@ const founders: Founder[] = [
 ]
 
 function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase() || '?'
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?'
+  )
 }
 
 export default function About() {
@@ -89,8 +91,7 @@ export default function About() {
             Backed by HackNation Venture Labs. Selected from 6,500+ applicants.
           </p>
           <p className="about-contact">
-            Get in touch:{' '}
-            <a href="mailto:cirqetai@gmail.com">cirqetai@gmail.com</a>
+            Get in touch: <a href="mailto:cirqetai@gmail.com">cirqetai@gmail.com</a>
           </p>
         </div>
       </section>
@@ -107,7 +108,9 @@ function FounderCard({ founder }: { founder: Founder }) {
     <article className="about-founder">
       <header className="about-founder-head">
         {photoFailed ? (
-          <span className="about-founder-avatar" aria-hidden="true">{initials(founder.name)}</span>
+          <span className="about-founder-avatar" aria-hidden="true">
+            {initials(founder.name)}
+          </span>
         ) : (
           <img
             src={founder.photo}

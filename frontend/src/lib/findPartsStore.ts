@@ -146,7 +146,9 @@ export function startFindParts(args: StartFindPartsArgs): number {
         try {
           const body = await res.json()
           if (typeof body?.detail === 'string') detail = body.detail
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
         throw new Error(detail)
       }
       const data = (await res.json()) as {

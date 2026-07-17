@@ -25,7 +25,9 @@ async function jsonOrThrow<T>(res: Response): Promise<T> {
     try {
       const body = await res.json()
       if (typeof body?.detail === 'string') msg = body.detail
-    } catch { /* non-JSON — keep generic message */ }
+    } catch {
+      /* non-JSON — keep generic message */
+    }
     throw new Error(msg)
   }
   return (await res.json()) as T

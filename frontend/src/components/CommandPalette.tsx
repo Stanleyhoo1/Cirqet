@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import './commandPalette.css'
 
 const QUICK_LINKS: { label: string; to: string; hint: string }[] = [
-  { label: 'Explore',         to: '/explore',     hint: 'Search parts or browse by brand/theme' },
-  { label: 'Project Builder', to: '/build',       hint: 'Generate a parts list' },
-  { label: 'My Projects',     to: '/my-projects', hint: 'Resume saved builds' },
-  { label: 'Project Ideas',   to: '/projects',    hint: 'Browse starter projects' },
-  { label: 'Cart',            to: '/cart',        hint: 'Review and checkout' },
-  { label: 'Profile',         to: '/profile',     hint: 'Account & settings' },
+  { label: 'Explore', to: '/explore', hint: 'Search parts or browse by brand/theme' },
+  { label: 'Project Builder', to: '/build', hint: 'Generate a parts list' },
+  { label: 'My Projects', to: '/my-projects', hint: 'Resume saved builds' },
+  { label: 'Project Ideas', to: '/projects', hint: 'Browse starter projects' },
+  { label: 'Cart', to: '/cart', hint: 'Review and checkout' },
+  { label: 'Profile', to: '/profile', hint: 'Account & settings' },
 ]
 
 export interface CommandPaletteProps {
@@ -75,11 +75,24 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
   if (!open) return null
 
   return (
-    <div className="cmdk-overlay" role="dialog" aria-modal="true" aria-label="Command palette" onClick={onClose}>
+    <div
+      className="cmdk-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command palette"
+      onClick={onClose}
+    >
       <div className="cmdk-panel" onClick={(e) => e.stopPropagation()}>
         <form className="cmdk-form" onSubmit={handleSubmit}>
           <span className="cmdk-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
             </svg>
@@ -89,7 +102,10 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
             className="cmdk-input"
             type="text"
             value={query}
-            onChange={(e) => { setQuery(e.target.value); setActiveIdx(0) }}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setActiveIdx(0)
+            }}
             placeholder="Search or jump to…"
             aria-label="Command palette query"
           />
@@ -118,9 +134,15 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         </ul>
 
         <footer className="cmdk-foot">
-          <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
-          <span><kbd>↵</kbd> select</span>
-          <span><kbd>esc</kbd> close</span>
+          <span>
+            <kbd>↑</kbd> <kbd>↓</kbd> navigate
+          </span>
+          <span>
+            <kbd>↵</kbd> select
+          </span>
+          <span>
+            <kbd>esc</kbd> close
+          </span>
         </footer>
       </div>
     </div>

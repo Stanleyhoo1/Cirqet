@@ -119,7 +119,11 @@ function SearchStage({ lit, animate }: { lit: number; animate: boolean }) {
             vectorEffect="non-scaling-stroke"
             initial={animate ? { pathLength: 0 } : false}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.3, delay: 0.05 + i * (CHIP_INTERVAL_MS / 1000), ease: 'easeOut' }}
+            transition={{
+              duration: 0.3,
+              delay: 0.05 + i * (CHIP_INTERVAL_MS / 1000),
+              ease: 'easeOut',
+            }}
           />
         ))}
       </svg>
@@ -400,9 +404,7 @@ export default function HowItWorks() {
     if (!el) return
     const travel = el.offsetHeight - window.innerHeight
     const top =
-      el.getBoundingClientRect().top +
-      window.scrollY +
-      (travel * (i + 0.5)) / STEPS.length
+      el.getBoundingClientRect().top + window.scrollY + (travel * (i + 0.5)) / STEPS.length
     window.scrollTo({ top, behavior: 'smooth' })
   }
 
@@ -510,48 +512,48 @@ export default function HowItWorks() {
             </header>
 
             <div className="hiw-pin-grid">
-            <div className="hiw-visual" aria-hidden="true">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={active}
-                  className="hiw-stage"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10, transition: { duration: 0.12 } }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                >
-                  {stageViews[active]}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            <ul className="hiw-acc">
-              {STEPS.map((s, i) => {
-                const open = active === i
-                return (
-                  <li
-                    key={s.title}
-                    className={`hiw-acc-item${open ? ' hiw-acc-item--open' : ''}`}
+              <div className="hiw-visual" aria-hidden="true">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={active}
+                    className="hiw-stage"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10, transition: { duration: 0.12 } }}
+                    transition={{ duration: 0.2, ease: 'easeOut' }}
                   >
-                    <button
-                      type="button"
-                      className="hiw-acc-head"
-                      aria-expanded={open}
-                      aria-controls={`hiw-acc-body-${i}`}
-                      onClick={() => jumpTo(i)}
+                    {stageViews[active]}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              <ul className="hiw-acc">
+                {STEPS.map((s, i) => {
+                  const open = active === i
+                  return (
+                    <li
+                      key={s.title}
+                      className={`hiw-acc-item${open ? ' hiw-acc-item--open' : ''}`}
                     >
-                      <span className="hiw-acc-num">{String(i + 1).padStart(2, '0')}</span>
-                      <span className="hiw-acc-title">{s.title}</span>
-                    </button>
-                    <div id={`hiw-acc-body-${i}`} className="hiw-acc-body">
-                      <div className="hiw-acc-body-clip">
-                        <span className="hiw-acc-desc">{s.desc}</span>
+                      <button
+                        type="button"
+                        className="hiw-acc-head"
+                        aria-expanded={open}
+                        aria-controls={`hiw-acc-body-${i}`}
+                        onClick={() => jumpTo(i)}
+                      >
+                        <span className="hiw-acc-num">{String(i + 1).padStart(2, '0')}</span>
+                        <span className="hiw-acc-title">{s.title}</span>
+                      </button>
+                      <div id={`hiw-acc-body-${i}`} className="hiw-acc-body">
+                        <div className="hiw-acc-body-clip">
+                          <span className="hiw-acc-desc">{s.desc}</span>
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           </div>
         </div>

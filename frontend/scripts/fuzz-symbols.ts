@@ -33,20 +33,21 @@ console.warn = () => {}
 
 function mulberry32(a: number) {
   return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
     let t = Math.imul(a ^ (a >>> 15), 1 | a)
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
 type Rng = () => number
-const pick = <T,>(r: Rng, arr: T[]): T => arr[Math.floor(r() * arr.length)]
+const pick = <T>(r: Rng, arr: T[]): T => arr[Math.floor(r() * arr.length)]
 const chance = (r: Rng, p: number) => r() < p
 const int = (r: Rng, a: number, b: number) => a + Math.floor(r() * (b - a + 1))
 function shuffle<T>(r: Rng, arr: T[]): T[] {
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]]
+    const j = Math.floor(r() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
   }
   return arr
 }
@@ -80,25 +81,46 @@ function synthNetlist(r: Rng): Netlist {
     nets.get(key)!.connections.push(`${nodeId}.${pinId}`)
   }
 
-  const semanticIds = chance(r, 0.5)   // Q_RELAY_U4-style ids vs plain Q1
+  const semanticIds = chance(r, 0.5) // Q_RELAY_U4-style ids vs plain Q1
 
   // ── Ground + input power ──
   const gnd = net('net_gnd', 'ground', pick(r, ['GND', 'Ground', 'GND (Common)']))
-  const vin = net('net_vin', 'power', pick(r, ['VIN', 'VIN (Adapter Raw)', '12V Input', '9V Battery', 'VBAT']))
+  const vin = net(
+    'net_vin',
+    'power',
+    pick(r, ['VIN', 'VIN (Adapter Raw)', '12V Input', '9V Battery', 'VBAT']),
+  )
 
   const srcKind = pick(r, ['adapter', 'battery', 'usb'])
-  const srcPins: [string, string] = pick(r, [['VPOS', 'VNEG'], ['V+', 'GND'], ['VIN', 'GND'], ['1', '2']])
+  const srcPins: [string, string] = pick(r, [
+    ['VPOS', 'VNEG'],
+    ['V+', 'GND'],
+    ['VIN', 'GND'],
+    ['1', '2'],
+  ])
   const srcId = nextId(srcKind === 'battery' ? 'BT' : 'J')
-  addNode(srcId,
-    srcKind === 'battery' ? pick(r, ['battery', 'power', 'connector']) : pick(r, ['connector', 'barrel_jack', 'other']),
-    pick(r, ['DC Power Adapter Input', '9V Battery Holder', 'USB-C Power Input', 'Power In (Screw Terminal)']),
-    [{ id: srcPins[0], label: pick(r, ['V+', 'Power +', srcPins[0]]) }, { id: srcPins[1], label: pick(r, ['GND', 'Power -', srcPins[1]]) }])
+  addNode(
+    srcId,
+    srcKind === 'battery'
+      ? pick(r, ['battery', 'power', 'connector'])
+      : pick(r, ['connector', 'barrel_jack', 'other']),
+    pick(r, [
+      'DC Power Adapter Input',
+      '9V Battery Holder',
+      'USB-C Power Input',
+      'Power In (Screw Terminal)',
+    ]),
+    [
+      { id: srcPins[0], label: pick(r, ['V+', 'Power +', srcPins[0]]) },
+      { id: srcPins[1], label: pick(r, ['GND', 'Power -', srcPins[1]]) },
+    ],
+  )
   conn(vin, srcId, srcPins[0])
   conn(gnd, srcId, srcPins[1])
 
   // ── Regulation chain ──
   let mainRail = vin
-  const icIds: string[] = []   // ICs that may get decoupling caps
+  const icIds: string[] = [] // ICs that may get decoupling caps
   if (chance(r, 0.65)) {
     const buck = chance(r, 0.5)
     const regId = nextId('U')
@@ -106,20 +128,43 @@ function synthNetlist(r: Rng): Netlist {
     if (buck) {
       const dualGnd = chance(r, 0.5)
       const pins: Pin[] = dualGnd
-        ? [{ id: 'VIN', label: 'VIN' }, { id: 'VOUT', label: pick(r, ['5V', 'VOUT']) },
-           { id: 'GND_IN', label: 'GND In' }, { id: 'GND_OUT', label: 'GND Out' }]
-        : [{ id: 'VIN', label: 'VIN' }, { id: 'VOUT', label: 'VOUT' }, { id: 'GND', label: 'GND' }]
-      addNode(regId, pick(r, ['power', 'module', 'dcdc', 'voltage_regulator']),
-        pick(r, ['DFRobot 5V Buck Module (DFR0884)', '5V Buck Regulator', 'MP1584 Step-Down Power Module', 'Power Module']),
-        pins)
+        ? [
+            { id: 'VIN', label: 'VIN' },
+            { id: 'VOUT', label: pick(r, ['5V', 'VOUT']) },
+            { id: 'GND_IN', label: 'GND In' },
+            { id: 'GND_OUT', label: 'GND Out' },
+          ]
+        : [
+            { id: 'VIN', label: 'VIN' },
+            { id: 'VOUT', label: 'VOUT' },
+            { id: 'GND', label: 'GND' },
+          ]
+      addNode(
+        regId,
+        pick(r, ['power', 'module', 'dcdc', 'voltage_regulator']),
+        pick(r, [
+          'DFRobot 5V Buck Module (DFR0884)',
+          '5V Buck Regulator',
+          'MP1584 Step-Down Power Module',
+          'Power Module',
+        ]),
+        pins,
+      )
       conn(vin, regId, 'VIN')
       conn(mainRail, regId, 'VOUT')
       conn(gnd, regId, dualGnd ? 'GND_IN' : 'GND')
       if (dualGnd) conn(gnd, regId, 'GND_OUT')
     } else {
-      addNode(regId, pick(r, ['voltage_regulator', 'regulator', 'ldo']),
+      addNode(
+        regId,
+        pick(r, ['voltage_regulator', 'regulator', 'ldo']),
         pick(r, ['AMS1117-5.0 LDO Regulator', '7805 Linear Regulator', 'LM1117 Regulator (5V)']),
-        [{ id: 'IN', label: pick(r, ['IN', 'VIN']) }, { id: 'OUT', label: pick(r, ['OUT', 'VOUT']) }, { id: 'GND', label: 'GND' }])
+        [
+          { id: 'IN', label: pick(r, ['IN', 'VIN']) },
+          { id: 'OUT', label: pick(r, ['OUT', 'VOUT']) },
+          { id: 'GND', label: 'GND' },
+        ],
+      )
       conn(vin, regId, 'IN')
       conn(mainRail, regId, 'OUT')
       conn(gnd, regId, 'GND')
@@ -130,9 +175,11 @@ function synthNetlist(r: Rng): Netlist {
   if (chance(r, 0.25)) {
     rail3v3 = net('net_3v3', 'power', pick(r, ['3.3V', '3V3', '3.3V Rail']))
     const regId = nextId('U')
-    addNode(regId, pick(r, ['voltage_regulator', 'regulator']),
-      'AMS1117-3.3 LDO Regulator',
-      [{ id: 'IN', label: 'IN' }, { id: 'OUT', label: 'OUT' }, { id: 'GND', label: 'GND' }])
+    addNode(regId, pick(r, ['voltage_regulator', 'regulator']), 'AMS1117-3.3 LDO Regulator', [
+      { id: 'IN', label: 'IN' },
+      { id: 'OUT', label: 'OUT' },
+      { id: 'GND', label: 'GND' },
+    ])
     conn(mainRail, regId, 'IN')
     conn(rail3v3, regId, 'OUT')
     conn(gnd, regId, 'GND')
@@ -149,12 +196,21 @@ function synthNetlist(r: Rng): Netlist {
     const gpioStyle = pick(r, ['D', 'GPIO', 'PB', 'IO'])
     const nGpio = int(r, 3, 10)
     const pins: Pin[] = [
-      { id: pick(r, ['VCC', '5V', 'VIN']), label: pick(r, ['5V', 'VCC', 'Power']), side: chance(r, 0.5) ? 'left' : undefined },
+      {
+        id: pick(r, ['VCC', '5V', 'VIN']),
+        label: pick(r, ['5V', 'VCC', 'Power']),
+        side: chance(r, 0.5) ? 'left' : undefined,
+      },
       { id: 'GND', label: 'GND', side: chance(r, 0.5) ? 'left' : undefined },
     ]
     for (let i = 0; i < nGpio; i++) {
       const pid = `${gpioStyle}${i + 2}`
-      pins.push({ id: pid, label: chance(r, 0.4) ? `${pid} (${pick(r, ['Relay Ctrl', 'PWM Out', 'Sensor In', 'LED Drive', 'Status'])})` : pid })
+      pins.push({
+        id: pid,
+        label: chance(r, 0.4)
+          ? `${pid} (${pick(r, ['Relay Ctrl', 'PWM Out', 'Sensor In', 'LED Drive', 'Status'])})`
+          : pid,
+      })
       gpio.push(pid)
     }
     const nAnalog = int(r, 0, 3)
@@ -164,12 +220,24 @@ function synthNetlist(r: Rng): Netlist {
       analog.push(pid)
     }
     let mcu3v3out = false
-    if (chance(r, 0.35)) { pins.push({ id: '3V3', label: '3.3V Out' }); mcu3v3out = true }
+    if (chance(r, 0.35)) {
+      pins.push({ id: '3V3', label: '3.3V Out' })
+      mcu3v3out = true
+    }
     const bareChip = chance(r, 0.25)
     if (bareChip) pins.push({ id: 'XTAL1', label: 'XTAL1' }, { id: 'XTAL2', label: 'XTAL2' })
-    addNode(mcuId, pick(r, ['mcu', 'microcontroller']),
-      pick(r, ['Maker UNO RP2040', 'Arduino Nano (ATmega328P)', 'ESP32 DevKit V1', 'ATmega328P', 'Raspberry Pi Pico W']),
-      pins)
+    addNode(
+      mcuId,
+      pick(r, ['mcu', 'microcontroller']),
+      pick(r, [
+        'Maker UNO RP2040',
+        'Arduino Nano (ATmega328P)',
+        'ESP32 DevKit V1',
+        'ATmega328P',
+        'Raspberry Pi Pico W',
+      ]),
+      pins,
+    )
     conn(mainRail, mcuId, pins[0].id)
     conn(gnd, mcuId, 'GND')
     icIds.push(mcuId)
@@ -182,13 +250,17 @@ function synthNetlist(r: Rng): Netlist {
     // crystal + load caps for a bare chip
     if (bareChip && chance(r, 0.7)) {
       const yId = nextId('Y')
-      addNode(yId, 'crystal', pick(r, ['16MHz Crystal', '16MHz', '8MHz Crystal Oscillator']),
-        [{ id: '1' }, { id: '2' }])
+      addNode(yId, 'crystal', pick(r, ['16MHz Crystal', '16MHz', '8MHz Crystal Oscillator']), [
+        { id: '1' },
+        { id: '2' },
+      ])
       const nx1 = net('net_xtal1', 'signal', 'XTAL1')
       const nx2 = net('net_xtal2', 'signal', 'XTAL2')
-      conn(nx1, mcuId, 'XTAL1'); conn(nx1, yId, '1')
-      conn(nx2, mcuId, 'XTAL2'); conn(nx2, yId, '2')
-      for (const [i, nx] of [nx1, nx2].entries()) {
+      conn(nx1, mcuId, 'XTAL1')
+      conn(nx1, yId, '1')
+      conn(nx2, mcuId, 'XTAL2')
+      conn(nx2, yId, '2')
+      for (const nx of [nx1, nx2]) {
         const cId = nextId('C')
         addNode(cId, pick(r, ['capacitor', 'passive']), '22pF Load Cap', [{ id: '1' }, { id: '2' }])
         conn(nx, cId, '1')
@@ -196,12 +268,13 @@ function synthNetlist(r: Rng): Netlist {
       }
     }
   }
-  const takeGpio = (): string | null => gpio.length ? gpio.splice(Math.floor(r() * gpio.length), 1)[0] : null
-  const takeAnalog = (): string | null => analog.length ? analog.splice(Math.floor(r() * analog.length), 1)[0]
-    : takeGpio()
+  const takeGpio = (): string | null =>
+    gpio.length ? gpio.splice(Math.floor(r() * gpio.length), 1)[0] : null
+  const takeAnalog = (): string | null =>
+    analog.length ? analog.splice(Math.floor(r() * analog.length), 1)[0] : takeGpio()
 
   // ── Sensors ──
-  const sensorRail = () => (rail3v3 && chance(r, 0.5)) ? rail3v3 : mainRail
+  const sensorRail = () => (rail3v3 && chance(r, 0.5) ? rail3v3 : mainRail)
   const nSensors = hasMcu ? int(r, 0, 3) : 0
   let i2c: { sda: string; scl: string } | null = null
   for (let s = 0; s < nSensors; s++) {
@@ -209,51 +282,93 @@ function synthNetlist(r: Rng): Netlist {
     const rail = sensorRail()
     const flavor = pick(r, ['analog', 'i2c', 'digital'])
     const label = pick(r, [
-      'Capacitive Soil Moisture Sensor v1.2', 'BME280 Temperature/Humidity Sensor', 'DHT22 Sensor',
-      'HC-SR04 Ultrasonic Distance Sensor', 'Photoresistor Module (LDR)', 'MPU-6050 IMU', 'Water Level Sensor',
+      'Capacitive Soil Moisture Sensor v1.2',
+      'BME280 Temperature/Humidity Sensor',
+      'DHT22 Sensor',
+      'HC-SR04 Ultrasonic Distance Sensor',
+      'Photoresistor Module (LDR)',
+      'MPU-6050 IMU',
+      'Water Level Sensor',
     ])
     if (flavor === 'i2c') {
       addNode(sid, pick(r, ['sensor', 'module', 'ic']), label, [
-        { id: 'VCC', label: 'VCC' }, { id: 'GND', label: 'GND' },
-        { id: 'SDA', label: 'SDA' }, { id: 'SCL', label: 'SCL' },
+        { id: 'VCC', label: 'VCC' },
+        { id: 'GND', label: 'GND' },
+        { id: 'SDA', label: 'SDA' },
+        { id: 'SCL', label: 'SCL' },
       ])
-      conn(rail, sid, 'VCC'); conn(gnd, sid, 'GND')
+      conn(rail, sid, 'VCC')
+      conn(gnd, sid, 'GND')
       if (!i2c) {
-        const sdaPin = takeGpio(), sclPin = takeGpio()
+        const sdaPin = takeGpio(),
+          sclPin = takeGpio()
         if (sdaPin && sclPin) {
-          i2c = { sda: net('net_sda', 'signal', pick(r, ['SDA', 'I2C SDA', 'I2C Data'])), scl: net('net_scl', 'signal', pick(r, ['SCL', 'I2C SCL', 'I2C Clock'])) }
-          conn(i2c.sda, mcuId, sdaPin); conn(i2c.scl, mcuId, sclPin)
+          i2c = {
+            sda: net('net_sda', 'signal', pick(r, ['SDA', 'I2C SDA', 'I2C Data'])),
+            scl: net('net_scl', 'signal', pick(r, ['SCL', 'I2C SCL', 'I2C Clock'])),
+          }
+          conn(i2c.sda, mcuId, sdaPin)
+          conn(i2c.scl, mcuId, sclPin)
           if (chance(r, 0.5)) {
-            for (const [which, netKey] of [['SDA', i2c.sda], ['SCL', i2c.scl]] as const) {
+            for (const [which, netKey] of [
+              ['SDA', i2c.sda],
+              ['SCL', i2c.scl],
+            ] as const) {
               const rid = semanticIds ? `R_I2C_${which}` : nextId('R')
-              addNode(rid, pick(r, ['resistor', 'passive']), `4.7kohm I2C ${which} pull-up`, [{ id: '1' }, { id: '2' }])
-              conn(rail, rid, '1'); conn(netKey, rid, '2')
+              addNode(rid, pick(r, ['resistor', 'passive']), `4.7kohm I2C ${which} pull-up`, [
+                { id: '1' },
+                { id: '2' },
+              ])
+              conn(rail, rid, '1')
+              conn(netKey, rid, '2')
             }
           }
         }
       }
-      if (i2c) { conn(i2c.sda, sid, 'SDA'); conn(i2c.scl, sid, 'SCL') }
+      if (i2c) {
+        conn(i2c.sda, sid, 'SDA')
+        conn(i2c.scl, sid, 'SCL')
+      }
     } else if (flavor === 'analog') {
       const mcuPin = takeAnalog()
       addNode(sid, pick(r, ['sensor', 'module']), label, [
-        { id: 'VCC', label: 'VCC' }, { id: 'GND', label: 'GND' },
+        { id: 'VCC', label: 'VCC' },
+        { id: 'GND', label: 'GND' },
         { id: 'AOUT', label: pick(r, ['Analog Out', 'AOUT', 'SIG']) },
       ])
-      conn(rail, sid, 'VCC'); conn(gnd, sid, 'GND')
+      conn(rail, sid, 'VCC')
+      conn(gnd, sid, 'GND')
       if (mcuPin) {
-        const sn = net(`net_sig_${sid}`, 'signal', pick(r, ['Moisture Sensor Analog Signal', 'Sensor Analog Out', 'ANALOG_SIG', `${sid}_OUT`]))
-        conn(sn, sid, 'AOUT'); conn(sn, mcuId, mcuPin)
+        const sn = net(
+          `net_sig_${sid}`,
+          'signal',
+          pick(r, [
+            'Moisture Sensor Analog Signal',
+            'Sensor Analog Out',
+            'ANALOG_SIG',
+            `${sid}_OUT`,
+          ]),
+        )
+        conn(sn, sid, 'AOUT')
+        conn(sn, mcuId, mcuPin)
       }
     } else {
       const mcuPin = takeGpio()
       addNode(sid, pick(r, ['sensor', 'module']), label, [
-        { id: 'VCC', label: 'VCC' }, { id: 'GND', label: 'GND' },
+        { id: 'VCC', label: 'VCC' },
+        { id: 'GND', label: 'GND' },
         { id: 'OUT', label: pick(r, ['Data Out', 'DOUT', 'OUT']) },
       ])
-      conn(rail, sid, 'VCC'); conn(gnd, sid, 'GND')
+      conn(rail, sid, 'VCC')
+      conn(gnd, sid, 'GND')
       if (mcuPin) {
-        const sn = net(`net_sig_${sid}`, 'signal', pick(r, ['Motion Detect Signal', 'DATA', `${sid}_DATA`]))
-        conn(sn, sid, 'OUT'); conn(sn, mcuId, mcuPin)
+        const sn = net(
+          `net_sig_${sid}`,
+          'signal',
+          pick(r, ['Motion Detect Signal', 'DATA', `${sid}_DATA`]),
+        )
+        conn(sn, sid, 'OUT')
+        conn(sn, mcuId, mcuPin)
       }
     }
     icIds.push(sid)
@@ -273,68 +388,156 @@ function synthNetlist(r: Rng): Netlist {
     ]
     const load = pick(r, loadKinds)
     const loadId = nextId('J')
-    const loadPins: [string, string] = pick(r, [['VPOS', 'VNEG'], ['V+', 'V-'], ['1', '2']])
-    addNode(loadId, load.type, load.label,
-      [{ id: loadPins[0], label: pick(r, ['Pump V+', 'V+', 'Load +', loadPins[0]]) },
-       { id: loadPins[1], label: pick(r, ['Pump GND', 'V-', 'Load -', loadPins[1]]) }])
+    const loadPins: [string, string] = pick(r, [
+      ['VPOS', 'VNEG'],
+      ['V+', 'V-'],
+      ['1', '2'],
+    ])
+    addNode(loadId, load.type, load.label, [
+      { id: loadPins[0], label: pick(r, ['Pump V+', 'V+', 'Load +', loadPins[0]]) },
+      { id: loadPins[1], label: pick(r, ['Pump GND', 'V-', 'Load -', loadPins[1]]) },
+    ])
 
     const qId = semanticIds ? `Q_RELAY_U${ld + 4}` : nextId('Q')
     const qPins = pick(r, [
-      [{ id: 'G', label: 'Gate' }, { id: 'D', label: 'Drain' }, { id: 'S', label: 'Source' }],
-      [{ id: 'GATE', label: 'GATE' }, { id: 'DRAIN', label: 'DRAIN' }, { id: 'SOURCE', label: 'SOURCE' }],
-      [{ id: '1', label: 'Gate' }, { id: '2', label: 'Drain' }, { id: '3', label: 'Source' }],
+      [
+        { id: 'G', label: 'Gate' },
+        { id: 'D', label: 'Drain' },
+        { id: 'S', label: 'Source' },
+      ],
+      [
+        { id: 'GATE', label: 'GATE' },
+        { id: 'DRAIN', label: 'DRAIN' },
+        { id: 'SOURCE', label: 'SOURCE' },
+      ],
+      [
+        { id: '1', label: 'Gate' },
+        { id: '2', label: 'Drain' },
+        { id: '3', label: 'Source' },
+      ],
     ])
-    addNode(qId, pick(r, ['mosfet_n', 'transistor', 'mosfet']),
+    addNode(
+      qId,
+      pick(r, ['mosfet_n', 'transistor', 'mosfet']),
       pick(r, ['Logic-level N-MOSFET (relay driver)', 'IRLZ44N N-Channel MOSFET', '2N7000 MOSFET']),
-      qPins)
-    const gPin = qPins[0].id, dPin = qPins[1].id, sPin = qPins[2].id
+      qPins,
+    )
+    const gPin = qPins[0].id,
+      dPin = qPins[1].id,
+      sPin = qPins[2].id
 
     const rgId = semanticIds ? `R_RELAY_U${ld + 4}` : nextId('R')
-    addNode(rgId, pick(r, ['resistor', 'passive']), pick(r, ['100ohm relay gate resistor', '220ohm Gate Resistor']),
-      [{ id: '1' }, { id: '2' }])
+    addNode(
+      rgId,
+      pick(r, ['resistor', 'passive']),
+      pick(r, ['100ohm relay gate resistor', '220ohm Gate Resistor']),
+      [{ id: '1' }, { id: '2' }],
+    )
     const rpdId = semanticIds ? `R_RELAY_PD_U${ld + 4}` : nextId('R')
-    addNode(rpdId, pick(r, ['resistor', 'passive']), pick(r, ['100kohm relay gate pull-down', '10k Gate Pull-Down Resistor']),
-      [{ id: '1' }, { id: '2' }])
+    addNode(
+      rpdId,
+      pick(r, ['resistor', 'passive']),
+      pick(r, ['100kohm relay gate pull-down', '10k Gate Pull-Down Resistor']),
+      [{ id: '1' }, { id: '2' }],
+    )
 
-    const nDrv = net(`net_drv_${ld}`, 'signal', pick(r, ['RELAY_DRV', 'Relay Drive', `DRIVE_${ld}`]))
-    const nGate = net(`net_gate_${ld}`, 'signal', pick(r, ['RELAY_GATE', 'Gate Node', `GATE_${ld}`]))
-    conn(nDrv, mcuId, drive); conn(nDrv, rgId, '1')
-    conn(nGate, rgId, '2'); conn(nGate, rpdId, '1'); conn(nGate, qId, gPin)
-    conn(gnd, rpdId, '2'); conn(gnd, qId, sPin)
+    const nDrv = net(
+      `net_drv_${ld}`,
+      'signal',
+      pick(r, ['RELAY_DRV', 'Relay Drive', `DRIVE_${ld}`]),
+    )
+    const nGate = net(
+      `net_gate_${ld}`,
+      'signal',
+      pick(r, ['RELAY_GATE', 'Gate Node', `GATE_${ld}`]),
+    )
+    conn(nDrv, mcuId, drive)
+    conn(nDrv, rgId, '1')
+    conn(nGate, rgId, '2')
+    conn(nGate, rpdId, '1')
+    conn(nGate, qId, gPin)
+    conn(gnd, rpdId, '2')
+    conn(gnd, qId, sPin)
 
     if (useRelay) {
       const relId = nextId('U')
-      addNode(relId, pick(r, ['driver', 'relay', 'module', 'other']),
-        pick(r, ['Relay Module G5Q-14 DC5', 'SRD-05VDC-SL-C Relay Module', '1-Channel 5V Relay Board']),
-        [{ id: 'COIL+', label: 'COIL+' }, { id: 'COIL-', label: 'COIL-' },
-         { id: 'COM', label: 'COM' }, { id: 'NO', label: pick(r, ['NO (Normally Open)', 'NO']) }])
+      addNode(
+        relId,
+        pick(r, ['driver', 'relay', 'module', 'other']),
+        pick(r, [
+          'Relay Module G5Q-14 DC5',
+          'SRD-05VDC-SL-C Relay Module',
+          '1-Channel 5V Relay Board',
+        ]),
+        [
+          { id: 'COIL+', label: 'COIL+' },
+          { id: 'COIL-', label: 'COIL-' },
+          { id: 'COM', label: 'COM' },
+          { id: 'NO', label: pick(r, ['NO (Normally Open)', 'NO']) },
+        ],
+      )
       const dfId = semanticIds ? `D_RELAY_U${ld + 4}` : nextId('D')
-      addNode(dfId, pick(r, ['diode', 'other']), pick(r, ['Coil flyback diode', '1N4148 Flyback Diode']),
-        [{ id: 'A', label: 'Anode' }, { id: 'K', label: 'Cathode' }])
-      const nCtrl = net(`net_ctrl_${ld}`, 'signal', pick(r, ['Relay Control Signal', 'RELAY_CTRL', 'Coil Low Side']))
+      addNode(
+        dfId,
+        pick(r, ['diode', 'other']),
+        pick(r, ['Coil flyback diode', '1N4148 Flyback Diode']),
+        [
+          { id: 'A', label: 'Anode' },
+          { id: 'K', label: 'Cathode' },
+        ],
+      )
+      const nCtrl = net(
+        `net_ctrl_${ld}`,
+        'signal',
+        pick(r, ['Relay Control Signal', 'RELAY_CTRL', 'Coil Low Side']),
+      )
       conn(mainRail, relId, 'COIL+')
-      conn(nCtrl, relId, 'COIL-'); conn(nCtrl, qId, dPin); conn(nCtrl, dfId, 'A')
+      conn(nCtrl, relId, 'COIL-')
+      conn(nCtrl, qId, dPin)
+      conn(nCtrl, dfId, 'A')
       conn(mainRail, dfId, 'K')
       // contact side: feed from VIN, switched net to the load (+ its flyback)
       conn(vin, relId, 'COM')
-      const nSw = net(`net_sw_${ld}`, 'power', pick(r, ['Switched Pump Power (NO side)', 'SWITCHED_12V', 'Pump Switched Power']))
-      conn(nSw, relId, 'NO'); conn(nSw, loadId, loadPins[0])
+      const nSw = net(
+        `net_sw_${ld}`,
+        'power',
+        pick(r, ['Switched Pump Power (NO side)', 'SWITCHED_12V', 'Pump Switched Power']),
+      )
+      conn(nSw, relId, 'NO')
+      conn(nSw, loadId, loadPins[0])
       conn(gnd, loadId, loadPins[1])
       if (chance(r, 0.7)) {
         const df2 = nextId('D')
-        addNode(df2, pick(r, ['diode', 'other']), '1N4007 Flyback Diode', [{ id: 'A', label: 'Anode' }, { id: 'K', label: 'Cathode' }])
-        conn(gnd, df2, 'A'); conn(nSw, df2, 'K')
+        addNode(df2, pick(r, ['diode', 'other']), '1N4007 Flyback Diode', [
+          { id: 'A', label: 'Anode' },
+          { id: 'K', label: 'Cathode' },
+        ])
+        conn(gnd, df2, 'A')
+        conn(nSw, df2, 'K')
       }
       icIds.push(relId)
     } else {
       // direct MOSFET drive: load between rail and drain, flyback across load
-      const nSw = net(`net_sw_${ld}`, 'signal', pick(r, ['Motor Low Side', 'MOTOR_SW', 'Switched Load -']))
+      const nSw = net(
+        `net_sw_${ld}`,
+        'signal',
+        pick(r, ['Motor Low Side', 'MOTOR_SW', 'Switched Load -']),
+      )
       conn(vin, loadId, loadPins[0])
-      conn(nSw, loadId, loadPins[1]); conn(nSw, qId, dPin)
+      conn(nSw, loadId, loadPins[1])
+      conn(nSw, qId, dPin)
       const dfId = nextId('D')
-      addNode(dfId, pick(r, ['diode', 'other']), pick(r, ['1N4007 Flyback Diode', 'Flyback Diode (across motor)']),
-        [{ id: 'A', label: 'Anode' }, { id: 'K', label: 'Cathode' }])
-      conn(nSw, dfId, 'A'); conn(vin, dfId, 'K')
+      addNode(
+        dfId,
+        pick(r, ['diode', 'other']),
+        pick(r, ['1N4007 Flyback Diode', 'Flyback Diode (across motor)']),
+        [
+          { id: 'A', label: 'Anode' },
+          { id: 'K', label: 'Cathode' },
+        ],
+      )
+      conn(nSw, dfId, 'A')
+      conn(vin, dfId, 'K')
     }
   }
 
@@ -345,16 +548,28 @@ function synthNetlist(r: Rng): Netlist {
     if (hasMcu && !drive) break
     const rId = nextId('R')
     const dId = pick(r, ['D', 'LED']) === 'D' ? nextId('D') : nextId('LED')
-    addNode(rId, pick(r, ['resistor', 'passive']), pick(r, ['330ohm LED resistor', '1k Current Limit Resistor']),
-      [{ id: '1' }, { id: '2' }])
-    addNode(dId, pick(r, ['led', 'passive']), pick(r, ['Red Status LED', 'Green LED (Power OK)', '5mm Blue LED']),
-      [{ id: 'anode', label: 'A' }, { id: 'cathode', label: 'K' }])
+    addNode(
+      rId,
+      pick(r, ['resistor', 'passive']),
+      pick(r, ['330ohm LED resistor', '1k Current Limit Resistor']),
+      [{ id: '1' }, { id: '2' }],
+    )
+    addNode(
+      dId,
+      pick(r, ['led', 'passive']),
+      pick(r, ['Red Status LED', 'Green LED (Power OK)', '5mm Blue LED']),
+      [
+        { id: 'anode', label: 'A' },
+        { id: 'cathode', label: 'K' },
+      ],
+    )
     const nA = net(`net_led_${l}`, 'signal', pick(r, ['LED Drive', 'STATUS_LED', `LED${l}`]))
     const nB = net(`net_led_a_${l}`, 'signal', `LED${l}_A`)
     if (drive) conn(nA, mcuId, drive)
     else conn(mainRail, rId, '1')
     if (drive) conn(nA, rId, '1')
-    conn(nB, rId, '2'); conn(nB, dId, 'anode')
+    conn(nB, rId, '2')
+    conn(nB, dId, 'anode')
     conn(gnd, dId, 'cathode')
   }
 
@@ -362,13 +577,23 @@ function synthNetlist(r: Rng): Netlist {
   if (hasMcu && chance(r, 0.25) && gpio.length) {
     const drive = takeGpio()!
     const swId = nextId('SW')
-    addNode(swId, pick(r, ['button', 'switch']), pick(r, ['Tactile Push Button', 'Mode Select Button']),
-      [{ id: '1' }, { id: '2' }])
+    addNode(
+      swId,
+      pick(r, ['button', 'switch']),
+      pick(r, ['Tactile Push Button', 'Mode Select Button']),
+      [{ id: '1' }, { id: '2' }],
+    )
     const rId = nextId('R')
-    addNode(rId, pick(r, ['resistor', 'passive']), '10kohm pull-up resistor', [{ id: '1' }, { id: '2' }])
+    addNode(rId, pick(r, ['resistor', 'passive']), '10kohm pull-up resistor', [
+      { id: '1' },
+      { id: '2' },
+    ])
     const nBtn = net('net_btn', 'signal', pick(r, ['BUTTON', 'Button Input', 'MODE_SEL']))
-    conn(nBtn, mcuId, drive); conn(nBtn, swId, '1'); conn(nBtn, rId, '2')
-    conn(gnd, swId, '2'); conn(mainRail, rId, '1')
+    conn(nBtn, mcuId, drive)
+    conn(nBtn, swId, '1')
+    conn(nBtn, rId, '2')
+    conn(gnd, swId, '2')
+    conn(mainRail, rId, '1')
   }
 
   // ── Decoupling caps ──
@@ -376,11 +601,21 @@ function synthNetlist(r: Rng): Netlist {
     if (!chance(r, 0.55)) continue
     const cId = semanticIds && chance(r, 0.5) ? `C_DECOUP_${ic}` : nextId('C')
     const hintStyle = pick(r, ['refdes', 'word', 'none'])
-    const hint = hintStyle === 'refdes' ? ` (${ic})`
-      : hintStyle === 'word' ? ` (${pick(r, ['MCU', 'Sensor', 'Relay', 'Reg'])})` : ''
-    addNode(cId, pick(r, ['capacitor', 'passive']), `100nF Decoupling Cap${hint}`, [{ id: 'P', label: '+' }, { id: 'N', label: '-' }])
-    const icRail = nets.get(mainRail)!.connections.some(c => c.startsWith(ic + '.')) ? mainRail
-      : (rail3v3 && nets.get(rail3v3)!.connections.some(c => c.startsWith(ic + '.'))) ? rail3v3 : mainRail
+    const hint =
+      hintStyle === 'refdes'
+        ? ` (${ic})`
+        : hintStyle === 'word'
+          ? ` (${pick(r, ['MCU', 'Sensor', 'Relay', 'Reg'])})`
+          : ''
+    addNode(cId, pick(r, ['capacitor', 'passive']), `100nF Decoupling Cap${hint}`, [
+      { id: 'P', label: '+' },
+      { id: 'N', label: '-' },
+    ])
+    const icRail = nets.get(mainRail)!.connections.some((c) => c.startsWith(ic + '.'))
+      ? mainRail
+      : rail3v3 && nets.get(rail3v3)!.connections.some((c) => c.startsWith(ic + '.'))
+        ? rail3v3
+        : mainRail
     conn(icRail, cId, 'P')
     conn(gnd, cId, 'N')
   }
@@ -392,7 +627,11 @@ function synthNetlist(r: Rng): Netlist {
     for (const which of ['SDA', 'SCL']) {
       const rid = nextId('R')
       addNode(rid, 'passive', `4.7kohm I2C ${which} pull-up`, [{ id: 'A' }, { id: 'B' }])
-      const loop = net(`net_i2c_${which.toLowerCase()}_loop`, pick(r, ['data', 'signal']), `I2C ${which}`)
+      const loop = net(
+        `net_i2c_${which.toLowerCase()}_loop`,
+        pick(r, ['data', 'signal']),
+        `I2C ${which}`,
+      )
       conn(mainRail, rid, 'A')
       conn(loop, rid, 'A')
       conn(loop, rid, 'B')
@@ -406,7 +645,11 @@ function synthNetlist(r: Rng): Netlist {
     conn(gnd, pid, '3')
     if (hasMcu) {
       const a = takeAnalog()
-      if (a) { const nw = net('net_pot', 'signal', 'Pot Wiper'); conn(nw, pid, '2'); conn(nw, mcuId, a) }
+      if (a) {
+        const nw = net('net_pot', 'signal', 'Pot Wiper')
+        conn(nw, pid, '2')
+        conn(nw, mcuId, a)
+      }
     }
   }
   if (chance(r, 0.05)) {
@@ -419,33 +662,51 @@ function synthNetlist(r: Rng): Netlist {
   // ── Programming header (should be omitted by layout) ──
   if (hasMcu && chance(r, 0.2)) {
     const hId = nextId('J')
-    addNode(hId, pick(r, ['header', 'connector']), pick(r, ['ICSP Programming Header', 'SWD Debug Header']),
-      [{ id: '1', label: 'MISO' }, { id: '2', label: 'VCC' }, { id: '3', label: 'SCK' }, { id: '4', label: 'GND' }])
-    conn(mainRail, hId, '2'); conn(gnd, hId, '4')
+    addNode(
+      hId,
+      pick(r, ['header', 'connector']),
+      pick(r, ['ICSP Programming Header', 'SWD Debug Header']),
+      [
+        { id: '1', label: 'MISO' },
+        { id: '2', label: 'VCC' },
+        { id: '3', label: 'SCK' },
+        { id: '4', label: 'GND' },
+      ],
+    )
+    conn(mainRail, hId, '2')
+    conn(gnd, hId, '4')
   }
 
   // ── Mechanical / non-electrical (should be omitted by layout) ──
   if (chance(r, 0.15)) {
     const mId = pick(r, ['TUBE1', 'ENC1', 'M_MOUNT1'])
-    addNode(mId, pick(r, ['tubing', 'enclosure', 'other']),
+    addNode(
+      mId,
+      pick(r, ['tubing', 'enclosure', 'other']),
       pick(r, ['Silicone Tubing 6mm (1m)', 'Project Enclosure (ABS)', 'Mounting Bracket Kit']),
-      chance(r, 0.5) ? [] : [{ id: '1' }])
+      chance(r, 0.5) ? [] : [{ id: '1' }],
+    )
   }
 
   // ── Fragment the VIN rail sometimes (round-9 union-find case) ──
-  const netList = [...nets.values()].filter(n => n.connections.length >= 2)
+  const netList = [...nets.values()].filter((n) => n.connections.length >= 2)
   if (chance(r, 0.3)) {
-    const vinNet = netList.find(n => n.id === 'net_vin')
+    const vinNet = netList.find((n) => n.id === 'net_vin')
     if (vinNet && vinNet.connections.length >= 3) {
       const shared = vinNet.connections[0]
       const movedConns = vinNet.connections.splice(Math.ceil(vinNet.connections.length / 2))
-      netList.push({ id: 'net_vin_b', type: 'power', label: chance(r, 0.5) ? vinNet.label : 'VIN Feed B', connections: [shared, ...movedConns] })
+      netList.push({
+        id: 'net_vin_b',
+        type: 'power',
+        label: chance(r, 0.5) ? vinNet.label : 'VIN Feed B',
+        connections: [shared, ...movedConns],
+      })
     }
   }
 
   // ── Occasional pin-part case jitter on connections (LLM sloppiness) ──
   for (const n of netList) {
-    n.connections = n.connections.map(c => {
+    n.connections = n.connections.map((c) => {
       if (!chance(r, 0.04)) return c
       const [nid, pid] = c.split('.')
       return pid ? `${nid}.${chance(r, 0.5) ? pid.toLowerCase() : pid.toUpperCase()}` : c
@@ -465,8 +726,8 @@ function synthNetlist(r: Rng): Netlist {
   for (const n of netList) {
     for (const c of n.connections) {
       const [nid, pid] = c.split('.')
-      const node = nodes.find(nd => nd.id === nid)
-      if (!node || !node.pins.some(p => p.id.toLowerCase() === (pid || '').toLowerCase())) {
+      const node = nodes.find((nd) => nd.id === nid)
+      if (!node || !node.pins.some((p) => p.id.toLowerCase() === (pid || '').toLowerCase())) {
         throw new Error(`GENERATOR-BUG: dangling connection ${c} in net ${n.id}`)
       }
     }
@@ -477,9 +738,21 @@ function synthNetlist(r: Rng): Netlist {
 // ─── Fixture mutation ─────────────────────────────────────────────────────────
 
 const FIXTURES = [
-  'demo-netlist', 'fixture-netlist', 'live-current', 'live2', 'live3', 'live4',
-  'live5', 'live6', 'mech-netlist', 'regen-live', 'repro-issues',
-  'round2-netlist', 'round3-netlist', 'round4-netlist', 'stress-netlist',
+  'demo-netlist',
+  'fixture-netlist',
+  'live-current',
+  'live2',
+  'live3',
+  'live4',
+  'live5',
+  'live6',
+  'mech-netlist',
+  'regen-live',
+  'repro-issues',
+  'round2-netlist',
+  'round3-netlist',
+  'round4-netlist',
+  'stress-netlist',
 ]
 const here = fileURLToPath(new URL('.', import.meta.url))
 const fixtureCache = new Map<string, Netlist>()
@@ -517,7 +790,7 @@ function mutateNetlist(r: Rng, base: Netlist): Netlist {
     if (op === 'rename') {
       // Consistent global id rename: bump every trailing number by a fixed offset.
       const off = int(r, 1, 7)
-      const ren = (id: string) => id.replace(/(\d+)$/, d => String(parseInt(d, 10) + off))
+      const ren = (id: string) => id.replace(/(\d+)$/, (d) => String(parseInt(d, 10) + off))
       const map = new Map<string, string>(nl.nodes.map((n: any) => [n.id, ren(n.id)]))
       for (const n of nl.nodes) n.id = map.get(n.id)!
       for (const net of nl.nets) {
@@ -530,7 +803,10 @@ function mutateNetlist(r: Rng, base: Netlist): Netlist {
       // leaves them stale (realistic LLM sloppiness).
       if (chance(r, 0.5)) {
         for (const n of nl.nodes) {
-          n.label = (n.label || '').replace(/\(([A-Za-z]{1,4}\d+)\)/g, (s: string, id: string) => `(${map.get(id) ?? id})`)
+          n.label = (n.label || '').replace(
+            /\(([A-Za-z]{1,4}\d+)\)/g,
+            (s: string, id: string) => `(${map.get(id) ?? id})`,
+          )
         }
       }
     } else if (op === 'typeswap') {
@@ -543,9 +819,12 @@ function mutateNetlist(r: Rng, base: Netlist): Netlist {
         if (!chance(r, 0.4)) continue
         const style = pick(r, ['upper', 'title', 'paren', 'longer'])
         if (style === 'upper') n.label = (n.label || '').toUpperCase()
-        else if (style === 'title') n.label = (n.label || '').toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())
-        else if (style === 'paren') n.label = `${n.label} (${pick(r, ['rev B', '5V version', 'JLC-P/N 0402', 'through-hole'])})`
-        else n.label = `${n.label} ${pick(r, ['Module Assembly', 'with Header Pins', '- Waterproof Probe'])}`
+        else if (style === 'title')
+          n.label = (n.label || '').toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())
+        else if (style === 'paren')
+          n.label = `${n.label} (${pick(r, ['rev B', '5V version', 'JLC-P/N 0402', 'through-hole'])})`
+        else
+          n.label = `${n.label} ${pick(r, ['Module Assembly', 'with Header Pins', '- Waterproof Probe'])}`
       }
     } else if (op === 'shuffle') {
       shuffle(r, nl.nodes)
@@ -556,11 +835,19 @@ function mutateNetlist(r: Rng, base: Netlist): Netlist {
       for (const n of nl.nets) {
         if (!chance(r, 0.5)) continue
         n.label = chance(r, 0.5)
-          ? (n.label || n.id).replace(/\s*\([^)]*\)/g, '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '')
-          : (n.label || n.id).toLowerCase().replace(/[_-]+/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())
+          ? (n.label || n.id)
+              .replace(/\s*\([^)]*\)/g, '')
+              .trim()
+              .toUpperCase()
+              .replace(/[^A-Z0-9]+/g, '_')
+              .replace(/^_|_$/g, '')
+          : (n.label || n.id)
+              .toLowerCase()
+              .replace(/[_-]+/g, ' ')
+              .replace(/\b\w/g, (c: string) => c.toUpperCase())
       }
     } else if (op === 'dropsides') {
-      for (const n of nl.nodes) for (const p of (n.pins ?? [])) delete p.side
+      for (const n of nl.nodes) for (const p of n.pins ?? []) delete p.side
     }
   }
   return nl
@@ -615,11 +902,15 @@ for (let i = 0; i < N; i++) {
     }
     const file = `${failDir}/${SEED}-${name.replace(/[^\w()-]/g, '_')}.json`
     writeFileSync(file, JSON.stringify({ ...netlist, _failures: fails }, null, 1))
-    console.log(`FAIL ${name}: ${fails.length} defect(s) — ${fails.slice(0, 3).join(' | ')}${fails.length > 3 ? ' …' : ''}`)
+    console.log(
+      `FAIL ${name}: ${fails.length} defect(s) — ${fails.slice(0, 3).join(' | ')}${fails.length > 3 ? ' …' : ''}`,
+    )
   }
 }
 const dt = ((Date.now() - t0) / 1000).toFixed(1)
-console.log(`\n${N} cases (${MODE}, seed ${SEED}) in ${dt}s — ${failures} failing case(s), rate ${(failures / N * 100).toFixed(2)}%`)
+console.log(
+  `\n${N} cases (${MODE}, seed ${SEED}) in ${dt}s — ${failures} failing case(s), rate ${((failures / N) * 100).toFixed(2)}%`,
+)
 if (failKinds.size) {
   console.log('defect kinds:', [...failKinds.entries()].map(([k, v]) => `${k}×${v}`).join(', '))
   console.log(`repros dumped to scripts/fuzz-fails/`)

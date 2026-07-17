@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import {
-  resetAccessDenied,
-  subscribeAccessDenied,
-  getAccessDenied,
-} from '../../lib/adminApi'
+import { resetAccessDenied, subscribeAccessDenied, getAccessDenied } from '../../lib/adminApi'
 import AdminLogin from './AdminLogin'
 import './admin.css'
 
@@ -48,7 +44,9 @@ export default function AdminKeyGate() {
     }
   }, [])
 
-  useEffect(() => { void checkAuth() }, [checkAuth])
+  useEffect(() => {
+    void checkAuth()
+  }, [checkAuth])
 
   // If a child page hits a 401 mid-session (cookie expired), the shared
   // adminApi flag flips. Watching the flag lets us drop back to the login
@@ -72,15 +70,27 @@ export default function AdminKeyGate() {
   }, [])
 
   if (auth === 'checking') {
-    return <div className="admin-denied"><p>Loading…</p></div>
+    return (
+      <div className="admin-denied">
+        <p>Loading…</p>
+      </div>
+    )
   }
 
   if (auth === 'unauthenticated') {
-    return <AdminLogin onSuccess={() => { void checkAuth() }} />
+    return (
+      <AdminLogin
+        onSuccess={() => {
+          void checkAuth()
+        }}
+      />
+    )
   }
 
   const today = new Date().toLocaleDateString(undefined, {
-    year: 'numeric', month: 'short', day: 'numeric',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
   })
 
   // We build NavLink targets relative to the dynamic mount path so the

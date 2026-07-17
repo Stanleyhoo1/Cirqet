@@ -15,32 +15,38 @@ const SUPPLIERS: Supplier[] = [
   {
     name: 'DigiKey',
     kind: 'live',
-    blurb: 'The broadest distributor catalog in North America. Full parametric data, deep stock on semiconductors and passives.',
+    blurb:
+      'The broadest distributor catalog in North America. Full parametric data, deep stock on semiconductors and passives.',
   },
   {
     name: 'Mouser',
     kind: 'live',
-    blurb: 'Strong coverage of new-release semiconductors and dev tools, with same-day shipping on most in-stock parts.',
+    blurb:
+      'Strong coverage of new-release semiconductors and dev tools, with same-day shipping on most in-stock parts.',
   },
   {
     name: 'Farnell / element14',
     kind: 'live',
-    blurb: 'European distribution with excellent passives and electromechanical coverage, plus strong datasheet metadata.',
+    blurb:
+      'European distribution with excellent passives and electromechanical coverage, plus strong datasheet metadata.',
   },
   {
     name: 'RS Components',
     kind: 'live',
-    blurb: 'Industrial and automation parts. Queried through the Nexar/Octopart graph for pricing and availability.',
+    blurb:
+      'Industrial and automation parts. Queried through the Nexar/Octopart graph for pricing and availability.',
   },
   {
     name: 'LCSC',
     kind: 'live',
-    blurb: 'Low-cost passives and JLCPCB-compatible parts. The go-to for cost-optimizing a BOM without changing the design.',
+    blurb:
+      'Low-cost passives and JLCPCB-compatible parts. The go-to for cost-optimizing a BOM without changing the design.',
   },
   {
     name: 'TME',
     kind: 'live',
-    blurb: 'Central-European distributor with a deep connectors and electromechanical range and fast EU shipping.',
+    blurb:
+      'Central-European distributor with a deep connectors and electromechanical range and fast EU shipping.',
   },
   {
     name: 'Adafruit',
@@ -50,12 +56,14 @@ const SUPPLIERS: Supplier[] = [
   {
     name: 'SparkFun',
     kind: 'catalog',
-    blurb: 'Prototyping boards and breakout modules, indexed in our component database for search and BOM building.',
+    blurb:
+      'Prototyping boards and breakout modules, indexed in our component database for search and BOM building.',
   },
   {
     name: 'Seeed Studio',
     kind: 'catalog',
-    blurb: 'The Grove ecosystem and Seeed modules, indexed for search alongside the live distributor feeds.',
+    blurb:
+      'The Grove ecosystem and Seeed modules, indexed for search alongside the live distributor feeds.',
   },
   {
     name: 'Pololu',
@@ -78,10 +86,9 @@ export default function Suppliers() {
           <p className="pcb-label">Suppliers</p>
           <h1 className="pcb-section-title">One search, ten catalogs.</h1>
           <p className="pcb-section-body">
-            Every BOM is sourced across the distributors below. Live suppliers
-            are queried at search time for current stock and pricing; catalog
-            suppliers are indexed into our component database so their parts
-            show up in the same search.
+            Every BOM is sourced across the distributors below. Live suppliers are queried at search
+            time for current stock and pricing; catalog suppliers are indexed into our component
+            database so their parts show up in the same search.
           </p>
         </div>
       </section>
@@ -109,25 +116,23 @@ export default function Suppliers() {
           <div className="supplier-note">
             <h3>Live stock and pricing</h3>
             <p>
-              When the agent sources a part, live suppliers are queried in
-              parallel at that moment. What you see in the BOM is what the
-              distributor is quoting right now, not a cached snapshot.
+              When the agent sources a part, live suppliers are queried in parallel at that moment.
+              What you see in the BOM is what the distributor is quoting right now, not a cached
+              snapshot.
             </p>
           </div>
           <div className="supplier-note">
             <h3>Compatibility-checked</h3>
             <p>
-              Results from every supplier are normalized into one schema, so
-              voltage, protocol, and footprint checks work the same whether a
-              part came from DigiKey or LCSC.
+              Results from every supplier are normalized into one schema, so voltage, protocol, and
+              footprint checks work the same whether a part came from DigiKey or LCSC.
             </p>
           </div>
           <div className="supplier-note">
             <h3>One checkout</h3>
             <p>
-              The final BOM is grouped into per-supplier carts, priced and
-              stock-checked, so ordering across three distributors is still
-              one step.
+              The final BOM is grouped into per-supplier carts, priced and stock-checked, so
+              ordering across three distributors is still one step.
             </p>
           </div>
         </div>

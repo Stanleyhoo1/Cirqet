@@ -41,7 +41,12 @@ interface AdminStats {
   }
 }
 
-function StatCard({ label, value, sub, warn }: {
+function StatCard({
+  label,
+  value,
+  sub,
+  warn,
+}: {
   label: string
   value: number | string
   sub?: string
@@ -69,7 +74,10 @@ function relativeFromNow(iso: string | null): string {
   const ts = new Date(iso).getTime()
   if (!Number.isFinite(ts)) return '-'
   const diff = Date.now() - ts
-  const sec = 1000, min = 60 * sec, hr = 60 * min, day = 24 * hr
+  const sec = 1000,
+    min = 60 * sec,
+    hr = 60 * min,
+    day = 24 * hr
   if (diff < min) return 'just now'
   if (diff < hr) return `${Math.floor(diff / min)}m ago`
   if (diff < day) return `${Math.floor(diff / hr)}h ago`
@@ -112,7 +120,9 @@ export default function Dashboard() {
     }
   }, [])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
 
   // Tick once a second for the "last updated" counter.
   useEffect(() => {
@@ -132,9 +142,7 @@ export default function Dashboard() {
   const db = stats?.database_health
 
   const activationRate =
-    u && u.total_users > 0
-      ? Math.round((u.activated / u.total_users) * 100)
-      : 0
+    u && u.total_users > 0 ? Math.round((u.activated / u.total_users) * 100) : 0
 
   return (
     <>
@@ -145,7 +153,9 @@ export default function Dashboard() {
           <button
             type="button"
             className="admin-btn admin-btn-primary"
-            onClick={() => { void refresh() }}
+            onClick={() => {
+              void refresh()
+            }}
             disabled={loading}
           >
             {loading ? 'Refreshing…' : 'Refresh'}
@@ -153,7 +163,11 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {error ? <div className="admin-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="admin-error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       {/* Section 1 — Users */}
       <section className="admin-section">
@@ -196,7 +210,11 @@ export default function Dashboard() {
               </thead>
               <tbody>
                 {(s?.top_queries ?? []).length === 0 ? (
-                  <tr><td colSpan={2} className="admin-table-empty">No searches yet.</td></tr>
+                  <tr>
+                    <td colSpan={2} className="admin-table-empty">
+                      No searches yet.
+                    </td>
+                  </tr>
                 ) : (
                   s!.top_queries.map((q, i) => (
                     <tr key={`${q.query}-${i}`}>
@@ -239,7 +257,11 @@ export default function Dashboard() {
               </thead>
               <tbody>
                 {(db?.per_supplier ?? []).length === 0 ? (
-                  <tr><td colSpan={4} className="admin-table-empty">No supplier data.</td></tr>
+                  <tr>
+                    <td colSpan={4} className="admin-table-empty">
+                      No supplier data.
+                    </td>
+                  </tr>
                 ) : (
                   db!.per_supplier.map((row) => {
                     const status = supplierStatus(row.last_synced_at)
@@ -248,7 +270,9 @@ export default function Dashboard() {
                         <td>{row.supplier}</td>
                         <td className="num">{row.component_count.toLocaleString()}</td>
                         <td>{relativeFromNow(row.last_synced_at)}</td>
-                        <td><span className={status.cls}>{status.label}</span></td>
+                        <td>
+                          <span className={status.cls}>{status.label}</span>
+                        </td>
                       </tr>
                     )
                   })

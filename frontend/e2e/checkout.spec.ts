@@ -4,7 +4,10 @@ import { mockApi, seedCart, TEST_USER, CART_ITEMS } from './support/mocks'
 test.describe('Checkout (sourcing list)', () => {
   test('shows the empty state when nothing is selected', async ({ page }) => {
     await mockApi(page, { user: TEST_USER })
-    await seedCart(page, CART_ITEMS.map((it) => ({ ...it, selected: false })))
+    await seedCart(
+      page,
+      CART_ITEMS.map((it) => ({ ...it, selected: false })),
+    )
     await page.goto('/checkout')
 
     await expect(page.getByText('Nothing selected')).toBeVisible()
@@ -21,10 +24,7 @@ test.describe('Checkout (sourcing list)', () => {
 
     const buyLink = page.getByRole('link', { name: 'Buy on Mouser ↗' })
     await expect(buyLink).toBeVisible()
-    await expect(buyLink).toHaveAttribute(
-      'href',
-      'https://example.com/mouser/esp32-wroom-32e',
-    )
+    await expect(buyLink).toHaveAttribute('href', 'https://example.com/mouser/esp32-wroom-32e')
   })
 
   test('exports the sourcing list as CSV', async ({ page }) => {

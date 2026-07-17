@@ -9,7 +9,13 @@ export interface SkeletonProps {
 }
 
 /** A pulsing gray block used as a loading placeholder. */
-export function Skeleton({ width = '100%', height = 14, radius = 6, className, style }: SkeletonProps) {
+export function Skeleton({
+  width = '100%',
+  height = 14,
+  radius = 6,
+  className,
+  style,
+}: SkeletonProps) {
   const cls = `ui-skeleton${className ? ` ${className}` : ''}`
   return (
     <span

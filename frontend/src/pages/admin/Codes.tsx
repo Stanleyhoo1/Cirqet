@@ -41,7 +41,11 @@ function fmtDateTime(iso: string | null): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '-'
   return d.toLocaleString(undefined, {
-    year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
   })
 }
 
@@ -79,7 +83,9 @@ export default function AdminCodes() {
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const totalActive = useMemo(() => codes.filter((c) => c.is_active).length, [codes])
 
@@ -100,10 +106,9 @@ export default function AdminCodes() {
 
   const handleExpireCheck = async () => {
     try {
-      const res = await adminFetchJson<{ downgraded_count: number }>(
-        '/admin/codes/expire-check',
-        { method: 'POST' },
-      )
+      const res = await adminFetchJson<{ downgraded_count: number }>('/admin/codes/expire-check', {
+        method: 'POST',
+      })
       const n = res.downgraded_count
       setToast(`${n} user${n === 1 ? '' : 's'} downgraded to free`)
     } catch (err) {
@@ -119,7 +124,9 @@ export default function AdminCodes() {
 
       <div className="admin-codes-bar">
         <div className="admin-codes-summary">
-          {loading ? '- codes' : (
+          {loading ? (
+            '- codes'
+          ) : (
             <>
               <strong>{codes.length.toLocaleString()}</strong> code{codes.length === 1 ? '' : 's'},{' '}
               <strong>{totalActive.toLocaleString()}</strong> active
@@ -135,7 +142,11 @@ export default function AdminCodes() {
         </button>
       </div>
 
-      {error ? <div className="admin-error" role="alert">{error}</div> : null}
+      {error ? (
+        <div className="admin-error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       <div className="admin-table-wrap">
         <div className="admin-table-scroll">
@@ -155,9 +166,17 @@ export default function AdminCodes() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={9} className="admin-table-empty">Loading…</td></tr>
+                <tr>
+                  <td colSpan={9} className="admin-table-empty">
+                    Loading…
+                  </td>
+                </tr>
               ) : codes.length === 0 ? (
-                <tr><td colSpan={9} className="admin-table-empty">No codes generated yet.</td></tr>
+                <tr>
+                  <td colSpan={9} className="admin-table-empty">
+                    No codes generated yet.
+                  </td>
+                </tr>
               ) : (
                 codes.map((c) => {
                   const limit = c.max_redemptions == null ? '∞' : c.max_redemptions.toLocaleString()
@@ -165,10 +184,14 @@ export default function AdminCodes() {
                   const isBusy = busyId === c.id
                   return (
                     <tr key={c.id} className={c.is_active ? undefined : 'admin-row-inactive'}>
-                      <td><CodeCell code={c.code} /></td>
+                      <td>
+                        <CodeCell code={c.code} />
+                      </td>
                       <td className="admin-codes-desc">{c.description || '-'}</td>
                       <td>
-                        <span className={`admin-pill ${c.tier === 'pro' ? 'admin-pill-blue' : 'admin-pill-purple'}`}>
+                        <span
+                          className={`admin-pill ${c.tier === 'pro' ? 'admin-pill-blue' : 'admin-pill-purple'}`}
+                        >
                           {c.tier === 'pro' ? 'Pro' : 'Teams'}
                         </span>
                       </td>
@@ -177,7 +200,9 @@ export default function AdminCodes() {
                       <td className="num">{limit}</td>
                       <td>{c.expires_at ? fmtDate(c.expires_at) : 'Never'}</td>
                       <td>
-                        <span className={`admin-pill ${c.is_active ? 'admin-pill-green' : 'admin-pill-grey'}`}>
+                        <span
+                          className={`admin-pill ${c.is_active ? 'admin-pill-green' : 'admin-pill-grey'}`}
+                        >
                           {c.is_active ? 'Active' : 'Inactive'}
                         </span>
                       </td>
@@ -194,7 +219,9 @@ export default function AdminCodes() {
                           <button
                             type="button"
                             className="admin-btn admin-btn-sm"
-                            onClick={() => { void handleToggleActive(c) }}
+                            onClick={() => {
+                              void handleToggleActive(c)
+                            }}
                             disabled={isBusy}
                           >
                             {isBusy ? '…' : c.is_active ? 'Deactivate' : 'Reactivate'}
@@ -219,7 +246,11 @@ export default function AdminCodes() {
         </span>
       </div>
 
-      {toast ? <div className="admin-toast" role="status">{toast}</div> : null}
+      {toast ? (
+        <div className="admin-toast" role="status">
+          {toast}
+        </div>
+      ) : null}
 
       {generateOpen ? (
         <GenerateCodesModal
@@ -235,17 +266,11 @@ export default function AdminCodes() {
       ) : null}
 
       {generatedBatch ? (
-        <GeneratedCodesPanel
-          batch={generatedBatch}
-          onClose={() => setGeneratedBatch(null)}
-        />
+        <GeneratedCodesPanel batch={generatedBatch} onClose={() => setGeneratedBatch(null)} />
       ) : null}
 
       {redemptionsFor ? (
-        <RedemptionsPanel
-          code={redemptionsFor}
-          onClose={() => setRedemptionsFor(null)}
-        />
+        <RedemptionsPanel code={redemptionsFor} onClose={() => setRedemptionsFor(null)} />
       ) : null}
     </>
   )
@@ -261,7 +286,9 @@ function CodeCell({ code }: { code: string }) {
       await navigator.clipboard.writeText(code)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
-    } catch { /* clipboard refused (insecure context) — silent */ }
+    } catch {
+      /* clipboard refused (insecure context) — silent */
+    }
   }
   return (
     <button
@@ -321,9 +348,7 @@ function GenerateCodesModal({
         max_redemptions: maxRedemptions.trim() ? Number(maxRedemptions) : null,
         // Datetime input gives YYYY-MM-DD; parse to a midnight UTC ISO so
         // the backend stores a real timestamp.
-        expires_at: expiresAt
-          ? new Date(`${expiresAt}T23:59:59`).toISOString()
-          : null,
+        expires_at: expiresAt ? new Date(`${expiresAt}T23:59:59`).toISOString() : null,
         created_by: createdBy.trim() || null,
         quantity: qty,
       }
@@ -332,7 +357,7 @@ function GenerateCodesModal({
         body: JSON.stringify(body),
       })
       if (!res.ok) throw new Error(`Generate failed (${res.status})`)
-      const data = await res.json() as { codes: AdminCodeRow[] }
+      const data = (await res.json()) as { codes: AdminCodeRow[] }
       onGenerated(data.codes)
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Generate failed')
@@ -366,7 +391,9 @@ function GenerateCodesModal({
               <select
                 className="admin-select"
                 value={tier}
-                onChange={(e: ChangeEvent<HTMLSelectElement>) => setTier(e.target.value as 'pro' | 'teams')}
+                onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                  setTier(e.target.value as 'pro' | 'teams')
+                }
               >
                 <option value="pro">Pro</option>
                 <option value="teams">Teams</option>
@@ -434,10 +461,16 @@ function GenerateCodesModal({
             </label>
           </div>
 
-          {err ? <div className="admin-error" role="alert">{err}</div> : null}
+          {err ? (
+            <div className="admin-error" role="alert">
+              {err}
+            </div>
+          ) : null}
 
           <div className="admin-modal-foot">
-            <button type="button" className="admin-btn admin-btn-sm" onClick={onClose}>Cancel</button>
+            <button type="button" className="admin-btn admin-btn-sm" onClick={onClose}>
+              Cancel
+            </button>
             <button
               type="submit"
               className="admin-btn admin-btn-primary admin-btn-sm"
@@ -455,13 +488,7 @@ function GenerateCodesModal({
 /* ------------------------------------------------------------------------ */
 /* Generated codes panel — copyable list shown post-generate                 */
 /* ------------------------------------------------------------------------ */
-function GeneratedCodesPanel({
-  batch,
-  onClose,
-}: {
-  batch: AdminCodeRow[]
-  onClose: () => void
-}) {
+function GeneratedCodesPanel({ batch, onClose }: { batch: AdminCodeRow[]; onClose: () => void }) {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [copiedAll, setCopiedAll] = useState(false)
 
@@ -470,7 +497,9 @@ function GeneratedCodesPanel({
       await navigator.clipboard.writeText(code)
       setCopiedId(id)
       window.setTimeout(() => setCopiedId(null), 1500)
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   const copyAll = async () => {
@@ -478,16 +507,18 @@ function GeneratedCodesPanel({
       await navigator.clipboard.writeText(batch.map((c) => c.code).join('\n'))
       setCopiedAll(true)
       window.setTimeout(() => setCopiedAll(false), 1500)
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   return (
     <div className="admin-modal-backdrop" role="dialog" aria-modal="true">
       <div className="admin-modal admin-codes-modal" onClick={(e) => e.stopPropagation()}>
-        <h3 className="admin-modal-title">Generated {batch.length} code{batch.length === 1 ? '' : 's'}</h3>
-        <p className="admin-modal-sub">
-          Copy these now. They're listed in the table below too.
-        </p>
+        <h3 className="admin-modal-title">
+          Generated {batch.length} code{batch.length === 1 ? '' : 's'}
+        </h3>
+        <p className="admin-modal-sub">Copy these now. They're listed in the table below too.</p>
         <ul className="admin-codes-generated-list">
           {batch.map((c) => (
             <li key={c.id}>
@@ -495,7 +526,9 @@ function GeneratedCodesPanel({
               <button
                 type="button"
                 className="admin-btn admin-btn-sm"
-                onClick={() => { void copyOne(c.id, c.code) }}
+                onClick={() => {
+                  void copyOne(c.id, c.code)
+                }}
               >
                 {copiedId === c.id ? 'Copied' : 'Copy'}
               </button>
@@ -506,11 +539,17 @@ function GeneratedCodesPanel({
           <button
             type="button"
             className="admin-btn admin-btn-sm"
-            onClick={() => { void copyAll() }}
+            onClick={() => {
+              void copyAll()
+            }}
           >
             {copiedAll ? 'Copied all ✓' : 'Copy All'}
           </button>
-          <button type="button" className="admin-btn admin-btn-primary admin-btn-sm" onClick={onClose}>
+          <button
+            type="button"
+            className="admin-btn admin-btn-primary admin-btn-sm"
+            onClick={onClose}
+          >
             Done
           </button>
         </div>
@@ -522,22 +561,22 @@ function GeneratedCodesPanel({
 /* ------------------------------------------------------------------------ */
 /* Redemptions slide-over                                                    */
 /* ------------------------------------------------------------------------ */
-function RedemptionsPanel({
-  code,
-  onClose,
-}: {
-  code: AdminCodeRow
-  onClose: () => void
-}) {
+function RedemptionsPanel({ code, onClose }: { code: AdminCodeRow; onClose: () => void }) {
   const [rows, setRows] = useState<AdminRedemptionRow[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
     adminFetchJson<{ redemptions: AdminRedemptionRow[] }>(`/admin/codes/${code.id}/redemptions`)
-      .then((data) => { if (!cancelled) setRows(data.redemptions) })
-      .catch((e: Error) => { if (!cancelled) setErr(e.message) })
-    return () => { cancelled = true }
+      .then((data) => {
+        if (!cancelled) setRows(data.redemptions)
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setErr(e.message)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [code.id])
 
   return (

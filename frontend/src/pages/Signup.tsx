@@ -14,7 +14,10 @@ export default function Signup() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
 
-  useDocumentMeta('Create your account', 'Create a free CirqetAI account to generate AI-powered BOMs, save parts, and source components across every supplier.')
+  useDocumentMeta(
+    'Create your account',
+    'Create a free CirqetAI account to generate AI-powered BOMs, save parts, and source components across every supplier.',
+  )
 
   // Where to send the user after a successful signup. Honors `?redirect=`
   // (must be path-relative — no off-site redirects), with optional
@@ -62,7 +65,9 @@ export default function Signup() {
       return
     }
     if (!PASSWORD_RE.test(password)) {
-      setError('Password must be at least 12 characters and include a lowercase letter, uppercase letter, number, and symbol.')
+      setError(
+        'Password must be at least 12 characters and include a lowercase letter, uppercase letter, number, and symbol.',
+      )
       return
     }
     if (password !== confirm) {
@@ -89,14 +94,20 @@ export default function Signup() {
     <AuthLayout
       title="Create your account"
       subtitle="Sign up to start sourcing parts with CirqetAI."
-      footer={<>Already have an account? <Link to="/login">Sign in</Link></>}
+      footer={
+        <>
+          Already have an account? <Link to="/login">Sign in</Link>
+        </>
+      }
     >
       <SocialButtons onSelect={handleSocial} />
       <AuthDivider />
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="auth-field">
-          <label className="auth-label" htmlFor="signup-name">Full name</label>
+          <label className="auth-label" htmlFor="signup-name">
+            Full name
+          </label>
           <input
             id="signup-name"
             className="auth-input"
@@ -110,7 +121,9 @@ export default function Signup() {
         </div>
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor="signup-email">Email</label>
+          <label className="auth-label" htmlFor="signup-email">
+            Email
+          </label>
           <input
             id="signup-email"
             className="auth-input"
@@ -124,7 +137,9 @@ export default function Signup() {
         </div>
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor="signup-password">Password</label>
+          <label className="auth-label" htmlFor="signup-password">
+            Password
+          </label>
           <input
             id="signup-password"
             className="auth-input"
@@ -138,7 +153,9 @@ export default function Signup() {
         </div>
 
         <div className="auth-field">
-          <label className="auth-label" htmlFor="signup-confirm">Confirm password</label>
+          <label className="auth-label" htmlFor="signup-confirm">
+            Confirm password
+          </label>
           <input
             id="signup-confirm"
             className="auth-input"
@@ -158,13 +175,16 @@ export default function Signup() {
             onChange={(e) => setMarketingOptIn(e.target.checked)}
           />
           <span className="auth-consent-text">
-            <strong>Send me product updates and tips by email.</strong> Occasional only:
-            new features, sourcing tricks, and the rare announcement. You can unsubscribe
-            any time.
+            <strong>Send me product updates and tips by email.</strong> Occasional only: new
+            features, sourcing tricks, and the rare announcement. You can unsubscribe any time.
           </span>
         </label>
 
-        {error ? <div className="auth-error" role="alert">{error}</div> : null}
+        {error ? (
+          <div className="auth-error" role="alert">
+            {error}
+          </div>
+        ) : null}
 
         <button type="submit" className="auth-submit" disabled={submitting}>
           {submitting ? 'Creating account…' : 'Create account'}

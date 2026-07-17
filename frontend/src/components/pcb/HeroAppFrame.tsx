@@ -117,12 +117,12 @@ export default function HeroAppFrame() {
           <div className="haf-chat-head">cirqet agent</div>
           <div className="haf-msgs">
             <p className="haf-msg haf-msg--user">
-              Solar-powered ESP32 weather station: temp, humidity and pressure
-              logging, runs off a LiPo outdoors.
+              Solar-powered ESP32 weather station: temp, humidity and pressure logging, runs off a
+              LiPo outdoors.
             </p>
             <p className="haf-msg haf-msg--agent">
-              Sourced all 6 parts across 3 distributors, everything in stock.
-              Swapped in the AHT20 to bring the build to <strong>$11.10</strong>.
+              Sourced all 6 parts across 3 distributors, everything in stock. Swapped in the AHT20
+              to bring the build to <strong>$11.10</strong>.
             </p>
           </div>
           <div className="haf-input">

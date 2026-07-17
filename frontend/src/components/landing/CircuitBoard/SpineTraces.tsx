@@ -4,12 +4,7 @@
  *  by each row's ::before rule in circuitBoard.css. */
 export default function SpineTraces() {
   return (
-    <svg
-      className="board-spine"
-      viewBox="0 0 24 100"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
+    <svg className="board-spine" viewBox="0 0 24 100" preserveAspectRatio="none" aria-hidden="true">
       <path className="board-spine-bus" d="M12 0 V100" />
       <path className="board-spine-flow" d="M12 0 V100" pathLength={300} />
     </svg>

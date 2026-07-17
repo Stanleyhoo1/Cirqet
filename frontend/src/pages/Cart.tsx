@@ -8,7 +8,15 @@ import './cart.css'
 const fmt = (n: number) => `$${n.toFixed(2)}`
 
 const TrashIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="M4 7h16" />
     <path d="M10 11v6M14 11v6" />
     <path d="M6 7v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7" />
@@ -59,7 +67,6 @@ export default function Cart() {
     }
   }, [items])
 
-
   if (items.length === 0) {
     return (
       <div className="cart-page-shell">
@@ -90,7 +97,9 @@ export default function Cart() {
                 }}
                 onChange={toggleAll}
               />
-              <span>Select all ({items.length} {items.length === 1 ? 'item' : 'items'})</span>
+              <span>
+                Select all ({items.length} {items.length === 1 ? 'item' : 'items'})
+              </span>
             </label>
             <button type="button" className="cart-clear-btn" onClick={clearCart}>
               Clear cart
@@ -124,9 +133,11 @@ export default function Cart() {
               </label>
 
               <div className="cart-line-image" aria-hidden="true">
-                {it.imageUrl
-                  ? <img src={it.imageUrl} alt="" />
-                  : <span className="cart-line-image-placeholder">IC</span>}
+                {it.imageUrl ? (
+                  <img src={it.imageUrl} alt="" />
+                ) : (
+                  <span className="cart-line-image-placeholder">IC</span>
+                )}
               </div>
 
               <div className="cart-line-info">
@@ -177,7 +188,10 @@ export default function Cart() {
               <button
                 type="button"
                 className="cart-remove-btn"
-                onClick={(e) => { e.stopPropagation(); removeItem(it.partNo) }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  removeItem(it.partNo)
+                }}
                 aria-label={`Remove ${it.partNo}`}
                 title="Remove"
               >
@@ -212,8 +226,8 @@ export default function Cart() {
           </Link>
 
           <p className="cart-summary-note">
-            We don't take payments. You'll get a list of where to buy each part with direct
-            supplier links and exportable formats (CSV, JSON, Markdown).
+            We don't take payments. You'll get a list of where to buy each part with direct supplier
+            links and exportable formats (CSV, JSON, Markdown).
           </p>
         </aside>
       </div>

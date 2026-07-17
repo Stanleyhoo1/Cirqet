@@ -15,8 +15,12 @@
 }
 
 @keyframes cmdk-fade {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .cmdk-panel {
@@ -34,8 +38,14 @@
 }
 
 @keyframes cmdk-slide {
-  from { opacity: 0; transform: translateY(-12px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .cmdk-form {
@@ -50,7 +60,10 @@
   color: var(--color-muted);
   display: inline-flex;
 }
-.cmdk-icon svg { width: 18px; height: 18px; }
+.cmdk-icon svg {
+  width: 18px;
+  height: 18px;
+}
 
 .cmdk-input {
   flex: 1;
@@ -62,7 +75,9 @@
   font-size: 1rem;
   padding: 6px 4px;
 }
-.cmdk-input::placeholder { color: var(--color-muted); }
+.cmdk-input::placeholder {
+  color: var(--color-muted);
+}
 
 .cmdk-kbd,
 kbd {
@@ -107,16 +122,26 @@ kbd {
   cursor: pointer;
   font-family: var(--font-display);
   color: var(--color-text);
-  transition: background 0.12s, color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s;
 }
 .cmdk-row.is-active {
   background: var(--tint-accent);
   color: var(--color-accent);
 }
 
-.cmdk-row-label { font-weight: 500; font-size: 0.94rem; }
-.cmdk-row-hint  { font-size: 0.8rem; color: var(--color-muted); }
-.cmdk-row.is-active .cmdk-row-hint { color: color-mix(in srgb, var(--color-accent) 80%, transparent); }
+.cmdk-row-label {
+  font-weight: 500;
+  font-size: 0.94rem;
+}
+.cmdk-row-hint {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+.cmdk-row.is-active .cmdk-row-hint {
+  color: color-mix(in srgb, var(--color-accent) 80%, transparent);
+}
 
 .cmdk-empty {
   padding: 22px 14px;
@@ -136,7 +161,9 @@ kbd {
   font-size: 0.78rem;
   color: var(--color-muted);
 }
-.cmdk-foot kbd { margin-right: 4px; }
+.cmdk-foot kbd {
+  margin-right: 4px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .cmdk-overlay,

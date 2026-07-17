@@ -51,9 +51,7 @@ test.describe('Promo code redemption', () => {
     await page.getByRole('button', { name: 'Continue' }).click()
 
     await expect(page).toHaveURL(/\/signup/)
-    const stashed = await page.evaluate(() =>
-      window.sessionStorage.getItem('pending_redeem_code'),
-    )
+    const stashed = await page.evaluate(() => window.sessionStorage.getItem('pending_redeem_code'))
     expect(stashed).toBe('ABCD-EFGH-IJKL')
   })
 })
