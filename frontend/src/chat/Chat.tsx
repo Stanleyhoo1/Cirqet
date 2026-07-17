@@ -942,12 +942,16 @@ export default function Chat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSessionId])
 
-  /* -------- Auto-scroll thread to bottom on new content -------- */
+  /* -------- Auto-scroll thread to bottom on new content --------
+     `sending` covers the moment a message is sent: the optimistic user
+     bubble renders before any stream text arrives, and without this dep
+     the thread wouldn't scroll until the reply started. */
   useEffect(() => {
     const el = threadRef.current
     if (!el) return
-    el.scrollTop = el.scrollHeight
-  }, [activeSession?.messages.length, streamingText, streamingTools.length])
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollTo({ top: el.scrollHeight, behavior: reduceMotion ? 'auto' : 'smooth' })
+  }, [activeSession?.messages.length, streamingText, streamingTools.length, sending])
 
   /* -------- Sending -------- */
   const sendMessage = useCallback(
