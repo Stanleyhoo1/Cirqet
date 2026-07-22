@@ -44,8 +44,11 @@ def password_matches(submitted: str) -> bool:
     expected = _admin_password()
     if not expected:
         return False
+    # Strip the submitted value to mirror _admin_password(): a pasted secret
+    # often carries a trailing newline/space, and ADMIN_PASSWORD is a shared
+    # env secret (never a password with meaningful leading/trailing spaces).
     return secrets.compare_digest(
-        submitted.encode("utf-8"), expected.encode("utf-8"),
+        submitted.strip().encode("utf-8"), expected.encode("utf-8"),
     )
 
 

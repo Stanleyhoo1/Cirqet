@@ -229,7 +229,7 @@ function curatedCacheKey(shelfId: string): string {
   // Versioned key — bump the suffix when the shelf data shape OR the
   // by-mpns matching semantics change so existing browser caches don't
   // serve stale "no results" responses.
-  return `curated_shelf_v2_${shelfId}`
+  return `curated_shelf_v3_${shelfId}`
 }
 
 function readCuratedShelfCache(shelfId: string): RawItem[] | null {
@@ -239,13 +239,18 @@ function readCuratedShelfCache(shelfId: string): RawItem[] | null {
     const entry = JSON.parse(raw) as CuratedShelfCacheEntry
     if (!entry || typeof entry !== 'object') return null
     if (Date.now() - entry.fetchedAt > CURATED_SHELF_CACHE_TTL_MS) return null
-    return Array.isArray(entry.rawResults) ? entry.rawResults : null
+    if (!Array.isArray(entry.rawResults) || entry.rawResults.length === 0) return null
+    return entry.rawResults
   } catch {
     return null
   }
 }
 
 function writeCuratedShelfCache(shelfId: string, rawResults: RawItem[]): void {
+  // Don't persist an empty result set — otherwise a transient empty
+  // response (auth blip, DB not yet seeded) locks the shelf empty until
+  // the TTL expires.
+  if (rawResults.length === 0) return
   try {
     const entry: CuratedShelfCacheEntry = { fetchedAt: Date.now(), rawResults }
     sessionStorage.setItem(curatedCacheKey(shelfId), JSON.stringify(entry))
